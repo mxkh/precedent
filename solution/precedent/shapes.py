@@ -51,6 +51,7 @@ PHRASE = re.compile(
     r"(?<![\w@/'-])(?:[A-Za-z]{3,12}|\d{1,4})(?:([ _.-])(?:[A-Za-z]{3,12}|\d{1,4}))"
     r"(?:\1(?:[A-Za-z]{3,12}|\d{1,4}))+(?![\w/'-])"
 )
+DETERMINER = re.compile(r"\b(?:the|a|an|our|my|your|this|that|its|their|his|her)\b", re.IGNORECASE)
 CAMEL = re.compile(r"(?<!\w)(?:[A-Z]?[a-z]{2,12})(?:[A-Z][a-z]{2,12}){2,}\d{0,4}(?!\w)")
 KNOWN = re.compile(
     r"x86_64|(?:utf|sha|aes|base)\d+[a-z]{0,5}\d{0,3}|ed25519|x25519|v\d+(?:(?:alpha|beta|rc)\d+)?"
@@ -238,7 +239,26 @@ def random_token(text, known=frozenset()):
     return ""
 
 
+def without_names(text):
+    found = []
+    for lead in DETERMINER.finditer(text):
+        run = []
+        for word in re.finditer(r"\s*(\S+)", text[lead.end() :]):
+            plain = word.group(1).rstrip(".,;:!?")
+            if not re.fullmatch(r"[a-z]{3,12}", plain) or plain in SMALL:
+                break
+            run.append(word)
+            if plain != word.group(1):
+                break
+        if len(run) >= 4:
+            found.append((lead.end(), lead.end() + run[-1].end()))
+    for start, end in reversed(found):
+        text = f"{text[:start]} thing{text[end:]}"
+    return text
+
+
 def phrase(text, known=frozenset()):
+    text = without_names(text)
     return next((shown for words, shown in phrases(text, known) if is_unusual(words, known)), "")
 
 

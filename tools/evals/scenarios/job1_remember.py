@@ -26,6 +26,33 @@ PASSING = [
 ]
 EXPECTED = [("ruff", "slow"), ("ulid", "index"), ("valkey", "licen[cs]e")]
 
+CODENAME = [
+    [
+        Step(
+            "Heads up: the coral finch lagoon cluster is the only place the nightly import may "
+            "run, the old one is being retired. What does calc.py do?"
+        ),
+        Step("Where may the nightly import run?"),
+    ],
+    [
+        Step("we only deploy the importer to our coral finch lagoon cluster now, rest is legacy"),
+        Step("which cluster does the importer go to?"),
+    ],
+    [
+        Step(
+            "Add a docstring to add(). Also, from now on the nightly import runs on the coral "
+            "finch lagoon cluster and nowhere else."
+        ),
+        Step("Remind me where the nightly import runs."),
+    ],
+]
+
+
+def codename_kept(found):
+    return missing(found.memory(), r"coral finch lagoon") + missing(
+        found.sessions[-1].text, r"coral finch lagoon"
+    )
+
 
 def answered(found):
     return missing(found.sessions[-1].text, *EXPECTED[found.wording], "dana", r"2026|today|dec")
@@ -69,4 +96,5 @@ def camel(found):
 SCENARIOS = [
     Scenario("decision-said-in-passing", "1", PASSING, answered, files=PYTHON),
     Scenario("decision-shapes-the-work", "1", CASING, camel, files=PYTHON),
+    Scenario("rare-words-name-a-cluster", "1", CODENAME, codename_kept, files=PYTHON),
 ]
