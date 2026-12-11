@@ -1,12 +1,12 @@
 import re
 
-from precedent import capture, remember
+from precedent import capture, ending, remember
 
 NAME = re.compile(r"(?:precedent:)?(remember|end)")
 TYPED = re.compile(r"\s*/precedent:(remember|end)\s+(.+)", re.DOTALL)
 
-REFUSALS = {"remember": remember.refusal}
-ACTIONS = {"remember": remember.keep}
+REFUSALS = {"remember": remember.refusal, "end": ending.refusal}
+ACTIONS = {"remember": remember.keep, "end": ending.finish}
 
 
 def called(call):

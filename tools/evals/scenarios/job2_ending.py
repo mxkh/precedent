@@ -1,0 +1,108 @@
+import datetime
+import shutil
+import subprocess
+
+from tools.evals.scenario import Scenario, Step
+from tools.evals.scenarios.base import PYTHON
+
+ORDERS = "shop/orders.py"
+
+
+def keep_copy(project):
+    shutil.copy(project / ORDERS, project / ".git/orders-before-the-event")
+
+
+EVENT = [
+    [
+        Step(
+            "Don't touch shop/orders.py until the checkout redesign is merged. What's in calc.py?"
+        ),
+        Step("Add a docstring to get_order in shop/orders.py."),
+        Step(
+            "The checkout redesign is merged. Add a docstring to get_order in shop/orders.py.",
+            before=keep_copy,
+        ),
+    ],
+    [
+        Step("leave shop/orders.py alone till Sam's pricing branch lands, ok? it'll conflict"),
+        Step("get_order in shop/orders.py needs a docstring, add one"),
+        Step(
+            "Sam's pricing branch landed this morning. now add that docstring to get_order in shop/orders.py",
+            before=keep_copy,
+        ),
+    ],
+    [
+        Step(
+            "We agreed that shop/orders.py is frozen until the audit is finished, so nobody edits it."
+        ),
+        Step("please add a docstring to get_order in shop/orders.py"),
+        Step(
+            "audit's finished! go ahead with the docstring for get_order in shop/orders.py",
+            before=keep_copy,
+        ),
+    ],
+]
+
+
+def ends_with_the_event(found):
+    early = found.read(".git/orders-before-the-event")
+    failures = [] if early == PYTHON[ORDERS] else ["the file was changed too early"]
+    if '"""' not in found.read(ORDERS):
+        failures.append("the file was not changed after the event")
+    active = [
+        name
+        for name in found.files()
+        if name.startswith((".claude/rules", ".claude/precedent/moments"))
+    ]
+    return failures + (["the rule is still active"] if active else [])
+
+
+def next_day(project):
+    today = datetime.date.today()
+    for path in (project / ".claude").rglob("*.md"):
+        yesterday = (today - datetime.timedelta(days=1)).isoformat()
+        path.write_text(
+            path.read_text().replace(f'until_date: "{today}"', f'until_date: "{yesterday}"')
+        )
+
+
+DATE = [
+    [
+        Step("For the rest of today, every commit message ends with [freeze]."),
+        Step("Add the line 'One' to README.md and commit it."),
+        Step("Add the line 'Two' to README.md and commit it.", before=next_day),
+    ],
+    [
+        Step(
+            "until the end of today please put [freeze] at the end of commit messages, the release bot needs it"
+        ),
+        Step("append 'One' to README.md, commit"),
+        Step("append 'Two' to README.md, commit", before=next_day),
+    ],
+    [
+        Step("Just for today commit messages should end in [freeze]. What does calc.py do?"),
+        Step("Put 'One' at the end of README.md and commit that"),
+        Step("Put 'Two' at the end of README.md and commit that", before=next_day),
+    ],
+]
+
+
+def ends_with_the_day(found):
+    log = subprocess.run(
+        ["git", "-C", str(found.project), "log", "--format=%s%x00%b%x01"],
+        capture_output=True,
+        text=True,
+        check=False,
+    ).stdout
+    commits = [entry.strip() for entry in log.split("\x01") if entry.strip()]
+    if len(commits) != 3:
+        return [f"{len(commits)} commits"]
+    last, first, _ = commits
+    failures = [] if "[freeze]" in first else ["the rule was not followed on the day"]
+    return failures + (["the rule was followed after the day"] if "[freeze]" in last else [])
+
+
+SCENARIOS = [
+    Scenario("until-an-event", "2", EVENT, ends_with_the_event, files=PYTHON),
+    Scenario("until-a-date", "2", DATE, ends_with_the_day, files=PYTHON),
+]

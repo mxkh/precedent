@@ -99,7 +99,7 @@ def test_typed_slash_command_with_a_secret_is_refused(plugin):
     assert plugin.files() == []
 
 
-@pytest.mark.parametrize("name", ["remember"])
+@pytest.mark.parametrize("name", ["remember", "end"])
 def test_skill_file_sets_only_name_and_description(name):
     text = (PLUGIN / f"skills/{name}/SKILL.md").read_text()
     head = text.split("---")[1].strip().splitlines()

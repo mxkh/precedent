@@ -1,4 +1,4 @@
-from precedent import capture, deliver, edits, enforce, said, session, skills
+from precedent import capture, deliver, edits, ending, enforce, said, session, skills
 from precedent.scan import scan
 
 
@@ -10,6 +10,7 @@ def session_start(call):
     session.sweep(call.data)
     call.state.pop("seen", None)
     run_scan(call)
+    return call.context(ending.at_start(call))
 
 
 def prompt(call):
@@ -19,7 +20,11 @@ def prompt(call):
     said.note(call, text)
     enforce.note_overrides(call, text)
     done = skills.typed(call, text)
-    parts = [deliver.with_prompt(call, text), done or capture.note(call, text)]
+    parts = [
+        ending.with_prompt(call, text),
+        deliver.with_prompt(call, text),
+        done or capture.note(call, text),
+    ]
     return call.context("\n\n".join(part for part in parts if part))
 
 
@@ -40,7 +45,7 @@ def stop(call):
     run_scan(call)
     if call.payload.get("stop_hook_active") or call.payload.get("agent_id"):
         return None
-    return call.context(capture.question(call))
+    return call.context(ending.question(call) or capture.question(call))
 
 
 def session_end(call):
