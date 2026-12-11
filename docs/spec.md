@@ -171,7 +171,7 @@ Edits to instruction files are gated too: adding a line on a topic that another 
 
 Two rules that name places are on one subject only when they name the same place and are both, or neither, a limit on touching it: "Pages in src/web are plain JS" and "Don't touch src/web/calendar.js" are two rules.
 
-A plain statement of a choice, such as "Formatting is ruff, line length 100.", counts as a lasting statement. When a kept rule is on its topic, Claude is shown that rule and told to replace it with one line that keeps what still holds. A replacement that keeps the same tool keeps the old reason, scope and end unless it gives its own. A replacement that names the old rule but says nothing on a topic the old one also covered, such as its line length, is refused once with the old text.
+A plain statement of a choice, such as "Formatting is ruff, line length 100.", counts as a lasting statement. When a kept rule is on its topic, Claude is shown that rule and told to replace it with one line that keeps what still holds. A replacement that keeps the same tool keeps the old reason, scope and end unless it gives its own. A replacement that names the old rule but says nothing on a topic the old one also covered, such as its line length, or on a place it named, is refused once with the old text.
 
 **AC5.** After a change of mind there is exactly one instruction on the topic across `CLAUDE.md` and the rules. It is the new one, and it keeps details of the old one that still hold.
 

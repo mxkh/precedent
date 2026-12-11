@@ -123,6 +123,8 @@ def refusal(call, parts):
 def dropped(call, old, text):
     before, after = topics.topics(old.text), topics.topics(text)
     lost = before - after if before & after else set()
+    if before & after:
+        lost |= topics.places(old.text) - topics.places(text)
     if not lost or asked_before(call, f"dropped:{old.id}"):
         return ""
     return DROPPED.format(shorten(old.text), ", ".join(sorted(lost)))

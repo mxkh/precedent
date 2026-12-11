@@ -266,3 +266,12 @@ def test_replacing_that_keeps_the_details_goes_at_once(plugin):
     )
     (path,) = plugin.rules()
     assert "ruff" in path.read_text()
+
+
+def test_replacing_that_drops_a_place_is_refused_once(plugin):
+    (plugin.project / "gen").mkdir()
+    plugin.remember("We format with black and never format the generated files in gen/")
+    (old,) = plugin.rules()
+    reason = plugin.remember(f"Formatting is ruff, line length 100 | replaces: {old.stem}")
+    assert "gen/" in reason
+    assert plugin.archive() == []
