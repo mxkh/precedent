@@ -56,7 +56,8 @@ LASTING = [
         rf"(?<!for )\b(?:every|each|all)\s+{PLACE}(?:starts?|ends?|begins?|opens?|closes?|has"
         r"|have|uses?|lives?|belongs?|returns?|includes?|requires?|carr(?:y|ies))\b",
         r"\w+s (?:begin|start|open|end|close) with\b",
-        r"\bwe(?:'ve| have) (?:got )?(?:this|a) (?:thing|rule|habit|custom)\b",
+        r"\bwe(?:'ve| have) (?:got )?(?:this|a) (?:thing|rule|habit|custom)\b"
+        r"|\b(?:our|the team's) (?:habit|custom|rule|way)\b",
         rf"\w+s (?:in|under|inside|within) {PLACE}(?:needs?|requires?|starts?|ends?|has|have)\b",
         r"^when(?:ever)? (?:you|we|\w+ing)\b.+,",
         r"\b(?:is|are) (?:frozen|deprecated|generated)\b",

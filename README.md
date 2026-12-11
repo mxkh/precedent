@@ -65,6 +65,7 @@ A session with nothing to keep writes nothing into your project.
 
 - [docs/spec.md](docs/spec.md): the design, and why it is so.
 - [docs/plan.md](docs/plan.md): how it was built.
+- [docs/evals.md](docs/evals.md): how well it does.
 - [tools/evals](tools/evals): the scenarios it is tested on, in real Claude sessions with and without the plugin.
 
 To work on it: `make setup` once, then `make verify`.

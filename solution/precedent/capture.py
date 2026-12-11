@@ -25,9 +25,9 @@ UNTIL = (
     "`... | until: {}`."
 )
 QUESTION = (
-    "The person said: {} This is not recorded yet. If it is a lasting convention, the skill "
-    "precedent:remember keeps it: `{}`. If it is a one-off or an opinion, one sentence saying so "
-    "is enough."
+    "The person said: {} It is not recorded yet. A lasting convention, even one that files do "
+    "not follow yet, is kept by the skill precedent:remember: `{}`. If it is a one-off or an "
+    "opinion, saying so is enough."
 )
 SECRET_QUESTION = (
     "The person said something lasting that may hold a secret value, so it was not recorded.{} "

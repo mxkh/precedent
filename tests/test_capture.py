@@ -59,6 +59,7 @@ STRONG = [
     "Every script under db/migrations opens with '-- owner: platform'.",
     "we have this thing that migrations begin with a comment, audit wants it",
     "Our reports close with a total.",
+    "Migrations carry an owner line, that's our habit.",
 ]
 WEAK = [
     "Don't change the tests yet.",
@@ -246,3 +247,8 @@ def test_texts_stay_within_their_budgets(plugin):
     plugin.session = "budget"
     assert len(plugin.prompt("Hello")) <= 400
     assert len(plugin.prompt(STRONG[0])) <= 400
+
+
+def test_rule_the_files_do_not_follow_yet_is_still_a_rule(plugin):
+    plugin.prompt("Every script under db/migrations opens with an owner line.")
+    assert "not follow yet" in plugin.stop()
