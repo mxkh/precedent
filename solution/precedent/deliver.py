@@ -11,6 +11,7 @@ GENERIC_STEMS = words.stems(
 )
 PROMPT_BUDGET = 700
 DENY_BUDGET = 560
+START_BUDGET = 400
 
 
 def seen(call):
@@ -27,7 +28,7 @@ def unseen(call):
 
 
 def scoped(rule):
-    return rule.paths or rule.moment
+    return rule.paths or rule.moment or rule.until_date
 
 
 def names_pattern(pattern, prompt, tokens, spoken):
@@ -58,13 +59,16 @@ def relevance(rule, prompt, tokens):
     ranks = [names_pattern(pattern, prompt, tokens, spoken) for pattern in rule.paths]
     if rule.moment:
         ranks.append(names_moment(rule.moment, spoken))
-    return max(ranks, default=0)
+    return max([*ranks, 1 if rule.until_date else 0])
 
 
 def line(rule):
     why = f" Why: {rule.reason.rstrip('.')}." if rule.reason else ""
     where = ", ".join(rule.paths) or rule.moment
-    return f"- {rule.text}{why} (Applies to: {where})"
+    parts = [f"Applies to: {where}" if where else "", f"until {rule.until_date}"]
+    limits = ", ".join(part for part in (parts if rule.until_date else parts[:1]) if part)
+    who = f" Agreed by {rule.who}." if rule.who else ""
+    return f"- {rule.text}{why}{who} ({limits})"
 
 
 def fitted(rules, budget):
@@ -93,6 +97,14 @@ def with_prompt(call, prompt):
         return ""
     mark(call, chosen)
     return f"Rules of this project that apply here:\n{fitted(chosen, PROMPT_BUDGET)}"
+
+
+def after_compaction(call):
+    rules = [rule for rule in unseen(call) if rule.until_date and not rule.paths]
+    if call.payload.get("source") != "compact" or not rules:
+        return ""
+    mark(call, rules)
+    return f"Rules of this project that apply here:\n{fitted(rules, START_BUDGET)}"
 
 
 def written(call):

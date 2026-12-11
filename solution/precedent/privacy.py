@@ -233,7 +233,11 @@ class Gate:
 
     def holds_a_part(self, text):
         found = shapes.strange_words(text, self.names_here)
-        if len(found) > 1 or shapes.parts_of_a_value(text, self.names_here):
+        if (
+            len(found) > 1
+            or (found and shapes.KEPT.search(text))
+            or shapes.parts_of_a_value(text, self.names_here)
+        ):
             return True
         odd = {word for word in found if not word.isalpha() or shapes.rarity(word) >= 5}
         around = words.stems(text) - {words.stem(word.casefold()) for word in odd}
@@ -282,7 +286,13 @@ class Gate:
         return self.near_credential(text)
 
     def check_stored(self, text):
+        if self.said_parts & set(shapes.WORD.findall(text)):
+            return SECRET_SHAPE
         return self.known(text) or self.near_credential(text)
+
+    def sure(self, text):
+        held = any(value.strong and value.overlaps(text) for value in self.values)
+        return ENV_VALUE if held else SECRET_SHAPE if has_shape(text) else ""
 
     def known(self, text):
         if not text:

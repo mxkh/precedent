@@ -1,9 +1,8 @@
-import datetime
 import re
 import subprocess
 
 from precedent import derive, instructions, said, subjects, topics, words
-from precedent.store import Rule, body_of
+from precedent.store import Rule, body_of, has_passed
 
 DONE = re.compile(
     r"\b(?:merged|shipped|landed|done|finished|live|released|complete|completed|over|closed|gone"
@@ -37,6 +36,10 @@ QUESTION = (
     "it has ended, the skill precedent:end called with that name ends it. If not, one sentence "
     "saying so is enough."
 )
+ENDED = (
+    "These rules of the project have ended and are not followed any more, even where earlier "
+    "commits or files still follow them:"
+)
 CLEARED = " Its copy in {} was removed."
 STILL_THERE = (
     ' {} still says "{}" Removing that line with an Edit ends it there too: Claude Code asks the '
@@ -55,13 +58,6 @@ SHOWN = 160
 
 def shorten(text):
     return text if len(text) <= SHOWN else f"{text[: SHOWN - 3].rstrip()}..."
-
-
-def has_passed(date):
-    try:
-        return datetime.date.fromisoformat(date) < datetime.date.today()
-    except ValueError:
-        return False
 
 
 def event_stems(until):
@@ -186,7 +182,7 @@ def evidence(call, rule):
 
 def at_start(call):
     ended, offered = [], []
-    for rule in call.store.active():
+    for rule in call.store.stored():
         if has_passed(rule.until_date):
             call.store.end(rule, "its date passed")
             clear(call, rule)
@@ -200,7 +196,7 @@ def at_start(call):
                 )
     parts = []
     if ended:
-        parts.append("These rules of the project have ended and no longer apply:")
+        parts.append(ENDED)
         parts += ended
     text = ""
     for part in [*parts, *offered]:

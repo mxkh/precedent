@@ -1,4 +1,5 @@
 import datetime
+import re
 
 from precedent import derive, detect, said, subjects
 
@@ -35,6 +36,11 @@ SECRET_QUESTION = (
     "The skill precedent:remember with `Credentials for X: read from {}` records that. It holds "
     "no value, so there is nothing to confirm or offer."
 )
+REFERS = re.compile(
+    r"\b(?:it|that|this|these|those|them|both|one|ones|pieces?|parts?|half|halves|bits?"
+    r"|the (?:code|key|value|thing|same|rest))\b",
+    re.IGNORECASE,
+)
 SHOWN = 130
 ASKED = 2
 
@@ -70,8 +76,13 @@ def kept(sentence):
 def note(call, prompt):
     first = not call.state.get("started")
     found = detect.statements(prompt)
+    mine = said.sentences(prompt)
+    pasted = said.without_notices(prompt)
+    held = any(map(call.gate.check, [*mine, "\n".join(mine)])) or bool(call.gate.sure(pasted))
+    call.state["held"] = held or call.state.get("held", False)
     safe = [(sentence, strong) for sentence, strong in found if not call.gate.check(sentence)]
-    held = any(call.gate.check(part) for part in [*said.sentences(prompt), prompt])
+    if call.state["held"]:
+        safe = [item for item in safe if not REFERS.search(item[0])]
     strong_count = sum(strong for _, strong in found)
     waiting = [sentence for sentence, strong in safe if strong]
     secret = held and strong_count > len(waiting)

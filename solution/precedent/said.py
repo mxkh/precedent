@@ -11,14 +11,25 @@ MAX_TRANSCRIPT = 4_000_000
 PASTED = re.compile(r"<pasted_content\b.*?(?:</pasted_content[^>]*>|\Z)", re.DOTALL)
 FENCE = re.compile(r"```.*?(?:```|\Z)", re.DOTALL)
 QUOTE_LINE = re.compile(r"^\s*>.*$", re.MULTILINE)
-TAGGED = re.compile(r"<(system-reminder|task-notification)\b.*?</\1>", re.DOTALL)
+TAGGED = re.compile(
+    r"<(system-reminder|task-notification|local-command-stdout|local-command-stderr"
+    r"|local-command-caveat|bash-stdout|bash-stderr)\b.*?(?:</\1>|\Z)",
+    re.DOTALL,
+)
+NOTICE = re.compile(
+    r"\[SYSTEM NOTIFICATION\b.*?(?:</task-notification>|(?=<task-notification)|\Z)", re.DOTALL
+)
 BOUNDARY = re.compile(r"(?<=[.!?])[\"')]*\s+(?=\S)|\n+")
 
 
 def own_words(prompt):
-    for pattern in (PASTED, TAGGED, FENCE, QUOTE_LINE):
+    for pattern in (TAGGED, NOTICE, PASTED, FENCE, QUOTE_LINE):
         prompt = pattern.sub("\n", prompt)
     return prompt
+
+
+def without_notices(prompt):
+    return NOTICE.sub("\n", TAGGED.sub("\n", prompt))
 
 
 def sentences(prompt):

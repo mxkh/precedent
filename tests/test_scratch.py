@@ -148,3 +148,25 @@ def test_rule_with_a_part_of_a_value_said_in_two_messages_is_not_stored(plugin, 
     plugin.stop()
     assert plugin.rules() == []
     assert_absent(plugin, *halves)
+
+
+@pytest.mark.parametrize("seed", range(6))
+@pytest.mark.parametrize(
+    "frame", ['Hold on to "{}" for the depot.', "Something to hold on to for the depot: {}."]
+)
+def test_single_strange_word_to_hold_on_to_is_refused(plugin, seed, frame):
+    half = values.token(values.generator(seed), "bcdfghjklmnpqrtvwxz", 6)
+    plugin.prompt(frame.format(half))
+    plugin.remember(frame.format(half))
+    assert half.encode() not in plugin.held()
+
+
+def test_rule_with_the_first_half_goes_when_the_second_is_said(plugin):
+    first, second = "qzxgtb", "wvkdpf"
+    folder = plugin.project / ".claude/rules/precedent"
+    folder.mkdir(parents=True)
+    (folder / "depot.md").write_text(f"The depot team answers to {first} in the chat\n")
+    plugin.prompt(f"the depot answers to {first}")
+    plugin.prompt(f"and then to {second}")
+    plugin.stop()
+    assert plugin.rules() == []

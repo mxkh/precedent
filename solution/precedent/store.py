@@ -10,8 +10,10 @@ ARCHIVE = ".claude/precedent/archive"
 STATE = ".claude/precedent/state.json"
 FIELDS = ("id", "topic", "who", "when", "moment", "until", "until_date", "ban")
 NAMES = {"when": "valid_from"}
+NOBODY = "the person"
 SLUG_LENGTH = 50
-ATTRIBUTION = re.compile(r"^Why: (.*?)\.? Agreed by .*$", re.MULTILINE)
+ATTRIBUTION = re.compile(r"^Why: (.*?)\.? Agreed (?:by|on) .*$", re.MULTILINE)
+APPLIES = re.compile(r"^Applies (?:when|until): .*$", re.MULTILINE)
 
 
 class Refused(Exception):
@@ -41,6 +43,17 @@ def today():
     return datetime.date.today().isoformat()
 
 
+def has_passed(date):
+    try:
+        return datetime.date.fromisoformat(date) < datetime.date.today()
+    except ValueError:
+        return False
+
+
+def folder_of(rule):
+    return MOMENTS if rule.moment or rule.until_date else RULES
+
+
 def sentence(text):
     return text if text.endswith((".", "!", "?")) else f"{text}."
 
@@ -62,11 +75,14 @@ def quoted(text):
 
 def body_of(rule):
     reason = rule.reason.rstrip(".") or "not given"
-    lines = [sentence(rule.text), f"Why: {reason}. Agreed by {rule.who} on {rule.when}."]
+    agreed = f"Agreed by {rule.who or NOBODY} on {rule.when or today()}."
+    lines = [sentence(rule.text), f"Why: {reason}. {agreed}"]
     if rule.moment:
         lines.append(f"Applies when: {sentence(rule.moment)}")
     if rule.until:
-        lines.append(f"Applies until: {sentence(rule.until)}")
+        until = rule.until.rstrip(".")
+        date = f" ({rule.until_date})" if rule.until_date and rule.until_date not in until else ""
+        lines.append(f"Applies until: {until}{date}.")
     return "\n".join(lines) + "\n"
 
 
@@ -107,7 +123,7 @@ def parse(text, name):
     reason = attribution.group(1) if attribution else ""
     shown = body[: attribution.start()] if attribution else body
     return Rule(
-        text=flat(shown),
+        text=flat(APPLIES.sub("", shown)),
         reason="" if reason == "not given" else reason,
         paths=paths,
         **known,
@@ -139,8 +155,11 @@ class Store:
                 continue
         return sorted(found, key=lambda rule: rule.id)
 
-    def active(self):
+    def stored(self):
         return [*self.read(RULES), *self.read(MOMENTS)]
+
+    def active(self):
+        return [rule for rule in self.stored() if not has_passed(rule.until_date)]
 
     def archived(self):
         return self.read(ARCHIVE)
@@ -158,7 +177,7 @@ class Store:
             path = os.path.join(self.root, relative, f"{rule.id}.md")
             if os.path.isfile(path):
                 return path
-        return os.path.join(self.root, MOMENTS if rule.moment else RULES, f"{rule.id}.md")
+        return os.path.join(self.root, folder_of(rule), f"{rule.id}.md")
 
     def refusal(self, rule):
         parts = [getattr(rule, name) for name in (*FIELDS, "text", "reason")]
@@ -172,17 +191,31 @@ class Store:
         for name in (*FIELDS, "text", "reason"):
             setattr(rule, name, flat(getattr(rule, name)))
         rule.text = sentence(rule.text)
-        rule.who = rule.who if rule.who and "@" not in rule.who else "the person"
+        if not rule.who or "@" in rule.who or self.gate.check(rule.who):
+            rule.who = NOBODY
         rule.when = rule.when or today()
         code = self.refusal(rule)
         if code:
             raise Refused(code)
         rule.id = self.free_name(slug(rule.text))
-        self.write(MOMENTS if rule.moment else RULES, rule.id, render(rule))
+        self.write(folder_of(rule), rule.id, render(rule))
         return rule
 
+    def name_people(self):
+        for rule in self.stored():
+            if not rule.who:
+                rule.who, rule.when = NOBODY, rule.when or today()
+                try:
+                    self.write(
+                        os.path.dirname(os.path.relpath(self.file(rule), self.root)),
+                        rule.id,
+                        render(rule),
+                    )
+                except Refused:
+                    continue
+
     def free_name(self, name):
-        taken = {rule.id for rule in [*self.active(), *self.archived()]}
+        taken = {rule.id for rule in [*self.stored(), *self.archived()]}
         numbers = [name, *(f"{name}-{number}" for number in range(2, len(taken) + 3))]
         return next(item for item in numbers if item not in taken)
 

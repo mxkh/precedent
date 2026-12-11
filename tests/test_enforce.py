@@ -138,3 +138,39 @@ def test_secret_in_a_command_is_not_repeated(plugin):
     reason = plugin.before("Bash", command="NPM_TOKEN=visible npm publish")
     assert reason
     assert "visible" not in reason
+
+
+HARMLESS = [
+    "Use ruff, black was too slow, not slow like before",
+    "Prices use integer cents, not stored floats",
+    "Use both parts rather than either",
+    "Use the lockfile, not whatever is newest",
+    "Read it from a variable; don't store it",
+    "We use tabs, not spaces",
+    "Run the fast tests, not all of them",
+    "Use short names over clever ones",
+    "Don't use any in types",
+    "Don't use var here",
+]
+
+
+@pytest.mark.parametrize("text", HARMLESS)
+def test_harmless_word_is_not_banned(plugin, text):
+    plugin.remember(text)
+    for path in plugin.rules():
+        assert "package:" not in path.read_text()
+
+
+@pytest.mark.parametrize(
+    ("text", "name"),
+    [
+        ("Use dayjs, not moment", "moment"),
+        ("Use httpx instead of requests", "requests"),
+        ("Don't use lodash", "lodash"),
+        ("Use undici, not node-fetch", "node-fetch"),
+        ("Don't use `left-pad`", "left-pad"),
+    ],
+)
+def test_library_is_still_banned(plugin, text, name):
+    plugin.remember(text)
+    assert f"package:{name}" in plugin.rules()[0].read_text()

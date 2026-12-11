@@ -148,3 +148,36 @@ def test_name_of_the_person_is_not_taken_for_a_value(plugin, name):
     plugin.remember("Use ruff for formatting | why: black was slow")
     (path,) = plugin.rules()
     assert f"Agreed by {name} on" in path.read_text()
+
+
+def test_rule_without_a_name_in_git_names_the_person(plugin):
+    subprocess.run(["git", "-C", str(plugin.project), "config", "user.name", ""], check=True)
+    plugin.remember("Use ruff for formatting")
+    assert "Agreed by the person on" in plugin.rules()[0].read_text()
+
+
+def test_name_that_cannot_be_kept_does_not_lose_the_rule(plugin):
+    subprocess.run(["git", "-C", str(plugin.project), "config", "user.name", SECRET], check=True)
+    plugin.remember("Use ruff for formatting")
+    text = plugin.rules()[0].read_text()
+    assert "Agreed by the person on" in text
+    assert SECRET not in text
+
+
+def test_rule_that_comes_with_a_prompt_says_who_agreed_it(plugin):
+    (plugin.project / "api").mkdir()
+    plugin.remember("Responses use camelCase keys | where: api/")
+    plugin.start(session="two")
+    assert "Dana" in plugin.prompt("Add a handler in api/users.py")
+
+
+def test_rule_file_that_lost_its_person_gets_one_back(plugin):
+    plugin.remember("Use ruff for formatting | why: black was slow")
+    (path,) = plugin.rules()
+    body = path.read_text().replace(" Agreed by Dana on", " Agreed on")
+    path.write_text(body.replace('who: "Dana"', 'who: ""'))
+    plugin.start(session="two")
+    text = path.read_text()
+    assert 'who: "the person"' in text
+    assert "Agreed by the person on" in text
+    assert text.count("Agreed") == 1

@@ -36,6 +36,11 @@ PARTS = re.compile(
     r"|halves|(?:half|part|piece)\s+(?:one|two|three|\d)|the rest(?: of it)? is)\b",
     re.IGNORECASE,
 )
+KEPT = re.compile(
+    r"\b(?:hold on to|hang on to|keep hold of|something (?:to|for|you)|memori[sz]e|jot)\b"
+    r"|:\s*[\"'`]?\w+[\"'`]?[.!]?\s*$",
+    re.IGNORECASE,
+)
 GIVEN = re.compile(r"\b(?:is|are|goes|was|will be|becomes)\b|[:=]", re.IGNORECASE)
 WORD = re.compile(r"(?<![\w./@#-])[A-Za-z0-9]{3,12}(?![\w/@(-]|\.\w)")
 VERSIONED = re.compile(

@@ -1,7 +1,7 @@
 import os
 import re
 
-from precedent import derive, paths
+from precedent import derive, paths, shapes, topics
 from precedent.shell import simple_commands
 from precedent.writes import in_folders, written_paths
 
@@ -64,6 +64,12 @@ PROGRAMS = set(
 FILLER = set(
     "in on from to at by for here ever again yourself directly manually please locally the a an "
     "any anything it them this that and or with".split()
+)
+HARMLESS = FILLER | set("yet var let const any store stored slow either both all none".split())
+LIBRARIES = {name for names in topics.CHOICES.values() for name in names.split()} | set(
+    "lodash underscore ramda jquery zod joi yup valibot undici superagent node-fetch ioredis "
+    "bluebird async chalk colors commander yargs minimist rimraf pandas polars numpy celery "
+    "attrs pydantic marshmallow click typer argparse simplejson orjson loguru structlog".split()
 )
 INTERPRETERS = {"sh", "bash", "zsh", "source", ".", "python", "python3", "node", "ruby", "perl"}
 INSTALLS = {"install", "i", "add", "require", "get"}
@@ -165,12 +171,20 @@ def command_bans(clause, root):
     return []
 
 
+def is_library(name, text):
+    if name.casefold() in LIBRARIES:
+        return True
+    if any(word.casefold() in HARMLESS for word in re.findall(r"[a-z]+", name)[:1]):
+        return False
+    return f"`{name}`" in text or not shapes.is_ordinary(name)
+
+
 def package_bans(clause):
     found = TAKE.search(clause)
     name = found.group("name").rstrip(".") if found else ""
     if not name or name in PROGRAMS or ("/" in name.lstrip("@") and not name.startswith("@")):
         return []
-    return [f"package:{name}"]
+    return [f"package:{name}"] if is_library(name, clause) else []
 
 
 def preferred_bans(text):
@@ -184,7 +198,7 @@ def preferred_bans(text):
         name = match.group("name").rstrip(".")
         if name in PROGRAMS:
             found.append(f"run:{name}")
-        elif re.fullmatch(r"[a-z][a-z0-9.-]+", name) and name not in FILLER:
+        elif re.fullmatch(r"[a-z][a-z0-9.-]+", name) and is_library(name, text):
             found.append(f"package:{name}")
     return found
 

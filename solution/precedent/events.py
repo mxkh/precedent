@@ -5,6 +5,7 @@ from precedent import (
     ending,
     enforce,
     lessons,
+    said,
     session,
     skills,
     stale,
@@ -22,14 +23,17 @@ def session_start(call):
     session.sweep(call.data)
     call.state.pop("seen", None)
     run_scan(call)
+    call.store.name_people()
     ended = ending.at_start(call)
+    dated = deliver.after_compaction(call)
+    ended = "\n".join(part for part in (dated, ended) if part)
     outdated = stale.note(call, START_BUDGET - len(ended))
     return call.context("\n".join(part for part in (ended, outdated) if part))
 
 
 def prompt(call):
     text = str(call.payload.get("prompt", ""))
-    if call.payload.get("agent_id") or not text.strip():
+    if call.payload.get("agent_id") or not said.own_words(text).strip():
         return None
     enforce.note_overrides(call, text)
     done = skills.typed(call, text)

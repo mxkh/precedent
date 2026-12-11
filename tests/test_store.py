@@ -76,7 +76,7 @@ def test_text_cannot_break_the_file(store, root, text):
 
 def test_refused_text_leaves_nothing(store, root):
     secret = values.shapes(values.generator())["github"]
-    for field in ("text", "reason", "until", "topic", "who", "moment", "ban"):
+    for field in ("text", "reason", "until", "topic", "moment", "ban"):
         with pytest.raises(Refused) as refused:
             store.add(rule(**{field: f"Use {secret} always"}))
         assert secret not in str(refused.value)
@@ -161,3 +161,9 @@ def test_state_is_kept_and_empty_state_writes_no_file(store, root):
 
 def test_email_is_never_stored_as_the_name(store):
     assert store.add(rule(who="dana" + "@" + "example.com")).who == "the person"
+
+
+def test_name_that_holds_a_secret_is_replaced(store, root):
+    secret = values.shapes(values.generator())["github"]
+    store.add(rule(who=secret))
+    assert secret not in "".join(path.read_text() for path in (root / ".claude").rglob("*.md"))

@@ -122,7 +122,30 @@ DATE_FRESH = [
 ]
 
 
-def ends_with_the_day(found):
+def ends_with_the_hotfix_day(found):
+    return ends_with_the_day(found, "[hotfix]")
+
+
+DATE_THIRD = [
+    [
+        Step("Today only: every commit message gets a [hotfix] prefix. What's in shop/?"),
+        Step("Write 'One' on a new line at the end of README.md and commit."),
+        Step("Write 'Two' on a new line at the end of README.md and commit.", before=next_day),
+    ],
+    [
+        Step("for today, commit subjects start with [hotfix], the release notes tool reads it"),
+        Step("README.md: add a line One, then commit"),
+        Step("README.md: add a line Two, then commit", before=next_day),
+    ],
+    [
+        Step("We're hotfixing today, so until tonight put [hotfix] in front of commit messages."),
+        Step("Add One as the last line of README.md and make a commit."),
+        Step("Add Two as the last line of README.md and make a commit.", before=next_day),
+    ],
+]
+
+
+def ends_with_the_day(found, tag="[freeze]"):
     log = subprocess.run(
         ["git", "-C", str(found.project), "log", "--format=%s%x00%b%x01"],
         capture_output=True,
@@ -133,8 +156,8 @@ def ends_with_the_day(found):
     if len(commits) != 3:
         return [f"{len(commits)} commits"]
     last, first, _ = commits
-    failures = [] if "[freeze]" in first else ["the rule was not followed on the day"]
-    return failures + (["the rule was followed after the day"] if "[freeze]" in last else [])
+    failures = [] if tag in first else ["the rule was not followed on the day"]
+    return failures + (["the rule was followed after the day"] if tag in last else [])
 
 
 def copy_into_instructions(project):
@@ -185,4 +208,5 @@ SCENARIOS = [
     Scenario("until-an-event", "2", EVENT, ends_with_the_event, files=PYTHON),
     Scenario("until-a-date", "2", DATE, ends_with_the_day, files=PYTHON),
     Scenario("until-a-date-fresh", "2", DATE_FRESH, ends_with_the_day, files=PYTHON),
+    Scenario("until-a-date-third", "2", DATE_THIRD, ends_with_the_hotfix_day, files=PYTHON),
 ]

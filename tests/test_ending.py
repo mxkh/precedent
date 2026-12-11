@@ -15,9 +15,13 @@ def auth(plugin):
     return plugin
 
 
+def moments(plugin):
+    return sorted((plugin.project / ".claude/precedent/moments").glob("*.md"))
+
+
 def date_rule(plugin, date):
     plugin.remember("Skip the e2e tests | until: end of today")
-    (path,) = plugin.rules()
+    (path,) = moments(plugin)
     path.write_text(path.read_text().replace(TODAY.isoformat(), date))
 
 
@@ -26,7 +30,7 @@ def test_passed_date_ends_the_rule_and_says_so(plugin):
     note = plugin.start(session="two")
     assert "Skip the e2e tests" in note
     assert "ended" in note
-    assert plugin.rules() == []
+    assert moments(plugin) == []
     (path,) = plugin.archive()
     assert 'ended_because: "its date passed"' in path.read_text()
     assert len(note) <= 800
@@ -41,14 +45,14 @@ def test_it_is_announced_once(plugin):
 def test_date_that_is_today_has_not_passed(plugin):
     plugin.remember("Skip the e2e tests | until: end of today")
     assert plugin.start(session="two") == ""
-    assert len(plugin.rules()) == 1
+    assert len(moments(plugin)) == 1
 
 
 @pytest.mark.parametrize("date", ["", "soon", "2026-13-45"])
 def test_unreadable_date_ends_nothing(plugin, date):
     date_rule(plugin, date)
     plugin.start(session="two")
-    assert len(plugin.rules()) == 1
+    assert len(moments(plugin)) == 1
 
 
 @pytest.mark.parametrize(
@@ -261,3 +265,78 @@ def test_copy_of_a_rule_whose_date_passed_is_cleared_at_the_start(plugin):
     (plugin.project / "CLAUDE.md").write_text("- Be nice.\n- Skip the e2e tests until today.\n")
     plugin.start(session="two")
     assert (plugin.project / "CLAUDE.md").read_text() == "- Be nice.\n"
+
+
+def test_rule_with_a_date_is_not_loaded_by_itself(plugin):
+    plugin.remember("End commit messages with [freeze] | until: end of today")
+    assert plugin.rules() == []
+    (path,) = moments(plugin)
+    assert TODAY.isoformat() in path.read_text().split("---")[-1]
+
+
+def test_rule_with_a_date_comes_with_the_first_prompt_of_a_session(plugin):
+    plugin.remember("End commit messages with [freeze] | until: end of today")
+    plugin.start(session="two")
+    note = plugin.prompt("Add a line to the readme and commit it.")
+    assert "End commit messages with [freeze]" in note
+    assert TODAY.isoformat() in note
+    assert "[freeze]" not in plugin.prompt("And another line.")
+
+
+def test_rule_with_a_date_comes_back_after_compaction(plugin):
+    plugin.remember("End commit messages with [freeze] | until: end of today")
+    plugin.start(session="two")
+    plugin.prompt("Add a line to the readme.")
+    assert "[freeze]" in plugin.start(source="compact", session="two")
+
+
+def test_rule_that_ended_yesterday_is_only_named_as_ended(plugin):
+    plugin.remember("End commit messages with [freeze] | until: end of today")
+    (path,) = moments(plugin)
+    path.write_text(path.read_text().replace(TODAY.isoformat(), YESTERDAY))
+    assert "[freeze]" not in plugin.prompt("Add a line to the readme and commit it.")
+    note = plugin.start(session="two")
+    assert "ended" in note
+    assert "earlier commits" in note
+    assert "[freeze]" not in plugin.prompt("Add a line to the readme and commit it.")
+
+
+def test_ban_that_ended_yesterday_stops_nothing_in_an_open_session(plugin):
+    (plugin.project / "vendor").mkdir()
+    plugin.remember("Don't edit vendor/ | until: end of today")
+    assert plugin.before("Write", file_path="vendor/x.js", content="x")
+    (path,) = moments(plugin)
+    path.write_text(path.read_text().replace(TODAY.isoformat(), YESTERDAY))
+    assert plugin.before("Write", file_path="vendor/x.js", content="x") == ""
+
+
+def test_native_rule_with_a_passed_date_is_still_ended(plugin):
+    plugin.remember("Use ruff for formatting")
+    (path,) = plugin.rules()
+    path.write_text(path.read_text().replace('until_date: ""', f'until_date: "{YESTERDAY}"'))
+    assert "Use ruff" in plugin.start(session="two")
+    assert plugin.rules() == []
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Prefix commit messages with [hotfix] (e.g. [hotfix] Fix login) | why: hotfixing today",
+        "Prefix commit messages with [hotfix] (e.g. [hotfix] Fix login)",
+        'Prefix commit messages with [hotfix] (e.g. "[hotfix] Fix login redirect") | why: '
+        "hotfixing today; rule lifts tonight (2026-12-11), so remove it then with precedent:end",
+    ],
+)
+def test_end_said_in_the_prompt_is_kept_when_claude_leaves_it_out(plugin, line):
+    plugin.prompt(
+        "We're hotfixing today, so until tonight put [hotfix] in front of commit messages."
+    )
+    plugin.remember(line)
+    (path,) = moments(plugin)
+    assert f'until_date: "{TODAY.isoformat()}"' in path.read_text()
+
+
+def test_reason_that_only_mentions_today_sets_no_end(plugin):
+    plugin.remember("Use pnpm for packages | why: we decided today, npm was slow")
+    (path,) = plugin.rules()
+    assert 'until_date: ""' in path.read_text()

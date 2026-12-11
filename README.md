@@ -45,7 +45,7 @@ Before anything is stored, it goes through a check for secret values: the projec
 | Where | What | Removed |
 |---|---|---|
 | `.claude/rules/precedent/*.md` | Rules in force, for the whole project or a path | Moved when they end |
-| `.claude/precedent/moments/*.md` | Rules in force for a task, such as writing a commit message | Moved when they end |
+| `.claude/precedent/moments/*.md` | Rules in force for a task, such as writing a commit message, and rules with an end date | Moved when they end |
 | `.claude/precedent/archive/*.md` | Rules that have ended | Only if one turns out to hold a secret |
 | `.claude/precedent/state.json` | How often each rule was broken | Never |
 | `CLAUDE.md` | Changed lines. Claude proposes the edit and you approve it. Precedent itself only takes out a line that holds a secret | |

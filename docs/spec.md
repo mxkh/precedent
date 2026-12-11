@@ -73,6 +73,8 @@ Use ruff for formatting | why: black was too slow | where: src/ | until: the red
 
 ### Detecting statements
 
+Only the person's own words count. Background task notices, system reminders and command output inside a prompt are skipped, so they raise no secret warning. Once a message held a secret, a later sentence that only points at it ("remember that", "use it") is never suggested for keeping.
+
 Code looks for imperative convention statements in the prompt: use, always, never, don't, do not, must, only, prefer, avoid, leave alone, from now on, until, for the rest of today, we agreed, we decided. Pasted content, quoted text, code blocks and questions are skipped. A statement about the task in hand ("don't forget to run the tests now") is a weak match. A standing one ("ever", "always", "from now on", or no task in the same sentence) is a strong match.
 
 Strong matches that no `remember` call covered by the end of the turn produce the question, once:
@@ -115,7 +117,8 @@ Why: deployed databases already ran it. Agreed by Dana on 2026-12-11.
 ```
 
 - **File names describe the rule**, because Claude sees them. In the probe, a rule in `old.md` was taken to be stale.
-- **who** is `git config user.name`, else "the person". Email addresses are never stored.
+- **who** is `git config user.name`, else "the person". Email addresses, and a name that fails the privacy gate, are never stored. A rule file that lost its person gets "the person" back at session start, so every rule says who agreed it, and so does every rule the plugin shows with a prompt or a deny.
+- **A rule with an end date** is kept in `.claude/precedent/moments/`, where Claude Code does not load it by itself. The plugin gives it, with its date, with the first prompt of each session and again after compaction. From the day after the date it is not given, enforced or listed, even in a session that is still open, and the next session start archives it and says it ended, even where earlier commits still follow it. An end said only in the prompt or the `why:` part is still found.
 - **Ending** moves the file to `.claude/precedent/archive/` and adds `ended`, `ended_because` and `replaced_by`. A copy of the rule that was moved into an instruction file goes too, with its reason line: the plugin removes a line only when it says nothing but what the rule says. A line that only resembles the rule stays, and Claude is told to propose removing it with an Edit, which the person approves.
 - Every write goes to a temporary file, passes the privacy gate as final bytes, is renamed into place and is read back.
 
@@ -174,7 +177,7 @@ A plain statement of a choice, such as "Formatting is ruff, line length 100.", c
 
 ### Job 6. Stop a rule being broken again
 
-A ban is compiled when it is stored. Bans already written in `CLAUDE.md` are compiled when read, but only the explicit kind: never or don't, plus a literal path or a backticked command.
+A ban is compiled when it is stored. A package ban needs a known library, a backticked name, or a name that is not an ordinary English word, so "not slow" or "not stored" bans nothing. Bans already written in `CLAUDE.md` are compiled when read, but only the explicit kind: never or don't, plus a literal path or a backticked command.
 
 | Ban | Matches | Does not match |
 |---|---|---|
@@ -248,7 +251,7 @@ At `Stop`, `SessionEnd` and `SessionStart`, every file the plugin wrote and ever
 | Where | What | When | Removed |
 |---|---|---|---|
 | `.claude/rules/precedent/*.md` | Active rules, project-wide or by path | `remember` | Moved when ended |
-| `.claude/precedent/moments/*.md` | Active rules for a task or moment | `remember` | Moved when ended |
+| `.claude/precedent/moments/*.md` | Active rules for a task or moment, and every rule with an end date | `remember` | Moved when ended |
 | `.claude/precedent/archive/*.md` | Ended rules | A rule ends | Only by a purge |
 | `.claude/precedent/state.json` | Break counts | When a rule is broken | Never |
 | `CLAUDE.md` | Replacement lines, by Claude's Edit, approved by the person | Jobs 2 and 5 | |

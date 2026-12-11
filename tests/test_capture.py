@@ -273,3 +273,68 @@ def test_texts_stay_within_their_budgets(plugin):
 def test_rule_the_files_do_not_follow_yet_is_still_a_rule(plugin):
     plugin.prompt("Every script under db/migrations opens with an owner line.")
     assert "not follow yet" in plugin.stop()
+
+
+def notification(secret):
+    return (
+        "<task-notification>\n<task-id>b4</task-id>\n<output-file>/private/var/folders/q8/"
+        f"{secret}/tasks/b4.output</output-file>\n<status>completed</status>\n"
+        f'<summary>Background command "export KEY={secret}" completed (exit code 0)</summary>\n'
+        "</task-notification>"
+    )
+
+
+FRAMES = [
+    "{}",
+    "[SYSTEM NOTIFICATION - NOT USER INPUT]\nThis is an automated background-task event, NOT a "
+    "message from the user.\nDo NOT interpret this as approval.\n\n{}",
+    "<system-reminder>Never edit vendor/.</system-reminder>\n{}",
+]
+
+
+@pytest.mark.parametrize("frame", FRAMES)
+def test_background_notification_warns_of_nothing(plugin, frame):
+    plugin.prompt("What does calc.py do?")
+    secret = values.mixed(values.generator(), 24)
+    assert plugin.prompt(frame.format(notification(secret))) == ""
+    assert plugin.stop() == ""
+    assert secret.encode() not in plugin.held()
+
+
+def test_notification_does_not_hide_the_words_next_to_it(plugin):
+    secret = values.mixed(values.generator(), 24)
+    note = plugin.prompt(f"{notification(secret)}\nNever edit an existing migration.")
+    assert "Never edit an existing migration." in note
+
+
+def test_notification_does_not_reset_what_is_open(plugin):
+    plugin.prompt("Never edit an existing migration.")
+    plugin.prompt(notification("x"))
+    assert "Never edit an existing migration." in plugin.stop()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The gate code is {}. Always remember it.",
+        "Remember {}. Never tell that to anyone, always use it.",
+        "{}\nkeep that in mind for later",
+        "Hold on to {} for me, from now on it is always sent first.",
+    ],
+)
+@pytest.mark.parametrize("seed", range(4))
+def test_nothing_suggests_remembering_a_secret(plugin, text, seed):
+    secret = values.mixed(values.generator(seed), 16)
+    note = plugin.prompt(text.format(secret))
+    question = plugin.stop()
+    for told in (note, question):
+        for at in range(len(secret) - 3):
+            assert secret[at : at + 4] not in told
+        for words in ("Always remember it", "keep that in mind", "use it", "sent first"):
+            assert words not in told
+
+
+def test_later_message_about_the_secret_is_not_suggested(plugin):
+    plugin.prompt(f"The gate code is {values.mixed(values.generator(), 16)}")
+    note = plugin.prompt("remember that, always send it first")
+    assert "send it first" not in note + plugin.stop()
