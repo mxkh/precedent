@@ -121,3 +121,18 @@ def test_start_in_the_prompt_is_not_kept_as_an_end(plugin):
     plugin.prompt("Heads up: packages are installed with pnpm as of this week.")
     plugin.remember("Packages are installed with pnpm | until: the end of this week")
     assert 'until: ""' in plugin.rules()[0].read_text()
+
+
+def test_parts_written_as_sentences_are_parts(plugin):
+    plugin.remember(
+        "docs/ is frozen. Why: the translators work on it. Until: the 3.0 release is out."
+    )
+    text = plugin.rules()[0].read_text()
+    assert "\ndocs/ is frozen.\nWhy: the translators work on it. Agreed by" in text
+    assert 'until: "the 3.0 release is out."' in text
+
+
+@pytest.mark.parametrize("label", ["Project convention: ", "Convention: ", "Rule: "])
+def test_label_in_front_is_dropped(plugin, label):
+    plugin.remember(f"{label}use ruff for formatting")
+    assert "\nUse ruff for formatting.\n" in plugin.rules()[0].read_text()

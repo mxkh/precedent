@@ -6,7 +6,10 @@ from precedent import bans, derive, detect, said, subjects, topics
 from precedent.store import Refused, Rule, flat
 
 PARTS = ("why", "where", "until", "replaces")
-SPLIT = re.compile(rf"\s*\|\s*({'|'.join(PARTS)})\s*:\s*", re.IGNORECASE)
+SPLIT = re.compile(rf"(?:\s*\|\s*|(?<=[.!?])\s+)({'|'.join(PARTS)})\s*:\s*", re.IGNORECASE)
+LABEL = re.compile(
+    r"^(?:(?:project|team|repo) )?(?:convention|rule|decision)\s*:\s*", re.IGNORECASE
+)
 EMPTY = {"not given", "none", "n/a", "unknown", "not stated", "-"}
 MAX_LINE = 600
 TOO_LONG = "This line is too long to keep: one sentence, with the reason after `| why:`, is enough."
@@ -15,7 +18,9 @@ TOO_LONG = "This line is too long to keep: one sentence, with the reason after `
 def parse_line(line):
     pieces = SPLIT.split(flat(line or ""))
     found = dict.fromkeys(PARTS, "")
-    found["text"] = pieces[0].strip().strip("\"'").strip()
+    text = pieces[0].strip().strip("\"'").strip()
+    plain = LABEL.sub("", text)
+    found["text"] = plain if plain == text else plain[:1].upper() + plain[1:]
     for key, value in zip(pieces[1::2], pieces[2::2]):
         given = value.strip().strip("\"'").strip()
         found[key.lower()] = "" if given.casefold() in EMPTY else given

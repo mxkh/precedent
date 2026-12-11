@@ -6,7 +6,8 @@ from precedent import said, words
 
 DONE = re.compile(
     r"\b(?:merged|shipped|landed|done|finished|live|released|complete|completed|over|closed|gone"
-    r"|deployed|launched|through|happened|in main|in production|went out|rolled out|passed|fixed"
+    r"|deployed|launched|through|happened|in main|in production|(?:is|are) out|went out"
+    r"|rolled out|passed|fixed"
     r"|resolved|signed|approved)\b",
     re.IGNORECASE,
 )
@@ -174,5 +175,6 @@ def finish(call, line):
     if not rule:
         return ""
     match = re.search(r"\|\s*why\s*:\s*(.+)", line, re.IGNORECASE)
-    call.store.end(rule, match.group(1) if match else "not given")
+    unlabelled = line if words.stems(line) - words.stems(rule.text) else "not given"
+    call.store.end(rule, match.group(1) if match else unlabelled[:200])
     return f'The rule "{shorten(rule.text)}" has ended. It no longer applies, in this session too.'

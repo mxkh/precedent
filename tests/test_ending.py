@@ -166,3 +166,13 @@ def test_merged_branch_is_offered_and_not_acted_on(auth):
 def test_unrelated_merge_is_not_offered(auth):
     merge(auth, "billing")
     assert auth.start(session="three") == ""
+
+
+def test_release_that_is_out_is_reported(plugin):
+    plugin.remember("Leave docs/ alone | until: the 3.0 release is out")
+    assert "precedent:end" in plugin.prompt("The 3.0 release is out! Fix docs/index.rst.")
+
+
+def test_reason_without_its_label_is_kept(auth):
+    auth.skill("end", "leave-the-auth-module-alone. The person said the redesign shipped.")
+    assert "redesign shipped" in auth.archive()[0].read_text()
