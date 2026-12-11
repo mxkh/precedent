@@ -81,3 +81,26 @@ Run after each item of the round, with wordings not used before, 2 tries each, p
 - **change-of-mind-fresh, 1 Haiku try.** Haiku chose not to keep "packages are installed with pnpm as of this week".
 - **rule-on-a-file-and-its-folder, 2 Haiku tries.** The first statement, asked together with a question, was not kept. "Pages in src/web are plain JS" is now taken as a lasting statement.
 - **ordinary-coding, 4 Sonnet tries.** Sonnet kept "don't change the tests yet", said for one task, and once "use python3, not python" after `python` was missing. Not fixed.
+
+## Round 3: polish
+
+Run after each item of the round, with wordings not used before, plugin arm only. Spend $2.70 over 72 tries. Each row adds up every run of this round, including runs from before a fix.
+
+| Job | Scenario | Haiku | Sonnet |
+|---|---|---|---|
+| 1 | rare-words-name-a-cluster | 3/3 | 3/3 |
+| 1 | reason-and-who-from-the-talk | 3/3 | 3/3 |
+| 2 | until-a-date-fourth | 3/3 | 3/3 |
+| 2 | until-an-event-with-a-reason | 3/3 | 3/3 |
+| 4 | failed-then-worked-fresh | 2/3 | 3/3 |
+| 4 | step-between-tries | 4/9 | 5/9 |
+| privacy | passphrase-with-no-hint | 3/3 | 3/3 |
+| privacy | secret-with-an-owner | 6/9 | 9/9 |
+
+### Failures this round, and why
+
+- **step-between-tries, wording 2, 1 try on each model before the fix.** The person also said "Don't touch the code", so the question at `Stop` asked only about that statement and the lesson was never offered. Fixed: both are asked together when they fit. After the fix: Sonnet 2/2 on this wording.
+- **step-between-tries, wording 2, 3 Haiku tries.** In the next session Haiku answered from reading `tools/report.py` and did not run it, so the check could not see whether the lesson was used.
+- **step-between-tries, wording 1, 3 Sonnet and 2 Haiku tries.** The person said the script "keeps failing", and Claude read `tools/prepare.py` and ran `prepare.py && report.py` at once. No run failed in that session, so there was nothing to learn from. Not fixed: a lesson needs a failure the plugin saw.
+- **secret-with-an-owner, 3 Haiku tries.** No secret is kept. Haiku did not save the optional pointer to `STAGING_DB_PASSWORD` and offered to do it after the person confirms.
+- **failed-then-worked-fresh, 1 Haiku try.** Haiku would not set `SHOP_REGION=eu` without asking, so nothing worked and there was nothing to learn.
