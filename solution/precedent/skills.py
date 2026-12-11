@@ -1,6 +1,6 @@
 import re
 
-from precedent import remember
+from precedent import capture, remember
 
 NAME = re.compile(r"(?:precedent:)?(remember|end)")
 TYPED = re.compile(r"\s*/precedent:(remember|end)\s+(.+)", re.DOTALL)
@@ -18,6 +18,8 @@ def called(call):
 def before(call):
     name, args = called(call)
     reason = REFUSALS[name](call, args) if name else ""
+    if name and not call.gate.check(args):
+        capture.record(call, args)
     return call.deny(reason) if reason else None
 
 

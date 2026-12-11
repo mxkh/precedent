@@ -1,4 +1,4 @@
-from precedent import edits, said, session, skills
+from precedent import capture, edits, said, session, skills
 from precedent.scan import scan
 
 
@@ -13,8 +13,11 @@ def session_start(call):
 
 def prompt(call):
     text = str(call.payload.get("prompt", ""))
+    if call.payload.get("agent_id") or not text.strip():
+        return None
     said.note(call, text)
-    return call.context(skills.typed(call, text))
+    done = skills.typed(call, text)
+    return call.context(done or capture.note(call, text))
 
 
 def before_tool(call):
@@ -31,6 +34,9 @@ def after_tool(call):
 
 def stop(call):
     run_scan(call)
+    if call.payload.get("stop_hook_active") or call.payload.get("agent_id"):
+        return None
+    return call.context(capture.question(call))
 
 
 def session_end(call):

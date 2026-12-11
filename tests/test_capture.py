@@ -1,0 +1,201 @@
+import pytest
+import values
+from precedent.detect import statements
+
+SECRET = values.shapes(values.generator())["github"]
+
+STRONG = [
+    "Use ruff for formatting.",
+    "Don't use moment here, ever.",
+    "Don't use moment here.",
+    "Never edit an existing migration.",
+    "Always run the linter before committing",
+    "From now on commit messages start with the ticket number.",
+    "Add a users endpoint, and from now on all endpoints return camelCase.",
+    "We agreed to keep the API versioned.",
+    "Btw we decided to drop Redux because it was too much boilerplate.",
+    "We're using pnpm now, not npm.",
+    "We switched from black to ruff last week.",
+    "Leave the billing module alone until the redesign is merged.",
+    "Please leave src/auth alone, Sam is rewriting it.",
+    "The vendor folder is off limits.",
+    "Skip the e2e tests for the rest of today.",
+    "Use tabs instead of spaces.",
+    "Prefer composition over inheritance.",
+    "Avoid default exports.",
+    "All API handlers must validate their input.",
+    "Every endpoint needs a test.",
+    "Migrations are append-only.",
+    "Let's stick with Postgres.",
+    "Actually, scratch that, go back to black.",
+    "I changed my mind, use spaces after all.",
+    "Only the platform team edits infra/.",
+    "Do not force-push, ever.",
+    "In this repo we write tests with vitest.",
+    "Our convention is kebab-case for file names.",
+    "Remember that the API is frozen.",
+    "No more default exports please.",
+    "Stop using lodash.",
+    "Please don't touch the generated files.",
+    "When you write release notes, group changes by type.",
+    "Commit messages should be in the imperative mood.",
+    "Keep in mind that prices are in cents.",
+    "hey, quick thing: dates are always UTC in this project",
+    "The line length is 100 from here on.",
+    "api.gen.ts is generated, edit schema.ts instead",
+    "you should never call the payments API from the frontend",
+]
+WEAK = [
+    "Don't change the tests yet.",
+    "Fix the bug but don't touch the tests.",
+    "Only show me the diff.",
+    "Make sure it must compile.",
+    "I prefer the second option.",
+    "For now, don't commit anything.",
+    "Don't use a class in this function.",
+]
+NONE = [
+    "What does this do?",
+    "Why do we always get a 404?",
+    "Should we never use moment?",
+    "Can you use ruff for this?",
+    "Add a function that sums a list.",
+    "Fix the failing test in test_users.py.",
+    "Explain how the cache works.",
+    "Never mind.",
+    "Don't worry about it.",
+    "I don't know why it fails.",
+    "I think tabs are nicer than spaces.",
+    "It always fails on CI.",
+    "The test never passes.",
+    "Thanks, looks good.",
+    "Rename foo to bar.",
+    "Use a dict for the cache.",
+    "The build hangs until I press a key.",
+    "Wait until the server is up and run the tests.",
+    "Show today's date in the footer.",
+    "That is the only file.",
+]
+
+
+@pytest.mark.parametrize("text", STRONG)
+def test_lasting_statement_is_strong(text):
+    assert statements(text) == [(text, True)]
+
+
+@pytest.mark.parametrize("text", WEAK)
+def test_statement_about_the_task_is_weak(text):
+    assert statements(text) == [(text, False)]
+
+
+@pytest.mark.parametrize("text", NONE)
+def test_ordinary_text_is_not_a_statement(text):
+    assert statements(text) == []
+
+
+@pytest.mark.parametrize(
+    "frame",
+    [
+        "```\n{}\n```",
+        "> {}",
+        "<pasted_content id=1>\n{}\n</pasted_content id=1>",
+        'The doc says "{}"',
+        "The comment reads `{}`",
+    ],
+)
+def test_text_that_is_not_the_persons_own_is_skipped(frame):
+    assert statements(frame.format("Never edit an existing migration.")) == []
+
+
+def test_statement_is_found_among_other_text():
+    text = "Fix the login bug.\n\nAlso, never edit an existing migration. Thanks!"
+    assert statements(text) == [("Also, never edit an existing migration.", True)]
+
+
+def test_first_prompt_gets_the_note_and_later_ones_do_not(plugin):
+    assert "precedent:remember" in plugin.prompt("Add a function that sums a list.")
+    assert plugin.prompt("Now add a test.") == ""
+
+
+def test_statement_is_pointed_out_with_the_prompt(plugin):
+    plugin.prompt("Hello")
+    note = plugin.prompt("Never edit an existing migration.")
+    assert "Never edit an existing migration." in note
+    assert "precedent:remember" in note
+
+
+def test_unrecorded_statement_is_asked_about_once(plugin):
+    plugin.prompt("Never edit an existing migration.")
+    question = plugin.stop()
+    assert "Never edit an existing migration." in question
+    assert "precedent:remember" in question
+    assert plugin.stop() == ""
+
+
+def test_no_question_while_claude_is_answering_one(plugin):
+    plugin.prompt("Never edit an existing migration.")
+    assert plugin.context("Stop", stop_hook_active=True) == ""
+
+
+def test_recorded_statement_is_not_asked_about(plugin):
+    plugin.prompt("Never edit an existing migration.")
+    plugin.remember("Existing migrations are never edited")
+    assert plugin.stop() == ""
+
+
+def test_one_of_two_statements_recorded_leaves_the_other(plugin):
+    plugin.prompt("Never edit an existing migration. Use tabs instead of spaces.")
+    plugin.remember("Never edit an existing migration")
+    question = plugin.stop()
+    assert "tabs" in question
+    assert "migration" not in question
+
+
+@pytest.mark.parametrize("text", [*WEAK, *NONE])
+def test_no_question_without_a_strong_statement(plugin, text):
+    plugin.prompt(text)
+    assert plugin.stop() == ""
+    assert plugin.files() == []
+
+
+def test_next_prompt_can_be_asked_about_again(plugin):
+    plugin.prompt("Never edit an existing migration.")
+    plugin.stop()
+    plugin.prompt("Use tabs instead of spaces.")
+    question = plugin.stop()
+    assert "tabs" in question
+    assert "migration" not in question
+
+
+def test_background_agent_text_is_ignored(plugin):
+    fields = {"prompt": "Never edit an existing migration.", "agent_id": "a1"}
+    assert plugin.context("UserPromptSubmit", **fields) == ""
+    assert plugin.stop() == ""
+
+
+def test_statement_with_a_secret_is_never_quoted(plugin):
+    (plugin.project / ".env").write_text(f"DEPLOY_TOKEN={SECRET}\n")
+    note = plugin.prompt(f"Always deploy with the token {SECRET}.")
+    assert SECRET not in note
+    assert "secret" in note
+    assert "DEPLOY_TOKEN" in note
+    question = plugin.stop()
+    assert SECRET not in question
+    assert "pointer" in question.casefold()
+
+
+def test_secret_outside_a_statement_gets_a_note_but_no_question(plugin):
+    note = plugin.prompt(f"Test the login, {SECRET} works.")
+    assert "secret" in note
+    assert plugin.stop() == ""
+
+
+def test_texts_stay_within_their_budgets(plugin):
+    long = " ".join(f"Never edit file{n} because {'reason ' * 30}." for n in range(6))
+    for text in ("Hello", STRONG[0], long, f"Always use {SECRET}."):
+        plugin.session = text[:20]
+        assert len(plugin.prompt(text)) <= 900
+        assert len(plugin.stop()) <= 600
+    plugin.session = "budget"
+    assert len(plugin.prompt("Hello")) <= 400
+    assert len(plugin.prompt(STRONG[0])) <= 400
