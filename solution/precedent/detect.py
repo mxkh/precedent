@@ -30,7 +30,8 @@ FIRM = [
         r"\bfor the rest of (?:today|the day|the week|this week|the sprint)\b",
         r"\b(?:please |also |and |^)remember\b(?! (?:when|how|why))"
         r"|\bkeep (?:that|this|it) in mind\b"
-        r"|\bnote (?:for later|to self|for next time)\b|\bfor (?:next time|later):",
+        r"|\bnote (?:for later|to self|for next time)\b|\bfor (?:next time|later):"
+        r"|\bwrite (?:that|this|it) down\b",
         r"\boff[- ]limits\b|\bhands off\b|\bappend-only\b|\bstay away from\b",
     )
 ]

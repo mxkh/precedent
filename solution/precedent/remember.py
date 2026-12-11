@@ -2,7 +2,7 @@ import datetime
 import re
 import subprocess
 
-from precedent import derive, said
+from precedent import bans, derive, said
 from precedent.store import Refused, Rule, flat
 
 PARTS = ("why", "where", "until", "replaces")
@@ -68,6 +68,7 @@ def build(call, line):
         moment=derive.moment(text, parts["where"], scope),
         until=until,
         until_date=until_date,
+        ban=bans.dump(bans.compiled(text, call.root)),
     )
 
 
@@ -79,6 +80,10 @@ def describe(rule):
         parts.append(f"It applies when: {rule.moment}.")
     if rule.until:
         parts.append(f"It ends: {rule.until}.")
+    if rule.ban:
+        parts.append("Breaking it is stopped from now on.")
+    elif bans.is_prohibition(rule.text):
+        parts.append("It is a reminder only: it is not enforced.")
     return " ".join(parts)
 
 

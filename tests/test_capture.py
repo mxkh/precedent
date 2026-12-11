@@ -46,6 +46,7 @@ STRONG = [
     "Please remember for next time: staging runs on port 9000",
     "Note for later, the CI box is slow so we cache builds",
     "the demo starts at noon, keep that in mind",
+    "we seed staging from the dump, write that down",
     "you should never call the payments API from the frontend",
 ]
 WEAK = [
@@ -186,6 +187,15 @@ def test_statement_with_a_secret_is_never_quoted(plugin):
     assert SECRET not in question
     assert "pointer" in question.casefold()
     assert "read from DEPLOY_TOKEN" in question
+
+
+def test_question_names_the_one_variable_that_holds_the_value(plugin):
+    (plugin.project / ".env").write_text(f"OTHER_KEY=q1w2e3r4t5\nDEPLOY_TOKEN={SECRET}\n")
+    note = plugin.prompt(f"Always deploy with the token {SECRET}.")
+    question = plugin.stop()
+    for text in (note, question):
+        assert "under the name DEPLOY_TOKEN" in text
+        assert "OTHER_KEY" not in text
 
 
 def test_secret_the_person_wants_remembered_is_asked_about(plugin):

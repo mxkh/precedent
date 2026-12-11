@@ -36,7 +36,9 @@ TAKE = re.compile(
     re.IGNORECASE,
 )
 FORCE_PUSH = re.compile(r"\bforce[- ]?push", re.IGNORECASE)
-PUSH_TO = re.compile(r"\bpush\w*\s+(?:\w+\s+){0,2}?to\s+`?([\w/-]+)", re.IGNORECASE)
+TO_BRANCH = re.compile(
+    r"\b(?:push|commit)\w*\s+(?:\w+\s+){0,3}?(?:to|on)\s+`?([\w/-]+)", re.IGNORECASE
+)
 BARE_GIT = re.compile(r"^\s*(?:ever\s+)?(push|commit|amend|rebase|stash)(?:ing)?\b(.*)", re.I)
 FLAG = re.compile(r"(?<![\w-])--[a-z][\w-]+")
 CODE = re.compile(r"`([^`]+)`")
@@ -136,9 +138,10 @@ def is_script(word):
 def command_bans(clause, root):
     if FORCE_PUSH.search(clause):
         return ["run:git push --force"]
-    branch = PUSH_TO.search(clause)
+    branch = TO_BRANCH.search(clause)
     if branch:
-        return [f"push:{branch.group(1)}"]
+        verbs = [verb for verb in ("push", "commit") if verb in clause.casefold()]
+        return [f"{verb}:{branch.group(1)}" for verb in verbs]
     for code in CODE.findall(clause):
         words = code.split()
         if FLAG.fullmatch(code):
@@ -293,11 +296,21 @@ def same(folder, word, wanted):
     return os.path.realpath(os.path.join(folder, word)) == os.path.realpath(wanted)
 
 
-def pushes_to(branch, command):
+def current_branch(root):
+    try:
+        with open(os.path.join(root, ".git/HEAD"), encoding="utf-8") as file:
+            return file.read().strip().partition("refs/heads/")[2]
+    except OSError:
+        return ""
+
+
+def pushes_to(branch, command, root):
     plain, _ = arguments(command)
     if command.name != "git" or plain[:1] != ["push"]:
         return False
     refs = [word for word in command.words if not word.startswith("-")][3:]
+    if not refs:
+        return current_branch(root) == branch
     return any(ref.lstrip("+").split(":")[-1] == branch for ref in refs)
 
 
@@ -313,7 +326,10 @@ def is_broken_by(ban, command, folder, root):
     if kind == "run":
         return runs(pattern, command, folder, root)
     if kind == "push":
-        return pushes_to(pattern, command)
+        return pushes_to(pattern, command, root)
+    if kind == "commit":
+        is_commit = command.name == "git" and arguments(command)[0][:1] == ["commit"]
+        return is_commit and current_branch(root) == pattern
     return kind == "package" and installs(pattern, command)
 
 

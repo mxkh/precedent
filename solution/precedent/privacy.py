@@ -3,6 +3,7 @@ import binascii
 import os
 import re
 import urllib.parse
+from functools import cached_property
 
 from precedent import spans
 
@@ -176,7 +177,8 @@ def has_shape(text):
 
 
 class EnvValue:
-    def __init__(self, value):
+    def __init__(self, name, value):
+        self.name = name
         self.value = value
         self.squeezed = squeeze(value)
         shaped = is_shaped(value) and not is_url(value)
@@ -205,26 +207,35 @@ class EnvValue:
         return bool(re.search(pattern, sentence, re.IGNORECASE))
 
 
+def is_worth_checking(name, value):
+    is_port = value.isdigit() and name.upper().endswith("PORT")
+    return len(value) >= 4 and value.casefold() not in FIXED_WORDS and not is_port
+
+
 class Gate:
     def __init__(self, root):
-        self.values = []
-        self.env_names = []
-        for path in env_files(root):
-            for name, value in env_pairs(path):
-                if SECRET_NAME.search(name) and name not in self.env_names:
-                    self.env_names.append(name)
-                self.add(name, value)
+        self.root = root
 
-    def add(self, name, value):
-        numeric_port = value.isdigit() and name.upper().endswith("PORT")
-        if len(value) < 4 or value.casefold() in FIXED_WORDS or numeric_port:
-            return
-        self.values.append(EnvValue(value))
-        for inner in URL_PASSWORD.findall(value):
-            self.add(name, inner)
+    @cached_property
+    def values(self):
+        found = []
+        for name, value in self.pairs:
+            inner = URL_PASSWORD.findall(value)
+            found += [
+                EnvValue(name, part) for part in (value, *inner) if is_worth_checking(name, part)
+            ]
+        return found
+
+    @cached_property
+    def pairs(self):
+        return [pair for path in env_files(self.root) for pair in env_pairs(path)]
 
     def names(self):
-        return list(self.env_names)
+        return list(dict.fromkeys(name for name, _ in self.pairs if SECRET_NAME.search(name)))
+
+    def names_held_in(self, text):
+        found = [value.name for value in self.values if value.value.casefold() in text.casefold()]
+        return list(dict.fromkeys(found))
 
     def check(self, text):
         known = self.known(text)

@@ -24,8 +24,8 @@ QUESTION = (
     "is enough."
 )
 SECRET_QUESTION = (
-    "The person said something lasting that may hold a secret value, so it was not recorded. A "
-    "pointer to where the value lives is not recorded yet either. Calling the skill "
+    "The person said something lasting that may hold a secret value, so it was not recorded.{} "
+    "A pointer to where the value lives is not recorded yet either. Calling the skill "
     "precedent:remember with `Credentials for X: read from {}` records one. It holds no value, "
     "so the person has nothing to confirm."
 )
@@ -37,8 +37,11 @@ def shorten(text):
     return text if len(text) <= SHOWN else f"{text[: SHOWN - 3].rstrip()}..."
 
 
-def env_name(call):
-    return " or ".join(call.gate.names()[:4]) or "ENV_NAME"
+def env_name(call, prompt):
+    held = call.gate.names_held_in(prompt)[:1]
+    if held:
+        return held[0], f" The project's .env file has this value under the name {held[0]}."
+    return " or ".join(call.gate.names()[:4]) or "ENV_NAME", ""
 
 
 def note(call, prompt):
@@ -51,7 +54,9 @@ def note(call, prompt):
     secret = held and strong_count > len(waiting)
     call.state.update(started=True, recorded=[], open=waiting, secret=secret, asked=False)
     if held:
-        return f"{SECRET} {POINTER.format(env_name(call))}"
+        name, where = env_name(call, prompt)
+        call.state["env_name"] = [name, where]
+        return f"{SECRET}{where} {POINTER.format(name)}"
     if safe:
         return POINTED_OUT.format(shorten(waiting[0] if waiting else safe[0][0]))
     return NOTE if first else ""
@@ -82,5 +87,6 @@ def question(call):
         return QUESTION.format(shown, shorten(waiting[0]))
     if call.state.get("secret"):
         call.state["asked"] = True
-        return SECRET_QUESTION.format(env_name(call))
+        name, where = call.state.get("env_name", ["ENV_NAME", ""])
+        return SECRET_QUESTION.format(where, name)
     return ""

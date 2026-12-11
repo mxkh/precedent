@@ -47,7 +47,8 @@ def parse(lines):
             session.text = event.get("result") or ""
             session.cost = event.get("total_cost_usd") or 0.0
             session.session_id = event.get("session_id", "")
-        content = event.get("message", {}).get("content", []) if "message" in event else []
+        message = event.get("message")
+        content = message.get("content") if isinstance(message, dict) else []
         for item in content if isinstance(content, list) else []:
             if item.get("type") == "tool_use":
                 call = {"name": item["name"], "input": item["input"], "error": False, "output": ""}

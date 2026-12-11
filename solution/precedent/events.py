@@ -1,4 +1,4 @@
-from precedent import capture, edits, said, session, skills
+from precedent import capture, edits, enforce, said, session, skills
 from precedent.scan import scan
 
 
@@ -16,6 +16,7 @@ def prompt(call):
     if call.payload.get("agent_id") or not text.strip():
         return None
     said.note(call, text)
+    enforce.note_overrides(call, text)
     done = skills.typed(call, text)
     return call.context(done or capture.note(call, text))
 
@@ -23,7 +24,7 @@ def prompt(call):
 def before_tool(call):
     if call.tool == "Skill":
         return skills.before(call)
-    return edits.before(call)
+    return edits.before(call) or enforce.before(call)
 
 
 def after_tool(call):

@@ -26,6 +26,7 @@ FAKE = "\n".join(
         'case "$*" in *plugin-dir*) mkdir -p .claude && echo kept > .claude/rule.md ;; esac',
         'case "$*" in *write*) echo "$*" > out.txt ;; esac',
         "echo noise",
+        event(type="system", message="text"),
         tool("t1", "Bash", command="ls -la"),
         event(type="user", message={"content": [DENIED]}),
         tool("t2", "Edit", file_path="a.py"),
