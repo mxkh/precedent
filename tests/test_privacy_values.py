@@ -111,6 +111,8 @@ def test_plain_env_value_next_to_a_credential_word_is_refused(tmp_path, text):
         "Components live in src/components/UserProfileCard.tsx.",
         "Run `npm run build:prod -- --max-warnings=0` before pushing.",
         "Use SHA256 and utf8mb4.",
+        "Run NODE_OPTIONS=--max-old-space-size=4096 npm run build.",
+        "Set COMPOSE_PROFILES=dev-2024 and API_VERSION=2026-01-01 first.",
         "Migration 20261211093000_create_users.sql stays as it is.",
         "See https://github.com/acme/project/pull/1234.",
         "Set NODE_ENV=test when running jest.",

@@ -2,7 +2,7 @@ import datetime
 import re
 import subprocess
 
-from precedent import bans, derive, said, subjects, topics
+from precedent import bans, derive, detect, said, subjects, topics
 from precedent.store import Refused, Rule, flat
 
 PARTS = ("why", "where", "until", "replaces")
@@ -49,7 +49,7 @@ def build(call, line):
     parts = parse_line(line)
     text = parts["text"]
     sentence = said.about(call, text)
-    if sentence:
+    if sentence and detect.strength(sentence) is not None:
         for name in ("why", "where", "until"):
             if parts[name] and not said.mentions(call, parts[name]):
                 parts[name] = ""

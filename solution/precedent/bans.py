@@ -177,6 +177,10 @@ def preferred_bans(text):
     found = []
     uses = re.search(r"\b(?:use|using|on|with|run)\b", text, re.IGNORECASE)
     for match in PREFERRED.finditer(text) if uses else []:
+        code = CODE.match(text, match.start("name") - 1) if match.start("name") else None
+        if code and len(code.group(1).split()) > 1:
+            found.append(f"run:{code.group(1)}")
+            continue
         name = match.group("name").rstrip(".")
         if name in PROGRAMS:
             found.append(f"run:{name}")
@@ -216,7 +220,12 @@ def compiled(text, root):
         found.append(f"run:{never.group(1)}")
     if not CONDITION.search(text):
         found += preferred_bans(text)
-    return list(dict.fromkeys(found))
+    return [ban for ban in dict.fromkeys(found) if not stops_the_advice(ban, text, root)]
+
+
+def stops_the_advice(ban, text, root):
+    advised = [code for code in CODE.findall(text) if f"run:{code}" != ban]
+    return any(broken_by_command([ban], code, root, root) for code in advised)
 
 
 def broken_by_file(found, path, root, deleting=False):

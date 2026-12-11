@@ -126,6 +126,10 @@ def is_url(value):
 def is_opaque(token):
     if "/" in token and not re.search(r"[A-Za-z]\d|\d[A-Za-z]", token):
         return False
+    if all(
+        re.fullmatch(r"[a-z]*|[A-Z]*|[A-Z][a-z]+|\d*", part) for part in re.split(r"[-_=/]", token)
+    ):
+        return False
     digits = sum(char.isdigit() for char in token)
     upper = any(char.isupper() for char in token)
     lower = any(char.islower() for char in token)

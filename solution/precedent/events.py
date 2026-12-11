@@ -1,4 +1,4 @@
-from precedent import capture, deliver, edits, ending, enforce, said, session, skills
+from precedent import capture, deliver, edits, ending, enforce, lessons, said, session, skills
 from precedent.scan import scan
 
 
@@ -39,13 +39,14 @@ def after_tool(call):
         return call.context(skills.after(call))
     edits.after(call)
     deliver.after(call)
+    lessons.after(call)
 
 
 def stop(call):
     run_scan(call)
     if call.payload.get("stop_hook_active") or call.payload.get("agent_id"):
         return None
-    return call.context(ending.question(call) or capture.question(call))
+    return call.context(ending.question(call) or capture.question(call) or lessons.question(call))
 
 
 def session_end(call):
