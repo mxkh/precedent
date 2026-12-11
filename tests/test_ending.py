@@ -340,3 +340,31 @@ def test_reason_that_only_mentions_today_sets_no_end(plugin):
     plugin.remember("Use pnpm for packages | why: we decided today, npm was slow")
     (path,) = plugin.rules()
     assert 'until_date: ""' in path.read_text()
+
+
+KEYED = [
+    ("the redesign is merged, because the layout is still moving", "the redesign is merged now"),
+    ("the redesign is merged, because the layout is still moving", "Redesign merged!"),
+    ("the billing migration lands since prices are in flux", "billing migration landed today"),
+    ("Sam's API rewrite ships so that the clients stay stable", "Sam's API rewrite shipped."),
+    ("the audit is finished as the auditors want a frozen tree", "audit's finished"),
+]
+NOT_THE_EVENT = [
+    ("the redesign is merged, because the layout is still moving", "the layout PR is merged"),
+    ("the redesign is merged, because the layout is still moving", "the layout is done moving"),
+    ("the billing migration lands since prices are in flux", "the prices PR landed"),
+]
+
+
+@pytest.mark.parametrize(("until", "said"), KEYED)
+def test_event_is_matched_on_its_subject(plugin, until, said):
+    plugin.remember(f"Leave src/web alone | until: {until}")
+    plugin.start(session="two")
+    assert "precedent:end" in plugin.prompt(f"{said}\nWhat is in calc.py?")
+
+
+@pytest.mark.parametrize(("until", "said"), NOT_THE_EVENT)
+def test_reason_words_do_not_end_the_rule(plugin, until, said):
+    plugin.remember(f"Leave src/web alone | until: {until}")
+    plugin.start(session="two")
+    assert "precedent:end" not in plugin.prompt(f"{said}\nWhat is in calc.py?")

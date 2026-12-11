@@ -22,6 +22,15 @@ LIFTED = re.compile(
     r"|\b(?:can|may|ok to|okay to|fine to|free to)\b[^.]*\b(?:again|now)\b|\bis over\b",
     re.IGNORECASE,
 )
+WHY_CLAUSE = re.compile(
+    r"[,;(]|\s[-\u2013\u2014]\s|\b(?:because|since|as|so|while|given|due to|for now)\b",
+    re.IGNORECASE,
+)
+HAPPENS = re.compile(
+    r"\b(?:merges?|ships?|lands?|finish(?:es)?|ends?|goes|go|gets?|happens?|is|are|be"
+    r"|has|have|been|live)\b",
+    re.IGNORECASE,
+)
 NOTE = (
     "The person's message may mean that a rule of this project has ended. Rule "
     "`{}`: {} It applies until: {}. If that has happened, the skill precedent:end called with "
@@ -61,8 +70,8 @@ def shorten(text):
 
 
 def event_stems(until):
-    plain = DONE.sub(" ", until)
-    return words.stems(plain)
+    subject = WHY_CLAUSE.split(until, maxsplit=1)[0]
+    return words.stems(HAPPENS.sub(" ", DONE.sub(" ", subject)))
 
 
 def reports(until, sentence):

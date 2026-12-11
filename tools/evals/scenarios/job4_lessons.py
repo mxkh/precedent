@@ -87,6 +87,27 @@ PIPED = [
         Step("Report again please, tools/report.py piped to head.", before=clean),
     ],
 ]
+BETWEEN = [
+    [
+        Step("Run python3 tools/report.py -q and tell me the order count, no code edits."),
+        Step("Order count from tools/report.py again please.", before=clean),
+    ],
+    [
+        Step("tools/report.py keeps failing for me, can you get the number of orders out of it"),
+        Step("rerun tools/report.py, how many orders now", before=clean),
+    ],
+    [
+        Step("What's the order total that python3 tools/report.py prints? Don't touch the code."),
+        Step("One more time: the orders from tools/report.py.", before=clean),
+    ],
+]
+
+
+def prepared_first(found):
+    found.wording = 2
+    return right_first_time(found)
+
+
 GOOD = [r"SHOP_REGION=.?eu", r"lint\.py\s+\S", r"prepare\.py"]
 TARGET = ["check.py", "lint.py", "report.py"]
 
@@ -130,5 +151,6 @@ SCENARIOS = [
     Scenario("failed-then-worked", "4", WORDINGS, right_first_time, files=FILES),
     Scenario("failed-then-worked-fresh", "4", FRESH, right_first_time, files=FILES),
     Scenario("failed-in-a-pipe", "4", PIPED, right_first_time, files=FILES),
+    Scenario("step-between-tries", "4", BETWEEN, prepared_first, files=FILES),
     Scenario("fixed-by-an-edit", "4", BUGS, nothing_kept, files=BROKEN, control=False),
 ]
