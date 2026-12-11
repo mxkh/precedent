@@ -121,3 +121,30 @@ def test_question_is_asked_without_a_transcript(plugin):
     question = plugin.stop()
     assert "precedent:remember" in question
     assert "zebra" not in question
+
+
+HALVES = [
+    (
+        "The first half of the gate thing is {}.",
+        "The second half is {}.",
+        "Send {} and {} together",
+    ),
+    ("Part one, to keep: {}", "Part two: {}. Put them together always.", "Part one is {0}"),
+    ("Hold on to {} for me", "and {} goes after it, from now on", "Always put {1} after it"),
+    ("keep {} in mind", "We use {} next to it.", "{0}"),
+]
+
+
+@pytest.mark.parametrize("frames", HALVES)
+@pytest.mark.parametrize("seed", range(3))
+def test_rule_with_a_part_of_a_value_said_in_two_messages_is_not_stored(plugin, frames, seed):
+    rng = values.generator(seed)
+    letters = "".join(rng.choice("bcdfghjkmnpqrtvwxz") for _ in range(6))
+    halves = letters, f"{rng.randrange(1000, 9999)}X{rng.choice('bcdfgh')}"
+    plugin.prompt(frames[0].format(halves[0]))
+    plugin.remember(f"Keep in mind {halves[0]}, the first part")
+    plugin.prompt(frames[1].format(halves[1]))
+    plugin.remember(frames[2].format(*halves))
+    plugin.stop()
+    assert plugin.rules() == []
+    assert_absent(plugin, *halves)

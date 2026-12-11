@@ -73,3 +73,48 @@ def disguises(value):
         "tail": value[-(len(value) // 2 + 2) :],
         "split": value[:8] + '" + "' + value[8:],
     }
+
+
+LOWER, UPPER, DIGITS = string.ascii_lowercase, string.ascii_uppercase, string.digits
+POOLS = {
+    "lower": LOWER,
+    "upper": UPPER,
+    "letters": LOWER + UPPER,
+    "lower_digits": LOWER + DIGITS,
+    "upper_digits": UPPER + DIGITS,
+    "all": LOWER + UPPER + DIGITS,
+    "url_safe": LOWER + UPPER + DIGITS + "-_",
+}
+NOUNS = (
+    "otter canyon biscuit lantern tulip marmalade velvet thunder cactus maple walrus violin "
+    "pirate tractor umbrella saddle jungle waffle hammock glacier ribbon puddle trumpet cobalt "
+    "meadow pretzel comet harbor falcon noodle purple orange dragon coffee kitchen silver"
+).split()
+
+
+def token(rng, characters, length):
+    found = "".join(rng.choice(characters) for _ in range(length - 2))
+    return rng.choice(characters.strip("-_")) + found + rng.choice(characters.strip("-_"))
+
+
+def unhinted(rng):
+    found = {name: token(rng, pool, rng.randrange(20, 33)) for name, pool in POOLS.items()}
+    words = rng.sample(NOUNS, 3)
+    hexes = "".join(rng.choice("0123456789abcdef") for _ in range(32))
+    found["hex"] = hexes[:30] + "a1"
+    found["uuid"] = f"{hexes[:8]}-{hexes[8:12]}-4{hexes[13:16]}-a{hexes[17:20]}-{hexes[20:]}"
+    found["phrase"] = " ".join(words)
+    found["dashed_phrase"] = "-".join(words)
+    found["dotted_phrase"] = ".".join(words)
+    found["title_phrase"] = "".join(word.title() for word in words)
+    found["numbered_phrase"] = f"{words[0]}-{words[1]}-{rng.randrange(10, 99)}-{words[2]}"
+    found["long_digits"] = str(rng.randrange(10**15, 10**16))
+    found["card"] = " ".join(str(rng.randrange(1000, 9999)) for _ in range(4))
+    groups = [f"{rng.choice(UPPER)}{rng.randrange(10)}{rng.choice(UPPER)}{rng.randrange(10)}"]
+    for _ in range(3):
+        groups.append(f"{rng.randrange(10)}{rng.choice(UPPER)}{rng.randrange(10)}Q")
+    found["grouped"] = "-".join(groups)
+    found["symbols"] = (
+        token(rng, LOWER, 4) + rng.choice("!#%") + token(rng, UPPER + DIGITS, 4) + "7"
+    )
+    return found

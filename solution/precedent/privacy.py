@@ -2,10 +2,11 @@ import base64
 import binascii
 import os
 import re
+import subprocess
 import urllib.parse
 from functools import cached_property
 
-from precedent import spans
+from precedent import shapes, spans, words
 
 ENV_VALUE = "env-value"
 SECRET_SHAPE = "secret-shape"
@@ -70,16 +71,20 @@ SHAPES = [
         r"\b(?=[0-9a-fA-F]*\d)(?=[0-9a-fA-F]*[a-fA-F])[0-9a-fA-F]{32,}\b",
     )
 ]
-OPAQUE = re.compile(r"[A-Za-z0-9+/_=-]{20,}")
 SPACED = re.compile(r"(?<![^\s\"'(])(?:\S([ .\-_]))(?:\S\1){4,}\S(?!\S)")
 ENCODED = re.compile(r"[A-Za-z0-9+/_-]{8,}={0,2}")
 
 
-def env_files(root):
+def walk(root):
     for seen, (folder, folders, files) in enumerate(os.walk(root)):
         if seen >= MAX_FOLDERS:
             return
         folders[:] = sorted(name for name in folders if name not in SKIPPED_FOLDERS)
+        yield folder, folders, files
+
+
+def env_files(root):
+    for folder, _, files in walk(root):
         for name in sorted(files):
             is_env = name == ".env" or name.startswith(".env.") or name.endswith(".env")
             if is_env and not name.endswith(TEMPLATES):
@@ -108,6 +113,21 @@ def env_pairs(path):
             yield name, value
 
 
+def person(root):
+    try:
+        found = subprocess.run(
+            ["git", "config", "user.name"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=3,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return " ".join(found.stdout.split())
+
+
 def squeeze(text):
     return re.sub(r"[\W_]+", "", text).casefold()
 
@@ -121,28 +141,6 @@ def is_shaped(value):
 
 def is_url(value):
     return bool(re.match(r"[a-z][a-z0-9+.-]*://", value, re.IGNORECASE))
-
-
-def is_opaque(token):
-    if "/" in token and not re.search(r"[A-Za-z]\d|\d[A-Za-z]", token):
-        return False
-    if all(
-        re.fullmatch(r"[a-z]*|[A-Z]*|[A-Z][a-z]+|\d*", part) for part in re.split(r"[-_=/]", token)
-    ):
-        return False
-    digits = sum(char.isdigit() for char in token)
-    upper = any(char.isupper() for char in token)
-    lower = any(char.islower() for char in token)
-    switches = sum(kind(left) != kind(right) for left, right in zip(token, token[1:]))
-    return digits >= 2 and upper and lower and switches >= len(token) / 4
-
-
-def kind(char):
-    if char.isdigit():
-        return "digit"
-    if char.isupper():
-        return "upper"
-    return "lower" if char.islower() else "other"
 
 
 def decoded(token):
@@ -166,18 +164,21 @@ def readings(text):
         found.append(unquoted)
     for match in SPACED.finditer(text):
         found.append(match.group(0).replace(match.group(1), ""))
-    for match in ENCODED.finditer(text):
-        found.extend(decoded(match.group(0)))
     joined = re.sub(r"[\"']\s*\+\s*[\"']", "", text)
     if joined != text:
         found.append(joined)
+    return found
+
+
+def hidden_readings(text):
+    found = readings(text)
+    for match in ENCODED.finditer(text):
+        found.extend(decoded(match.group(0)))
     return [*found, *(item[::-1] for item in found)]
 
 
 def has_shape(text):
-    if any(shape.search(text) for shape in SHAPES):
-        return True
-    return any(is_opaque(match.group(0)) for match in OPAQUE.finditer(text))
+    return any(shape.search(text) for shape in SHAPES)
 
 
 class EnvValue:
@@ -199,11 +200,11 @@ class EnvValue:
 
     def overlaps(self, text):
         squeezed = squeeze(text)
-        words = set(re.findall(r"[a-z]+", text.casefold()))
+        spoken = set(re.findall(r"[a-z]+", text.casefold()))
         return any(
             window in squeezed
             for window in self.windows
-            if not (window.isalpha() and window in words and window != self.squeezed)
+            if not (window.isalpha() and window in spoken and window != self.squeezed)
         )
 
     def stands_in(self, sentence):
@@ -217,8 +218,28 @@ def is_worth_checking(name, value):
 
 
 class Gate:
-    def __init__(self, root):
+    def __init__(self, root, heard=None):
         self.root = root
+        self.heard = heard
+
+    @cached_property
+    def said_parts(self):
+        said = self.heard() if self.heard else []
+        strange, parts = set(), set()
+        for text in said:
+            strange |= shapes.strange_words(text, self.names_here)
+            parts |= shapes.parts_of_a_value(text, self.names_here)
+        return parts | (strange if len(strange) > 1 else set())
+
+    def holds_a_part(self, text):
+        found = shapes.strange_words(text, self.names_here)
+        if len(found) > 1 or shapes.parts_of_a_value(text, self.names_here):
+            return True
+        odd = {word for word in found if not word.isalpha() or shapes.rarity(word) >= 5}
+        around = words.stems(text) - {words.stem(word.casefold()) for word in odd}
+        if odd and len(around) < 4:
+            return True
+        return bool(self.said_parts & set(shapes.WORD.findall(text)))
 
     @cached_property
     def values(self):
@@ -234,6 +255,15 @@ class Gate:
     def pairs(self):
         return [pair for path in env_files(self.root) for pair in env_pairs(path)]
 
+    @cached_property
+    def names_here(self):
+        found = set()
+        for _, folders, files in walk(self.root):
+            for name in (*folders, *files):
+                found.update(piece.casefold() for piece in shapes.PIECE.findall(name))
+        found.update(word.casefold() for word in person(self.root).split() if word.isalpha())
+        return frozenset(found)
+
     def names(self):
         return list(dict.fromkeys(name for name, _ in self.pairs if SECRET_NAME.search(name)))
 
@@ -245,17 +275,26 @@ class Gate:
         known = self.known(text)
         if known:
             return known
+        if any(shapes.phrase(reading, self.names_here) for reading in readings(text)):
+            return SECRET_SHAPE
+        if self.holds_a_part(text):
+            return SECRET_SHAPE
         return self.near_credential(text)
+
+    def check_stored(self, text):
+        return self.known(text) or self.near_credential(text)
 
     def known(self, text):
         if not text:
             return ""
-        for reading in readings(text):
+        for reading in hidden_readings(text):
             if any(value.strong and value.overlaps(reading) for value in self.values):
                 return ENV_VALUE
-        for reading in readings(text):
+        for reading in hidden_readings(text):
             if has_shape(reading):
                 return SECRET_SHAPE
+        if any(shapes.random_token(reading, self.names_here) for reading in readings(text)):
+            return SECRET_SHAPE
         return ""
 
     def near_credential(self, text):

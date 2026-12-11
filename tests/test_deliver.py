@@ -110,11 +110,16 @@ def test_language_rule(plugin):
     assert "single quotes" in plugin.prompt("Add a script tool.py")
 
 
+NAMES = (
+    "account billing cache driver engine format guard helper index journal kernel layout".split()
+)
+
+
 def test_many_rules_stay_within_the_budget(plugin):
     (plugin.project / "db").mkdir()
     for number in range(12):
-        name = "abcdefghijkl"[number] * 5
-        plugin.remember(f"Call {name} {f'{name}x {name}q ' * 12} | where: db/")
+        name = NAMES[number]
+        plugin.remember(f"Call {name} {f'the {name} of the {name} ' * 8} | where: db/")
     plugin.start(session="two")
     note = plugin.prompt("Change db/x.sql")
     assert len(note) <= 1200

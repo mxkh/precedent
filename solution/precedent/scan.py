@@ -28,7 +28,7 @@ def cleaned(value, gate):
 
 def first_code(gate, text):
     parts = [text, *(line for line in text.splitlines() if line.strip())]
-    return next((code for code in map(gate.check, parts) if code), "")
+    return next((code for code in map(gate.check_stored, parts) if code), "")
 
 
 def own_files(root):

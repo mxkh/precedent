@@ -1,3 +1,5 @@
+import subprocess
+
 import pytest
 import values
 from conftest import PLUGIN
@@ -136,3 +138,13 @@ def test_parts_written_as_sentences_are_parts(plugin):
 def test_label_in_front_is_dropped(plugin, label):
     plugin.remember(f"{label}use ruff for formatting")
     assert "\nUse ruff for formatting.\n" in plugin.rules()[0].read_text()
+
+
+@pytest.mark.parametrize(
+    "name", ["Juan Carlos Fernandez Ruiz", "Wojciech Szczepanski", "Maksym Khartanovych"]
+)
+def test_name_of_the_person_is_not_taken_for_a_value(plugin, name):
+    subprocess.run(["git", "-C", str(plugin.project), "config", "user.name", name], check=True)
+    plugin.remember("Use ruff for formatting | why: black was slow")
+    (path,) = plugin.rules()
+    assert f"Agreed by {name} on" in path.read_text()

@@ -2,7 +2,7 @@ import os
 from dataclasses import dataclass, field
 from functools import cached_property
 
-from precedent import instructions
+from precedent import instructions, said
 from precedent.privacy import Gate
 from precedent.store import Store
 
@@ -50,7 +50,7 @@ class Call:
 
     @cached_property
     def gate(self):
-        return Gate(self.root)
+        return Gate(self.root, lambda: said.heard(self))
 
     @cached_property
     def store(self):

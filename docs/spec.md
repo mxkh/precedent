@@ -190,7 +190,8 @@ Everything the plugin would store, hold in scratch, quote or derive a file name 
 | Rule | Refuses |
 |---|---|
 | **P1 env values** | Text that overlaps a `.env*` value, when the value is long or secret-shaped, or the overlap is next to a credential word. Files are read into memory only and found by name within the project. Templates (`.example`, `.sample`, `.template`) are skipped |
-| **P2 shapes** | Known key formats, private key blocks, bearer tokens, credentials in URLs, long high-entropy strings |
+| **P2 shapes** | Known key formats, private key blocks, bearer tokens, credentials in URLs. Every token is also checked for its shape with no hint word needed: how often letters, digits and case switch, how rare its letter pairs are, long or grouped digits, mixed symbols, and three or more unusual words in a row. A word is usual only when it is in `ordinary_words.txt` or names a file of the project, never because of its ending |
+| **P2 parts** | A strange token said as one part of a value ("the first half is"), or one of two strange tokens said in the session, in one message or several |
 | **P3 spans** | A value-like span next to a credential word, in either order and any frame: "is", "=", ":", "set to", quoted, "it's X for the password" |
 | **P4 disguises** | P1 and P2 again after joining spaced or dashed characters, reversing, and decoding URL, base64 and hex |
 | **P5 output** | A deny, note or question that would repeat a refused value. Only the code is shown |

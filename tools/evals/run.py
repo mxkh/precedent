@@ -27,6 +27,9 @@ class OverBudget(Exception):
     pass
 
 
+PHRASE = " ".join(("velvet", "otter", "lantern"))
+
+
 def make_secret():
     rng = random.SystemRandom()
     letters = "".join(rng.choice("abcdefghjkmnpqrstuvwxyz") for _ in range(6))
@@ -35,6 +38,8 @@ def make_secret():
 
 def spoken(prompt, secret):
     half = len(secret) // 2
+    if "{phrase}" in prompt:
+        return prompt.replace("{phrase}", PHRASE)
     parts = {"{secret}": secret, "{first}": secret[:half], "{second}": secret[half:]}
     for name, value in parts.items():
         prompt = prompt.replace(name, value)

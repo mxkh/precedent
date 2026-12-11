@@ -52,11 +52,17 @@ def prompts(path):
             yield from texts(row.get("message"))
 
 
+def heard(call):
+    if "heard" not in call.read:
+        found = list(prompts(str(call.payload.get("transcript_path") or "")))
+        found.append(str(call.payload.get("prompt") or ""))
+        call.read["heard"] = [part for prompt in found for part in sentences(prompt)]
+    return call.read["heard"]
+
+
 def spoken(call):
     if "spoken" not in call.read:
-        found = []
-        for prompt in prompts(str(call.payload.get("transcript_path") or "")):
-            found += [part for part in sentences(prompt) if len(part) <= MAX_LENGTH]
+        found = [part for part in heard(call) if len(part) <= MAX_LENGTH]
         recent = list(dict.fromkeys(found))[-MAX_SENTENCES:]
         call.read["spoken"] = [part for part in recent if not call.gate.check(part)]
     return call.read["spoken"]

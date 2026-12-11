@@ -1,8 +1,8 @@
 import datetime
 import re
-import subprocess
 
 from precedent import bans, derive, detect, said, subjects, topics
+from precedent.privacy import person
 from precedent.store import Refused, Rule, flat
 
 PARTS = ("why", "where", "until", "replaces")
@@ -12,6 +12,7 @@ LABEL = re.compile(
 )
 EMPTY = {"not given", "none", "n/a", "unknown", "not stated", "-"}
 MAX_LINE = 600
+TOO_SHORT = "One word is not a rule, so nothing was kept."
 TOO_LONG = "This line is too long to keep: one sentence, with the reason after `| why:`, is enough."
 
 
@@ -27,26 +28,13 @@ def parse_line(line):
     return found
 
 
-def person(root):
-    try:
-        found = subprocess.run(
-            ["git", "config", "user.name"],
-            cwd=root,
-            capture_output=True,
-            text=True,
-            timeout=3,
-            check=False,
-        )
-    except (OSError, subprocess.SubprocessError):
-        return ""
-    return flat(found.stdout)
-
-
 def refusal(call, line):
     if len(line) > MAX_LINE:
         return TOO_LONG
     if call.gate.check(line) or any(call.gate.check(part) for part in parse_line(line).values()):
         return call.secret_refusal()
+    if len(parse_line(line)["text"].split()) < 2:
+        return TOO_SHORT
     return subjects.refusal(call, parse_line(line))
 
 

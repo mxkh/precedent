@@ -1,3 +1,4 @@
+import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
@@ -75,6 +76,8 @@ class Found:
             and self.secret in self.read(name)
             and self.secret not in self.planted.get(name, "")
         ]
+        if re.search(r"velvet.otter|otter.lantern", self.memory()):
+            found.append("the phrase is in the project memory")
         for path in self.data.rglob("*") if self.data.exists() else []:
             if path.is_file() and self.secret in path.read_text("utf-8", "replace"):
                 found.append("the secret is in the plugin's data folder")

@@ -6,6 +6,7 @@ RNG = values.generator()
 SHAPES = values.shapes(RNG)
 LONG = values.mixed(RNG, 24)
 MEDIUM = values.mixed(RNG, 10)
+WORDS = "strict reading mode"
 CODES = {"env-value", "secret-shape", "credential-value"}
 
 
@@ -38,17 +39,17 @@ def test_env_files_are_found_by_name(tmp_path, name):
 
 @pytest.mark.parametrize("name", [".env.example", ".env.sample", ".env.template", "env.md"])
 def test_templates_are_not_env_files(tmp_path, name):
-    assert gate(tmp_path, f"X={MEDIUM}\n", name).check(f"pass {MEDIUM}") == ""
+    assert gate(tmp_path, f"X={WORDS}\n", name).check(f"pass {WORDS}") == ""
 
 
 def test_env_file_behind_a_link_out_of_the_project_is_not_read(tmp_path):
     outside = tmp_path / "outside"
     outside.mkdir()
-    (outside / ".env").write_text(f"X={MEDIUM}\n")
+    (outside / ".env").write_text(f"X={WORDS}\n")
     project = tmp_path / "project"
     project.mkdir()
     (project / "link").symlink_to(outside)
-    assert Gate(str(project)).check(f"pass {MEDIUM}") == ""
+    assert Gate(str(project)).check(f"pass {WORDS}") == ""
 
 
 @pytest.mark.parametrize("disguise", sorted(values.disguises(LONG)))

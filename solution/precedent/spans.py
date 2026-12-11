@@ -45,7 +45,13 @@ DESCRIBES = set(
     "mandatory masked missing needed never not obtained on only optional out outside passed "
     "per private public read redacted refreshed required revoked rotated salted secret sensitive "
     "sent set shared short stored through under unique unset valid validated via when where "
-    "with within".split()
+    "with within added allowed approved asked audited based blank broken called changed "
+    "compared created deleted denied derived disabled displayed documented enabled enforced "
+    "entered expected exposed filtered given guarded handled hardcoded ignored imported injected "
+    "issued limited listed locked mocked moved named owned parsed printed protected provided "
+    "refused rejected removed renamed renewed replaced requested restricted returned reused "
+    "reviewed saved scoped scanned signed skipped split stripped supplied supported tested "
+    "tracked trimmed unused updated used verified wrapped written".split()
 )
 ADVERBS = set("actually again already always currently just now only simply still today".split())
 ARTICLES = {"a", "an", "the", "our", "your", "whatever", "my", "any", "one", "same"}
@@ -62,9 +68,9 @@ POINTER = re.compile(
 )
 TECHNICAL = re.compile(
     r"oauth\d?|auth0|[hrep]s\d{3}|sha-?\d+|aes-?\d+\w*|rsa-?\d+|ed25519|x25519|argon2\w*|md5|2fa"
-    r"|utf-?\d+\w*|base\d+\w*|http/?\d?|s3|ec2|k8s|x\.?509|pkcs\d+|p-?256|v\d[\w.]*|1password"
+    r"|utf-?\d+\w*|base\d+\w*|http/?\d?|s3|ec2|[a-z]\d\d[a-z]|k8s|x\.?509|pkcs\d+|p-?256|v\d[\w.]*|1password"
     r"|\d+(?:ms|s|m|h|d|kb|mb|gb|px|min|hrs?|st|nd|rd|th|%)|\d+(?:-[a-z]+)+|[a-z]+-?\d"
-    r"|\d{4}-\d\d-\d\d|[A-Z]{2,6}-\d+|[\d.,:x-]+|[0-9a-f]{7,8}|\w+@[\w.-]+",
+    r"|\d{4}-\d\d-\d\d|[A-Z]{2,6}-\d+|[\d.,:x-]+|\w+@[\w.-]+",
     re.IGNORECASE,
 )
 QUALIFIER = r"(?:\s+(?:for|on|in|of|at)\s+(?:(?:the|our|my|your)\s+)?[\w.-]+(?:\s+[\w-]+){0,2}?)?"
@@ -186,7 +192,7 @@ def tail_is_harmless(tail):
     first = bare(words[0]).casefold()
     if is_pointer(words[0]) or first in DESCRIBES or first in COMPOUND:
         return True
-    if re.fullmatch(r"[\w-]{3,}(?:ed|able|ible|ly)", first) or TOOLS.match(words[0]):
+    if TOOLS.match(words[0]):
         return first not in ARTICLES or bool(PLACES.search(tail))
     if words[0][0] in "\"'`":
         return False

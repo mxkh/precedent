@@ -51,7 +51,7 @@ def lines(text):
 
 
 def mark(line):
-    return hashlib.sha256(line.strip().encode()).hexdigest()[:16]
+    return int(hashlib.sha256(line.strip().encode()).hexdigest()[:7], 16)
 
 
 def snapshot(root):
