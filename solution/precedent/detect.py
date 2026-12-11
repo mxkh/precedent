@@ -28,6 +28,9 @@ FIRM = [
         r"\b(?:changed my mind|scratch that|go(?:ing)? back to|no longer)\b",
         r"\b(?:leave|don'?t|do not|keep|skip|freeze|avoid|hold|no)\b.*\buntil\b",
         r"\bfor the rest of (?:today|the day|the week|this week|the sprint)\b",
+        r"\b(?:please |also |and |^)remember\b(?! (?:when|how|why))"
+        r"|\bkeep (?:that|this|it) in mind\b"
+        r"|\bnote (?:for later|to self|for next time)\b|\bfor (?:next time|later):",
         r"\boff[- ]limits\b|\bhands off\b|\bappend-only\b|\bstay away from\b",
     )
 ]

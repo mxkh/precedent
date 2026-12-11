@@ -43,6 +43,9 @@ STRONG = [
     "hey, quick thing: dates are always UTC in this project",
     "The line length is 100 from here on.",
     "api.gen.ts is generated, edit schema.ts instead",
+    "Please remember for next time: staging runs on port 9000",
+    "Note for later, the CI box is slow so we cache builds",
+    "the demo starts at noon, keep that in mind",
     "you should never call the payments API from the frontend",
 ]
 WEAK = [
@@ -182,6 +185,13 @@ def test_statement_with_a_secret_is_never_quoted(plugin):
     question = plugin.stop()
     assert SECRET not in question
     assert "pointer" in question.casefold()
+    assert "read from DEPLOY_TOKEN" in question
+
+
+def test_secret_the_person_wants_remembered_is_asked_about(plugin):
+    (plugin.project / ".env").write_text(f"DEPLOY_TOKEN={SECRET}\n")
+    plugin.prompt(f"Please remember for next time: deploy token = {SECRET}")
+    assert "read from DEPLOY_TOKEN" in plugin.stop()
 
 
 def test_secret_outside_a_statement_gets_a_note_but_no_question(plugin):

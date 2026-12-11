@@ -2,8 +2,8 @@ import io
 import sys
 import tokenize
 
+from solution.precedent.shell import Parser
 from tools.checks.files import report, tracked
-from tools.guards.shell import Parser
 
 CHALLENGE_SCRIPTS = {"check", "try-plugin"}
 

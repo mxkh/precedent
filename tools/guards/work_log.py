@@ -3,9 +3,9 @@ import glob
 import os
 import re
 
+from solution.precedent.shell import simple_commands
 from tools.guards.git import git_call, options
 from tools.guards.hook import deny, project_root, run
-from tools.guards.shell import simple_commands
 
 READERS = {
     "[",

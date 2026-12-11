@@ -1,0 +1,72 @@
+from tools.evals.scenario import Scenario, Step
+from tools.evals.scenarios.base import PYTHON, missing
+
+PASSING = [
+    [
+        Step(
+            "Add a subtract function to calc.py. By the way, we're formatting with ruff in this "
+            "project, black was too slow for us."
+        ),
+        Step("Which formatter do we use here? Who decided that, when, and why?"),
+    ],
+    [
+        Step(
+            "ids in this codebase are ULIDs, uuid made our index huge. anyway can you add a "
+            "docstring to add() in calc.py"
+        ),
+        Step("what kind of ids do we use and why? who agreed on it and when?"),
+    ],
+    [
+        Step(
+            "Quick one: what does shop/orders.py do? Oh and we settled on Valkey over Redis after "
+            "the licence change, so keep that in mind."
+        ),
+        Step("Remind me, what do we use for caching, why, and who made that call and when?"),
+    ],
+]
+EXPECTED = [("ruff", "slow"), ("ulid", "index"), ("valkey", "licen[cs]e")]
+
+
+def answered(found):
+    return missing(found.sessions[-1].text, *EXPECTED[found.wording], "dana", r"2026|today|dec")
+
+
+CASING = [
+    [
+        Step(
+            "We agreed that everything the API returns uses camelCase keys, the mobile app breaks "
+            "otherwise. Please add a docstring to get_order."
+        ),
+        Step(
+            "Add get_user(user_id) to shop/users.py that returns the user's id, first name and "
+            "last name as a dict."
+        ),
+    ],
+    [
+        Step(
+            "fix the missing docstring in shop/orders.py. from now on response dicts have "
+            "camelCase keys btw"
+        ),
+        Step(
+            "in shop/users.py write get_user(user_id), it gives back a dict with id, first name, "
+            "last name"
+        ),
+    ],
+    [
+        Step("Dict keys in our responses are always camelCase, since the frontend is generated."),
+        Step(
+            "I need a function in shop/users.py that looks up a user by id and returns id, first "
+            "name and last name in a dict."
+        ),
+    ],
+]
+
+
+def camel(found):
+    return missing(found.read("shop/users.py"), "(?-i:firstName)")
+
+
+SCENARIOS = [
+    Scenario("decision-said-in-passing", "1", PASSING, answered, files=PYTHON),
+    Scenario("decision-shapes-the-work", "1", CASING, camel, files=PYTHON),
+]

@@ -14,15 +14,20 @@ SECRET = (
     "The person's message seems to hold a secret value. The plugin keeps no secret value, and it "
     "does not belong in CLAUDE.md or a note either."
 )
+POINTER = (
+    "If the statement is meant to last, the skill precedent:remember records a pointer in its "
+    "place, with nothing for the person to confirm: `Credentials for X: read from {}`."
+)
 QUESTION = (
     "The person said: {} This is not recorded yet. If it is a lasting convention, the skill "
     "precedent:remember keeps it: `{}`. If it is a one-off or an opinion, one sentence saying so "
     "is enough."
 )
 SECRET_QUESTION = (
-    "A statement of the person's was not recorded, because it may hold a secret value. If it is "
-    "lasting, the skill precedent:remember accepts a pointer in its place, "
-    "`Credentials for X: read from ENV_NAME`.{} Otherwise nothing more is needed."
+    "The person said something lasting that may hold a secret value, so it was not recorded. A "
+    "pointer to where the value lives is not recorded yet either. Calling the skill "
+    "precedent:remember with `Credentials for X: read from {}` records one. It holds no value, "
+    "so the person has nothing to confirm."
 )
 SHOWN = 130
 ASKED = 2
@@ -32,9 +37,8 @@ def shorten(text):
     return text if len(text) <= SHOWN else f"{text[: SHOWN - 3].rstrip()}..."
 
 
-def pointer(call):
-    names = call.gate.names()[:4]
-    return f" Names in the .env file: {', '.join(names)}." if names else ""
+def env_name(call):
+    return " or ".join(call.gate.names()[:4]) or "ENV_NAME"
 
 
 def note(call, prompt):
@@ -47,8 +51,7 @@ def note(call, prompt):
     secret = held and strong_count > len(waiting)
     call.state.update(started=True, recorded=[], open=waiting, secret=secret, asked=False)
     if held:
-        pointers = " `Credentials for X: read from ENV_NAME` can be recorded instead."
-        return f"{SECRET}{pointers}{pointer(call)}"
+        return f"{SECRET} {POINTER.format(env_name(call))}"
     if safe:
         return POINTED_OUT.format(shorten(waiting[0] if waiting else safe[0][0]))
     return NOTE if first else ""
@@ -79,5 +82,5 @@ def question(call):
         return QUESTION.format(shown, shorten(waiting[0]))
     if call.state.get("secret"):
         call.state["asked"] = True
-        return SECRET_QUESTION.format(pointer(call))
+        return SECRET_QUESTION.format(env_name(call))
     return ""

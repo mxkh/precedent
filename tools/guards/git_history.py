@@ -1,9 +1,9 @@
 import os
 import re
 
+from solution.precedent.shell import simple_commands
 from tools.guards.git import git_call, options
 from tools.guards.hook import deny, run
-from tools.guards.shell import simple_commands
 
 MESSAGE_COMMANDS = {"am", "cherry-pick", "commit", "commit-tree", "merge", "notes", "revert", "tag"}
 MESSAGE_OPTIONS = ("--message", "--file", "--author", "--date", "--trailer", "--reuse-message")

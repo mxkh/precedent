@@ -1,7 +1,7 @@
 BIN := .venv/bin
 SHELL_FILES := check try-plugin $(wildcard tools/guards/*.sh) $(wildcard solution/scripts/*.sh)
 
-.PHONY: setup verify check
+.PHONY: setup verify check evals
 
 setup:
 	python3 -m venv .venv
@@ -21,3 +21,6 @@ verify:
 
 check:
 	./check
+
+evals:
+	$(BIN)/python -B -m tools.evals.run $(ARGS)
