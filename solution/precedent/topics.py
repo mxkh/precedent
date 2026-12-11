@@ -36,6 +36,25 @@ CHOOSING = re.compile(
 RUNS_A_TASK = re.compile(
     r"\s+(?:run|test|install|ci|build|exec|publish|lint|start|audit)\b", re.IGNORECASE
 )
+SUBJECT = (
+    r"(?:formatting|formatter|linting|linter|line (?:length|width)|indentation|indents?|quotes"
+    r"|semicolons|package manager|packages|test runner|tests|testing|dates|date library|http client"
+    r"|state library|database|db|cache|caching|bundler|css|styling|web framework|framework|orm|ids"
+    r"|id format|commit (?:messages?|titles?))"
+)
+TOOLS = (
+    "ruff biome black prettier yapf autopep8 gofmt rustfmt eslint flake8 pylint tslint "
+    + " ".join(CHOICES.values())
+).split()
+TOOL = "(?:" + "|".join(re.escape(name) for name in sorted(TOOLS, key=len, reverse=True)) + ")"
+CHOSEN = re.compile(rf"(?<![\w-]){TOOL}(?![\w-])", re.IGNORECASE)
+VALUE = rf"(?:(?:the )?{TOOL}(?![\w-])|(?:two|four|eight|\d+)\b|(?:single|double|tabs|spaces)\b)"
+PLAIN = re.compile(
+    rf"^(?:(?:our|the|all) )?{SUBJECT}(?: (?:here|in this repo))?"
+    rf"(?:\s*[:=]|\s+(?:is|are|runs?|goes?|uses?|done)(?: (?:on|with|through|via|by|in))?)"
+    rf"\s+{VALUE}|^{TOOL} (?:for|does|handles) (?:the )?{SUBJECT}\b",
+    re.IGNORECASE,
+)
 VERSION = re.compile(
     r"\b(python|node|php|ruby|java|go|rust|typescript|react|django|postgres)\s+"
     r"(?:version\s+)?v?\d",
@@ -67,6 +86,15 @@ def topics(text):
                     found.add(name)
     found |= {f"{match.group(1).casefold()} version" for match in VERSION.finditer(text)}
     return found
+
+
+def is_plain_choice(text):
+    return bool(PLAIN.search(text))
+
+
+def same_choice(old, new):
+    left, right = ({name.casefold() for name in CHOSEN.findall(text)} for text in (old, new))
+    return bool(left & right) if left and right else certain(old, new)
 
 
 def certain(old, new):

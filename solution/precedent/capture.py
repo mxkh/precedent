@@ -49,7 +49,11 @@ def with_end(sentence):
 
 
 def with_context(call, sentence):
-    return subjects.written_against(call, sentence) or with_end(sentence)
+    return (
+        subjects.written_against(call, sentence)
+        or subjects.updates(call, sentence)
+        or with_end(sentence)
+    )
 
 
 def env_name(call, prompt):

@@ -83,12 +83,24 @@ def describe(rule):
     return " ".join(parts)
 
 
+def inherit(rule, old, parts):
+    if not topics.same_choice(old.text, rule.text):
+        return
+    rule.reason = rule.reason or old.reason
+    if not (rule.paths or rule.moment or parts["where"]):
+        rule.paths, rule.moment = old.paths, old.moment
+    if not rule.until:
+        rule.until, rule.until_date = old.until, old.until_date
+
+
 def keep(call, line):
     if not parse_line(line)["text"]:
         return ""
     try:
         built = build(call, line)
         replaced = subjects.replaced(call, parse_line(line))
+        if len(replaced) == 1:
+            inherit(built, replaced[0], parse_line(line))
         rule = call.store.add(built)
         for old in replaced:
             call.store.end(old, "replaced by a newer rule", replaced_by=rule.id)

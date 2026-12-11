@@ -60,6 +60,19 @@ STRONG = [
     "we have this thing that migrations begin with a comment, audit wants it",
     "Our reports close with a total.",
     "Migrations carry an owner line, that's our habit.",
+    "Formatting is ruff, line length 100.",
+    "Formatter: ruff.",
+    "The linter is eslint.",
+    "Line length is 120.",
+    "Ruff for formatting, 100 columns.",
+    "Tests run on vitest.",
+    "Our package manager is pnpm.",
+    "Indentation is two spaces.",
+    "Dates go through dayjs.",
+    "Commit messages are in the imperative mood.",
+    "Database: postgres 16.",
+    "Pages in src/web are plain JS, no TypeScript there.",
+    "Handlers under api/ are thin, logic lives in services.",
 ]
 WEAK = [
     "Don't change the tests yet.",
@@ -98,6 +111,14 @@ NONE = [
     "users need a phone column, write the next file for that",
     "The report needs a total row.",
     "Add a test for every file that has no test.",
+    "Formatting is broken.",
+    "Linting is slow on this machine.",
+    "The formatter is fine.",
+    "Run ruff on calc.py.",
+    "The linter printed 100 errors.",
+    "Formatting took 12 seconds.",
+    "Is the formatter ruff?",
+    "The tests are red.",
 ]
 
 

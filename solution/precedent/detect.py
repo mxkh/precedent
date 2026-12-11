@@ -1,6 +1,6 @@
 import re
 
-from precedent import said
+from precedent import said, topics
 
 START = r"(?:^|[,;:]\s*|\b(?:and|but|so|also|please|we|you|should|must|then|ok|okay|btw)\s+)"
 QUESTION = re.compile(
@@ -58,11 +58,17 @@ LASTING = [
         r"\w+s (?:begin|start|open|end|close) with\b",
         r"\bwe(?:'ve| have) (?:got )?(?:this|a) (?:thing|rule|habit|custom)\b"
         r"|\b(?:our|the team's) (?:habit|custom|rule|way)\b",
-        rf"\w+s (?:in|under|inside|within) {PLACE}(?:needs?|requires?|starts?|ends?|has|have)\b",
+        rf"\w+s (?:in|under|inside|within) {PLACE}(?:needs?|requires?|starts?|ends?|has|have"
+        r"|are|stay)\b",
         r"^when(?:ever)? (?:you|we|\w+ing)\b.+,",
         r"\b(?:is|are) (?:frozen|deprecated|generated)\b",
     )
 ]
+STATE_OF_THINGS = re.compile(
+    r"\b(?:tests?|builds?|checks?|pipelines?|jobs?) (?:is|are) (?:all )?(?:red|green|failing"
+    r"|passing|flaky|back|up|down|done|running|stuck)\b",
+    re.IGNORECASE,
+)
 TASKS = re.compile(
     r"^(?:please |now |ok,? |then )*(?:add|fix|write|create|implement|refactor|update|run|show|"
     r"explain|make|build|check|find|look|rename|delete|remove|move|test|debug|review|change|set up|"
@@ -94,7 +100,9 @@ def strength(sentence):
     plain = QUOTED.sub("X", sentence)
     if sentence.endswith("?") or QUESTION.match(plain) or is_idle(plain):
         return None
-    if any(pattern.search(plain) for pattern in FIRM):
+    if STATE_OF_THINGS.search(plain):
+        return None
+    if topics.is_plain_choice(plain) or any(pattern.search(plain) for pattern in FIRM):
         return True
     lasting = any(pattern.search(plain) for pattern in LASTING)
     passing = PASSING.search(plain) or TASKS.match(plain) or re.search(r"\bi prefer\b", plain, re.I)

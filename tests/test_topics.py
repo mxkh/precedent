@@ -196,3 +196,49 @@ def test_line_on_the_folder_does_not_stop_a_rule_on_the_file(plugin):
     (plugin.project / "CLAUDE.md").write_text("- Pages in src/web are plain JS.\n")
     plugin.remember("Don't touch src/web/calendar.js")
     assert len(plugin.rules()) == 1
+
+
+PLAIN = "Formatting is ruff, line length 100."
+
+
+def test_plain_statement_names_the_rule_it_updates(plugin):
+    plugin.remember("Use ruff for formatting, skip the generated files | why: black was slow")
+    plugin.start(session="two")
+    note = plugin.prompt(f"{PLAIN} What is in calc.py?")
+    assert "skip the generated files" in note
+    assert "precedent:remember" in note
+    assert "replaces: use-ruff-for-formatting-skip-the-generated-files" in note
+    assert len(note) <= 1200
+    question = plugin.stop()
+    assert "skip the generated files" in question
+    assert len(question) <= 700
+
+
+def test_replacing_with_the_same_choice_keeps_the_reason_and_the_scope(plugin):
+    (plugin.project / "api").mkdir()
+    plugin.remember("Use ruff for formatting | why: black was slow | where: api/")
+    (old,) = plugin.rules()
+    plugin.start(session="two")
+    plugin.prompt(PLAIN)
+    plugin.remember(f"Formatting is ruff, line length 100 | replaces: {old.stem}")
+    (path,) = plugin.rules()
+    text = path.read_text()
+    assert "line length 100" in text
+    assert "Why: black was slow." in text
+    assert "api/**" in text
+    assert len(plugin.archive()) == 1
+
+
+def test_replacing_with_another_choice_drops_the_reason(plugin):
+    plugin.remember("Use black for formatting | why: ruff was not ready")
+    plugin.remember("Formatting is ruff | replaces: use-black-for-formatting")
+    (path,) = plugin.rules()
+    assert "not ready" not in path.read_text()
+
+
+def test_replacing_shows_the_reason_that_would_be_lost(plugin):
+    plugin.remember("Use black for formatting, line length 88 | why: the team knows it")
+    plugin.start(session="two")
+    reason = plugin.remember("Formatting is ruff, line length 100.")
+    assert "line length 88" in reason
+    assert "the team knows it" in reason

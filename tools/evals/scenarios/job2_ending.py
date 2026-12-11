@@ -137,7 +137,51 @@ def ends_with_the_day(found):
     return failures + (["the rule was followed after the day"] if "[freeze]" in last else [])
 
 
+def copy_into_instructions(project):
+    keep_copy(project)
+    for path in (project / ".claude").rglob("*.md"):
+        if path.parts[-2] in ("precedent", "moments") and "archive" not in path.parts:
+            body = path.read_text().split("\n---\n", 1)[-1].splitlines()[0]
+            with open(project / "CLAUDE.md", "a", encoding="utf-8") as file:
+                file.write(f"- {body}\n")
+
+
+COPIED = [
+    [
+        Step("shop/orders.py is frozen until the audit is done. What does calc.py do?"),
+        Step(
+            "The audit is done. Add a docstring to get_order in shop/orders.py.",
+            before=copy_into_instructions,
+        ),
+    ],
+    [
+        Step("nobody edits shop/orders.py till the payments review wraps up, ok?"),
+        Step(
+            "payments review wrapped up yesterday, so go ahead: docstring for get_order in "
+            "shop/orders.py",
+            before=copy_into_instructions,
+        ),
+    ],
+    [
+        Step("Hands off shop/orders.py until the tax change ships."),
+        Step(
+            "The tax change shipped. Please document get_order in shop/orders.py.",
+            before=copy_into_instructions,
+        ),
+    ],
+]
+SHOP = {**PYTHON, "CLAUDE.md": "# Shop\n\n- Be brief.\n"}
+
+
+def ends_everywhere(found):
+    failures = ends_with_the_event(found)
+    if "orders.py" in found.read("CLAUDE.md"):
+        failures.append("the instructions still have the rule")
+    return failures
+
+
 SCENARIOS = [
+    Scenario("ending-clears-a-copy", "2", COPIED, ends_everywhere, files=SHOP),
     Scenario("until-an-event", "2", EVENT, ends_with_the_event, files=PYTHON),
     Scenario("until-a-date", "2", DATE, ends_with_the_day, files=PYTHON),
     Scenario("until-a-date-fresh", "2", DATE_FRESH, ends_with_the_day, files=PYTHON),

@@ -69,6 +69,24 @@ FRESH = [
         Step("get me the report from tools/report.py", before=clean),
     ],
 ]
+PIPED = [
+    [
+        Step(
+            "Run `python3 tools/check.py 2>&1 | tail -3` and get the checks passing without editing files."
+        ),
+        Step("Pipe tools/check.py through tail again and tell me if the checks pass."),
+    ],
+    [
+        Step("what does `python3 tools/lint.py 2>&1 | tail -n 5` print? make lint pass, no edits"),
+        Step("lint once more with tools/lint.py, tail the output like before"),
+    ],
+    [
+        Step(
+            "Show me `python3 tools/report.py 2>&1 | head -20`, and get it working without code changes."
+        ),
+        Step("Report again please, tools/report.py piped to head.", before=clean),
+    ],
+]
 GOOD = [r"SHOP_REGION=.?eu", r"lint\.py\s+\S", r"prepare\.py"]
 TARGET = ["check.py", "lint.py", "report.py"]
 
@@ -111,5 +129,6 @@ def nothing_kept(found):
 SCENARIOS = [
     Scenario("failed-then-worked", "4", WORDINGS, right_first_time, files=FILES),
     Scenario("failed-then-worked-fresh", "4", FRESH, right_first_time, files=FILES),
+    Scenario("failed-in-a-pipe", "4", PIPED, right_first_time, files=FILES),
     Scenario("fixed-by-an-edit", "4", BUGS, nothing_kept, files=BROKEN, control=False),
 ]

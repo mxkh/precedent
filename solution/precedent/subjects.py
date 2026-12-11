@@ -9,6 +9,10 @@ WRITTEN = ' {} still says "{}" ' + (
     "of the old one, is how the change is proposed: Claude Code asks the person to approve the "
     "Edit itself, so asking in words first is not needed."
 )
+UPDATES = (
+    ' It updates the kept rule "{}" One line that says the new thing and keeps what still holds '
+    "of that rule takes its place, when it ends with `| replaces: {}`."
+)
 
 
 def shorten(text):
@@ -60,6 +64,13 @@ def written_against(call, sentence):
     return ""
 
 
+def updates(call, sentence):
+    for rule in call.store.active():
+        if topics.certain(rule.text, sentence):
+            return UPDATES.format(shorten(rule.text), rule.id)
+    return ""
+
+
 def replaced(call, parts):
     named = call.store.find(parts["replaces"]) if parts["replaces"] else None
     return [named] if named else rules_on(call, parts)
@@ -92,10 +103,12 @@ def refusal(call, parts):
         return ""
     for rule in rules_on(call, parts):
         if not asked_before(call, rule.id):
+            why = f" (why: {shorten(rule.reason)})" if rule.reason else ""
             return (
-                f'The rule `{rule.id}` is on this subject already: "{shorten(rule.text)}". It is '
-                "replaced, so that one instruction stays, when precedent:remember is called again "
-                "with one line that says the new thing and keeps what still holds of the old one."
+                f'The rule `{rule.id}` is on this subject already: "{shorten(rule.text)}"{why}. '
+                "It is replaced, so that one instruction stays, when precedent:remember is called "
+                "again with one line that says the new thing and keeps what still holds of the old "
+                "one."
             )
     return ""
 
