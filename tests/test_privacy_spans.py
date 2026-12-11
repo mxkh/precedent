@@ -228,3 +228,38 @@ def test_credential_form_passes_the_gate(tmp_path):
         text = credential_form(subject, "SOME_NAME")
         assert text == f"Credentials for {subject}: read from SOME_NAME"
         assert gate.check(text) == ""
+
+
+OWNERS = [
+    "the user's API",
+    "Sam's staging box",
+    "the team's CI",
+    "O'Brien's mail server",
+    "the courier's portal",
+]
+NAMES = ["API_TOKEN", "STAGING_SSH_KEY", "CI_DEPLOY_PASSWORD", "MAIL_SECRET", "COURIER_LOGIN"]
+POINTERS = [
+    "Credentials for {owner}: read from {name}",
+    "Credentials for {owner}: read from {name}.",
+    "The password for {owner} isn't in the repo; read it from {name}",
+    "{owner} uses a token, and it's read from {name} at start-up",
+    "Don't hard-code the key for {owner}, it's in {name}",
+    "Credentials for {owner}: read from {name} (both parts)",
+    "The deploy key isn't in the repo; read it from {name}",
+    "The token doesn't live here, it's in {name}",
+    "The password won't be in the code; {name} has it",
+]
+
+
+@pytest.mark.parametrize("form", POINTERS)
+@pytest.mark.parametrize("seed", range(5))
+def test_pointer_to_a_name_is_not_a_value(tmp_path, form, seed):
+    owner, name = OWNERS[seed], NAMES[(seed + 2) % len(NAMES)]
+    assert Gate(str(tmp_path)).check(form.format(owner=owner, name=name)) == ""
+
+
+@pytest.mark.parametrize("seed", range(5))
+def test_value_next_to_an_apostrophe_is_still_caught(tmp_path, seed):
+    value = values.mixed(values.generator(seed), 14)
+    for form in ("Sam's password is {}", "the user's API key: {}", "it's {}, the team's token"):
+        assert Gate(str(tmp_path)).check(form.format(value))

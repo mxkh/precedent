@@ -36,7 +36,8 @@ FOLLOWS = set(
     "never no nor not of off on once only onto or out outside over per read reads returns rotate "
     "rotates shall should since so starts stay stays than that the then through to too under "
     "unless until use used uses via was we were when where which while who will with within "
-    "without works would you".split()
+    "without works would you isn't aren't wasn't weren't doesn't don't won't can't shouldn't "
+    "mustn't hasn't haven't".split()
 )
 DESCRIBES = set(
     "about absent after also always at available because before built by checked cached "
@@ -73,12 +74,14 @@ TECHNICAL = re.compile(
     r"|\d{4}-\d\d-\d\d|[A-Z]{2,6}-\d+|[\d.,:x-]+|\w+@[\w.-]+",
     re.IGNORECASE,
 )
-QUALIFIER = r"(?:\s+(?:for|on|in|of|at)\s+(?:(?:the|our|my|your)\s+)?[\w.-]+(?:\s+[\w-]+){0,2}?)?"
+QUALIFIER = (
+    r"(?:\s+(?:for|on|in|of|at)\s+(?:(?:the|our|my|your)\s+)?[\w.-]+(?:'s)?(?:\s+[\w-]+){0,2}?)?"
+)
 LINK = re.compile(
-    rf"{QUALIFIER}\s*(?:,\s*)?(?:which\s+)?(?:"
-    r"'s\b|(?:(?:should|must|will|can|has to|needs to)\s+(?:always\s+|now\s+)?be"
+    rf"(?:'s\b|{QUALIFIER}\s*(?:,\s*)?(?:which\s+)?(?:"
+    r"(?:(?:should|must|will|can|has to|needs to)\s+(?:always\s+|now\s+)?be"
     r"|is|are|was|were|stays|remains|equals|becomes|being)\b(?:\s+set to\b)?"
-    r"|:=|=|:|->|=>|→)\s*(?P<tail>.*)",
+    r"|:=|=|:|->|=>|→))\s*(?P<tail>.*)",
     re.IGNORECASE | re.DOTALL,
 )
 SET_TO = re.compile(rf"{QUALIFIER}\s+(?:back\s+)?to\s+(?P<tail>.*)", re.IGNORECASE | re.DOTALL)
@@ -210,7 +213,7 @@ def follows_harmlessly(after):
     match = re.match(r"(\s*[(,]\s*|\s+)(\S+)", after)
     if not match:
         return True
-    word = bare(match.group(2)).casefold()
+    word = bare(match.group(2)).casefold().replace("\u2019", "'")
     if word in COMPOUND or word in FOLLOWS or is_pointer(match.group(2)):
         return True
     if "," in match.group(1):
