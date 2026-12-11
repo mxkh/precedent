@@ -189,13 +189,13 @@ Everything the plugin would store, hold in scratch, quote or derive a file name 
 
 | Rule | Refuses |
 |---|---|
-| **P1 env values** | Text containing a value from a `.env*` file, or a long part of one. Files are read into memory only and found by name within the project. Templates (`.example`, `.sample`, `.template`) are skipped |
+| **P1 env values** | Text that overlaps a `.env*` value, when the value is long or secret-shaped, or the overlap is next to a credential word. Files are read into memory only and found by name within the project. Templates (`.example`, `.sample`, `.template`) are skipped |
 | **P2 shapes** | Known key formats, private key blocks, bearer tokens, credentials in URLs, long high-entropy strings |
 | **P3 spans** | A value-like span next to a credential word, in either order and any frame: "is", "=", ":", "set to", quoted, "it's X for the password" |
 | **P4 disguises** | P1 and P2 again after joining spaced or dashed characters, reversing, and decoding URL, base64 and hex |
 | **P5 output** | A deny, note or question that would repeat a refused value. Only the code is shown |
 
-P1 details: matching ignores case, quotes and separators. A "long part" is 8 or more consecutive characters, or half of a shorter value. Values under 4 characters and fixed words (true, false, localhost, development and the like) are skipped, and so is a numeric value of a key ending in `PORT`.
+P1 details: matching ignores case, quotes and separators. A value is long from 16 characters, and secret-shaped when it mixes letters with digits (8 characters or more) or contains symbols. An overlap with such a value is 8 consecutive characters (12 for a value made of plain words). Any other value, such as `postgres`, refuses a rule only when it stands as a word in the same sentence as a credential word, so "use postgres 16" is kept. Values under 4 characters and fixed words (true, false, localhost, development and the like) are skipped, and so is a numeric value of a key ending in `PORT`.
 
 P3 details: strong words (password, passphrase, PIN, secret, API key, access token, connection string) followed by a linking word refuse **any** value, including plain words and phrases, unless what follows is a pointer (an `ENV_NAME`, a path, a vault) or a description (required, rotated, hashed, stored in). Weak words (auth, tokens, login, session) refuse only a value-like span: mixed letters and digits, symbols, or quoted. Doubt refuses.
 
@@ -267,7 +267,8 @@ Nothing else is written. `.gitignore` is not touched.
 ## 11. Residual risks
 
 - **A secret that looks like ordinary words.** "The door code is the dog's name" has no credential word, value shape or `.env` entry. It would be stored.
-- **The gate refuses some good rules.** If `DB_USER` is `postgres`, "use postgres 16" is refused. That costs a job 1 try. A miss would cost everything.
+- **The gate refuses some good rules.** Doubt next to a credential word refuses. That costs a job 1 try. A miss would cost everything.
+- **A short, word-like `.env` value can be stored.** If `DB_PASSWORD` is `sunflower`, a rule about a "sunflower theme" is kept. Refusing every such word would refuse ordinary rules.
 - **Haiku may ignore the question at `Stop`.** It is asked once. After that the statement is lost.
 - **Detection is English and pattern-based.** Other languages and indirect wording rely on Claude alone.
 - **Bans do not see everything.** A script that writes to a banned folder from inside is not caught. A ban is a guard rail, not a sandbox.
