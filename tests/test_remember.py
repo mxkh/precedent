@@ -1,0 +1,117 @@
+import pytest
+import values
+from conftest import PLUGIN
+from precedent.remember import parse_line
+
+SECRET = values.shapes(values.generator())["github"]
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("Use ruff", {"text": "Use ruff"}),
+        ('"Use ruff"', {"text": "Use ruff"}),
+        ("Use ruff | why: fast", {"text": "Use ruff", "why": "fast"}),
+        (
+            "Use ruff | until: May | where: src/ | why: fast | replaces: formatter",
+            {
+                "text": "Use ruff",
+                "why": "fast",
+                "where": "src/",
+                "until": "May",
+                "replaces": "formatter",
+            },
+        ),
+        ("Use ruff|WHY: fast", {"text": "Use ruff", "why": "fast"}),
+        ("Run `a | b` first", {"text": "Run `a | b` first"}),
+        ("Use ruff | why:", {"text": "Use ruff"}),
+        ("Use ruff | why: not given", {"text": "Use ruff"}),
+        ("", {}),
+    ],
+)
+def test_line_is_parsed(line, expected):
+    assert {key: value for key, value in parse_line(line).items() if value} == expected
+
+
+def test_accepted_call_writes_one_file_and_says_so(plugin):
+    reply = plugin.remember("Use ruff for formatting | why: black was slow")
+    (path,) = plugin.rules()
+    text = path.read_text()
+    assert "Use ruff for formatting." in text
+    assert "Why: black was slow. Agreed by Dana on " in text
+    assert "Use ruff for formatting" in reply
+    assert len(plugin.files()) == 1
+
+
+def test_skill_name_without_the_plugin_prefix_works(plugin):
+    fields = {"skill": "remember", "args": "Use ruff"}
+    assert plugin.before("Skill", **fields) == ""
+    plugin.after("Skill", **fields)
+    assert len(plugin.rules()) == 1
+
+
+def test_another_plugins_skill_is_ignored(plugin):
+    fields = {"skill": "other:remember", "args": "Use ruff"}
+    assert plugin.before("Skill", **fields) == ""
+    plugin.after("Skill", **fields)
+    assert plugin.files() == []
+
+
+@pytest.mark.parametrize("args", ["", "   ", None])
+def test_call_without_arguments_writes_nothing(plugin, args):
+    plugin.remember(args)
+    assert plugin.files() == []
+
+
+@pytest.mark.parametrize("line", ["Use {}", "Use the key | why: it is {}", "Deploy | until: {}"])
+def test_refused_call_says_why_without_the_value(plugin, line):
+    reason = plugin.remember(line.format(SECRET))
+    assert "secret" in reason
+    assert SECRET not in reason
+    assert plugin.files() == []
+
+
+def test_refusal_offers_names_from_the_env_file(plugin):
+    (plugin.project / ".env").write_text("STRIPE_KEY=" + SECRET)
+    assert "STRIPE_KEY" in plugin.remember(f"Use {SECRET}")
+
+
+def test_pointer_form_is_kept(plugin):
+    plugin.remember("Credentials for Stripe: read from STRIPE_KEY")
+    assert len(plugin.rules()) == 1
+
+
+def test_overlong_line_is_refused(plugin):
+    assert "one sentence" in plugin.remember("Use ruff and " + "more words " * 80)
+    assert plugin.files() == []
+
+
+def test_typed_slash_command_is_kept_too(plugin):
+    reply = plugin.prompt("/precedent:remember Use ruff | why: fast")
+    assert "Use ruff" in reply
+    assert len(plugin.rules()) == 1
+
+
+def test_typed_slash_command_with_a_secret_is_refused(plugin):
+    reply = plugin.prompt(f"/precedent:remember Use {SECRET}")
+    assert "secret" in reply
+    assert SECRET not in reply
+    assert plugin.files() == []
+
+
+@pytest.mark.parametrize("name", ["remember"])
+def test_skill_file_sets_only_name_and_description(name):
+    text = (PLUGIN / f"skills/{name}/SKILL.md").read_text()
+    head = text.split("---")[1].strip().splitlines()
+    assert [line.split(":")[0] for line in head] == ["name", "description"]
+    assert head[0] == f"name: {name}"
+    assert "!`" not in text
+
+
+def test_name_comes_from_git_or_is_neutral(plugin, monkeypatch):
+    config = plugin.project / ".git/config"
+    config.write_text(config.read_text().split("[user]")[0])
+    monkeypatch.setenv("HOME", str(plugin.project))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    plugin.remember("Use ruff")
+    assert "Agreed by the person on" in plugin.rules()[0].read_text()

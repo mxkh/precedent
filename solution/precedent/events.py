@@ -1,4 +1,4 @@
-from precedent import edits, session
+from precedent import edits, session, skills
 from precedent.scan import scan
 
 
@@ -11,11 +11,19 @@ def session_start(call):
     run_scan(call)
 
 
+def prompt(call):
+    return call.context(skills.typed(call, str(call.payload.get("prompt", ""))))
+
+
 def before_tool(call):
+    if call.tool == "Skill":
+        return skills.before(call)
     return edits.before(call)
 
 
 def after_tool(call):
+    if call.tool == "Skill":
+        return call.context(skills.after(call))
     edits.after(call)
 
 
@@ -30,6 +38,7 @@ def session_end(call):
 
 HANDLERS = {
     "SessionStart": session_start,
+    "UserPromptSubmit": prompt,
     "PreToolUse": before_tool,
     "PostToolUse": after_tool,
     "PostToolUseFailure": after_tool,
