@@ -1,0 +1,36 @@
+import re
+
+STOP = set(
+    "a about after all also always an and any are as at be been before but by can could did do "
+    "does don done dont each either even ever every for from get go had has have here how "
+    "i if in into is isn it its just keep let like make may me more must my need never new "
+    "no not now of off on "
+    "once one only or our out over please put should so some still such sure than that the their "
+    "them then there these they thing things this those to too until up us use used using very was "
+    "we were what when where which while who will with work would you your rule instead".split()
+)
+SUFFIXES = ("ations", "ation", "ings", "ing", "ers", "ied", "ies", "ed", "er", "es", "s", "e", "y")
+
+
+def stem(word):
+    for suffix in SUFFIXES:
+        if word.endswith(suffix) and len(word) - len(suffix) >= 3:
+            return word[: -len(suffix)]
+    return word
+
+
+def tokens(text):
+    return re.findall(r"[a-z0-9][a-z0-9_]*", text.casefold().replace("'", ""))
+
+
+def stems(text):
+    return {stem(word) for word in tokens(text) if word not in STOP and len(word) > 1}
+
+
+def shared(left, right):
+    return stems(left) & stems(right)
+
+
+def coverage(part, whole):
+    wanted = stems(part)
+    return len(wanted & stems(whole)) / len(wanted) if wanted else 0.0

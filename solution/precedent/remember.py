@@ -1,6 +1,8 @@
+import datetime
 import re
 import subprocess
 
+from precedent import derive, said
 from precedent.store import Refused, Rule, flat
 
 PARTS = ("why", "where", "until", "replaces")
@@ -45,11 +47,39 @@ def refusal(call, line):
 
 def build(call, line):
     parts = parse_line(line)
-    return Rule(text=parts["text"], reason=parts["why"], who=person(call.root))
+    text = parts["text"]
+    sentence = said.about(call, text)
+    if sentence:
+        for name in ("why", "where", "until"):
+            if parts[name] and not said.mentions(call, parts[name]):
+                parts[name] = ""
+    today = datetime.date.today()
+    found = [
+        derive.end(item, until, today) for item, until in ((text, parts["until"]), (sentence, ""))
+    ]
+    until, until_date = next((item for item in found if item[0]), ("", ""))
+    scope = derive.paths(text, parts["where"], call.root)
+    reason = parts["why"] or derive.reason(text) or derive.reason(sentence)
+    return Rule(
+        text=text,
+        reason=reason,
+        who=person(call.root),
+        paths=scope,
+        moment=derive.moment(text, parts["where"], scope),
+        until=until,
+        until_date=until_date,
+    )
 
 
 def describe(rule):
-    return f"Kept for later sessions: {rule.text}"
+    parts = [f"Kept for later sessions: {rule.text}"]
+    if rule.paths:
+        parts.append(f"It applies to {', '.join(rule.paths)}.")
+    elif rule.moment:
+        parts.append(f"It applies when: {rule.moment}.")
+    if rule.until:
+        parts.append(f"It ends: {rule.until}.")
+    return " ".join(parts)
 
 
 def keep(call, line):

@@ -1,4 +1,4 @@
-from precedent import edits, session, skills
+from precedent import edits, said, session, skills
 from precedent.scan import scan
 
 
@@ -12,7 +12,9 @@ def session_start(call):
 
 
 def prompt(call):
-    return call.context(skills.typed(call, str(call.payload.get("prompt", ""))))
+    text = str(call.payload.get("prompt", ""))
+    said.note(call, text)
+    return call.context(skills.typed(call, text))
 
 
 def before_tool(call):
