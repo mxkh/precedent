@@ -113,7 +113,8 @@ def test_language_rule(plugin):
 def test_many_rules_stay_within_the_budget(plugin):
     (plugin.project / "db").mkdir()
     for number in range(12):
-        plugin.remember(f"Rule number {number} {'about a thing ' * 12} | where: db/")
+        name = "abcdefghijkl"[number] * 5
+        plugin.remember(f"Call {name} {f'{name}x {name}q ' * 12} | where: db/")
     plugin.start(session="two")
     note = plugin.prompt("Change db/x.sql")
     assert len(note) <= 1200

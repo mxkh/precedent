@@ -1,6 +1,6 @@
 ---
 name: remember
-description: Keeps a project convention, decision or limit for later sessions. Use it as soon as the person states one, even in passing - "use X", "don't touch Y", "from now on", "we decided", "until Z" - and when they change their mind about one. Not for one-off requests, questions, opinions or secret values.
+description: Keeps a project convention, decision or limit for later sessions. Use it as soon as the person states one, even in passing - "use X", "don't touch Y", "from now on", "we decided", "until Z", "just for today" - and when they change their mind about one. Not for one-off requests, questions, opinions or secret values.
 ---
 
 The line passed to this skill is one instruction, with optional parts after it:

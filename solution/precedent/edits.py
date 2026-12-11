@@ -1,4 +1,4 @@
-from precedent import instructions
+from precedent import instructions, subjects
 from precedent.call import WRITES
 from precedent.scan import scan
 
@@ -18,6 +18,15 @@ def new_lines(call):
     return [line for line in instructions.lines(text) if line not in known]
 
 
+def kept_lines(call):
+    if call.tool == "Write":
+        return instructions.lines(str(call.input.get("content", "")))
+    gone = set(instructions.lines(str(call.input.get("old_string", ""))))
+    again = set(instructions.lines(str(call.input.get("new_string", ""))))
+    current = instructions.lines(instructions.read(call.root, call.target))
+    return [line for line in current if line not in gone or line in again]
+
+
 def before(call):
     if not touches_instructions(call):
         return None
@@ -25,6 +34,9 @@ def before(call):
         new = new_lines(call)
         if any(call.gate.check(line) for line in [*new, "\n".join(new)]):
             return call.deny(call.secret_refusal())
+        doubled = subjects.doubled_line(call, new, kept_lines(call))
+        if doubled:
+            return call.deny(doubled)
     call.state["snapshot"] = instructions.snapshot(call.root)
     return None
 

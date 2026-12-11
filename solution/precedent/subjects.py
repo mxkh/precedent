@@ -1,0 +1,113 @@
+import re
+
+from precedent import derive, instructions, topics
+from precedent.enforce import PROJECT_FILES
+
+SHOWN = 170
+
+
+def shorten(text):
+    return text if len(text) <= SHOWN else f"{text[: SHOWN - 3].rstrip()}..."
+
+
+def statement(line):
+    return re.sub(r"^(?:[-*+]|\d+[.)])\s+", "", line).replace("**", "").strip()
+
+
+def is_statement(line):
+    return not line.startswith(("#", "```", "|", "<")) and len(line.split()) > 1
+
+
+def written_lines(call):
+    for name in PROJECT_FILES:
+        for line in instructions.lines(instructions.read(call.root, name)):
+            if is_statement(line):
+                yield name, statement(line)
+
+
+def same_scope(call, parts, rule):
+
+    scope = derive.paths(parts["text"], parts["where"], call.root)
+    return scope == rule.paths or not parts["where"]
+
+
+def asked_before(call, key):
+    asked = call.state.setdefault("subjects_asked", [])
+    if key in asked:
+        return True
+    asked.append(key)
+    return False
+
+
+def rules_on(call, parts):
+    return [
+        rule
+        for rule in call.store.active()
+        if topics.same_subject(rule.text, parts["text"]) and same_scope(call, parts, rule)
+    ]
+
+
+def replaced(call, parts):
+    named = call.store.find(parts["replaces"]) if parts["replaces"] else None
+    return [named] if named else rules_on(call, parts)
+
+
+def line_refusal(call, text):
+    for name, line in written_lines(call):
+        if topics.same_meaning(line, text):
+            return f'This is already written in {name}: "{shorten(line)}". Nothing more is needed.'
+        sure = topics.certain(line, text)
+        if sure or (topics.similar(line, text) and not asked_before(call, instructions.mark(line))):
+            return (
+                f'{name} already has a line on this subject: "{shorten(line)}". One instruction '
+                f"per subject keeps Claude from reading two that disagree. Replacing that line in "
+                f"{name} with an Edit, keeping what still holds, records the new one."
+            )
+    return ""
+
+
+def refusal(call, parts):
+    text = parts["text"]
+    if not text:
+        return ""
+    written = line_refusal(call, text)
+    if written:
+        return written
+    for rule in call.store.active():
+        if topics.same_meaning(rule.text, text) and not parts["until"] and not parts["why"]:
+            return f'This is already kept, as the rule `{rule.id}`: "{shorten(rule.text)}".'
+    if parts["replaces"] and call.store.find(parts["replaces"]):
+        return ""
+    for rule in rules_on(call, parts):
+        if not asked_before(call, rule.id):
+            return (
+                f'The rule `{rule.id}` is on this subject already: "{shorten(rule.text)}". It is '
+                "replaced, so that one instruction stays, when precedent:remember is called again "
+                "with one line that says the new thing and keeps what still holds of the old one."
+            )
+    return ""
+
+
+def describe(rules):
+    if not rules:
+        return ""
+    return "".join(f'The older rule "{shorten(rule.text)}" was archived. ' for rule in rules)
+
+
+def doubled_line(call, new, kept):
+    for line in filter(is_statement, new):
+        text = statement(line)
+        others = [statement(item) for item in kept if item != line and is_statement(item)]
+        found = next((item for item in others if topics.certain(item, text)), "")
+        where = f"the line {found!r} in this file" if found else ""
+        if not found:
+            rules = [rule for rule in call.store.active() if topics.certain(rule.text, text)]
+            found = rules[0].text if rules else ""
+            where = f"the rule `{rules[0].id}`: {shorten(found)}" if rules else ""
+        if found and not asked_before(call, instructions.mark(line)):
+            return (
+                f"This adds a second instruction on one subject, next to {shorten(where)}. One "
+                "that replaces the other and keeps what still holds avoids two that disagree. A "
+                "kept rule is replaced by calling precedent:remember."
+            )
+    return ""

@@ -1,0 +1,157 @@
+import pytest
+from precedent.topics import same_meaning, same_subject
+
+SAME = [
+    ("Use black for formatting", "Format with ruff"),
+    ("Use npm", "Use pnpm instead of npm"),
+    ("Keep lines under 80 characters", "The line length is 100"),
+    ("Indent with tabs", "Use two spaces for indentation"),
+    ("Use single quotes", "Use double quotes in strings"),
+    ("Use jest for tests", "Tests run on vitest"),
+    ("Use Python 3.9", "We are on Python 3.12"),
+    ("Use dayjs for dates", "Use date-fns, not dayjs"),
+    ("Use dayjs", "Use luxon for dates"),
+    ("Never force-push", "Force-push is fine on feature branches"),
+    ("API responses use camelCase keys", "API responses use snake_case keys"),
+    ("Deploy on Fridays is not allowed", "Deploys on Fridays are fine"),
+    ("End statements with semicolons", "No semicolons"),
+]
+DIFFERENT = [
+    ("Use ruff for formatting", "Use pytest for tests"),
+    ("Never edit vendor/", "Never edit migrations/"),
+    ("Run npm test before pushing", "Use pnpm"),
+    ("Never force-push", "Push only to feature branches after review"),
+    ("All endpoints need a test", "All endpoints return JSON"),
+    ("Use single quotes", "Never quote customers in the docs"),
+    ("Prices are stored in cents", "Dates are stored in UTC"),
+    ("Never log emails", "Never log passwords"),
+]
+
+
+@pytest.mark.parametrize(("old", "new"), SAME)
+def test_two_instructions_on_one_subject(old, new):
+    assert same_subject(old, new)
+    assert same_subject(new, old)
+
+
+@pytest.mark.parametrize(("old", "new"), DIFFERENT)
+def test_two_subjects(old, new):
+    assert not same_subject(old, new)
+    assert not same_subject(new, old)
+
+
+def test_same_meaning():
+    assert same_meaning("Use ruff for formatting.", "use ruff for formatting")
+    assert same_meaning("Please always use ruff for formatting", "Use ruff for formatting")
+    assert not same_meaning("Use ruff for formatting", "Never use ruff for formatting")
+    assert not same_meaning("Use tabs", "Use spaces")
+
+
+def rule_texts(plugin):
+    return [path.read_text() for path in plugin.rules()]
+
+
+def test_second_rule_on_a_subject_is_refused_once_with_the_old_text(plugin):
+    plugin.remember("Format with black, line length 100")
+    plugin.start(session="two")
+    reason = plugin.remember("Use ruff for formatting")
+    assert "Format with black, line length 100" in reason
+    assert "format-with-black" in reason
+    assert len(reason) <= 600
+    plugin.remember("Format with ruff, line length 100")
+    (text,) = rule_texts(plugin)
+    assert "ruff" in text
+    (old,) = plugin.archive()
+    assert 'replaced_by: "format-with-ruff-line-length-100"' in old.read_text()
+
+
+def test_naming_the_rule_replaces_it_at_once(plugin):
+    plugin.remember("Use dayjs for dates")
+    plugin.remember("Use the standard library for calendars | replaces: use-dayjs-for-dates")
+    assert len(plugin.rules()) == 1
+    assert len(plugin.archive()) == 1
+
+
+def test_naming_an_unknown_rule_still_keeps_the_new_one(plugin):
+    plugin.remember("Use dayjs for dates | replaces: something")
+    assert len(plugin.rules()) == 1
+
+
+def test_same_rule_again_is_refused_as_known(plugin):
+    plugin.remember("Use ruff for formatting")
+    assert "already" in plugin.remember("Please use ruff for formatting")
+    assert "already" in plugin.remember("Use ruff for formatting")
+    assert len(plugin.rules()) == 1
+    assert plugin.archive() == []
+
+
+def test_different_scopes_are_different_subjects(plugin):
+    for name in ("web", "api"):
+        (plugin.project / name).mkdir()
+    plugin.remember("Use tabs | where: web/")
+    plugin.remember("Use two spaces for indentation | where: api/")
+    assert len(plugin.rules()) == 2
+
+
+def test_line_in_the_instructions_on_the_subject_is_named(plugin):
+    (plugin.project / "CLAUDE.md").write_text("# Style\n\n- Format with black.\n- Be nice.\n")
+    for _ in range(2):
+        reason = plugin.remember("Use ruff for formatting")
+        assert "Format with black." in reason
+        assert "CLAUDE.md" in reason
+        assert "Edit" in reason
+    assert plugin.rules() == []
+
+
+def test_line_in_the_instructions_with_the_same_meaning_is_enough(plugin):
+    (plugin.project / "CLAUDE.md").write_text("- Use ruff for formatting\n")
+    assert "already" in plugin.remember("Use ruff for formatting")
+    assert plugin.rules() == []
+
+
+def test_loose_match_in_the_instructions_is_refused_only_once(plugin):
+    (plugin.project / "CLAUDE.md").write_text("- Deploys on Fridays are fine\n")
+    assert plugin.remember("Never deploy on Fridays")
+    plugin.remember("Never deploy on Fridays")
+    assert len(plugin.rules()) == 1
+
+
+def edit(plugin, old, new, name="CLAUDE.md"):
+    path = str(plugin.project / name)
+    return plugin.before("Edit", file_path=path, old_string=old, new_string=new)
+
+
+def test_edit_that_adds_a_second_line_on_a_subject_is_refused_once(plugin):
+    (plugin.project / "CLAUDE.md").write_text("- Format with black.\n- Be nice.\n")
+    reason = edit(plugin, "- Be nice.", "- Be nice.\n- Use ruff for formatting.")
+    assert "Format with black." in reason
+    assert edit(plugin, "- Be nice.", "- Be nice.\n- Use ruff for formatting.") == ""
+
+
+def test_edit_that_replaces_the_line_is_allowed(plugin):
+    (plugin.project / "CLAUDE.md").write_text("- Format with black.\n- Be nice.\n")
+    assert edit(plugin, "- Format with black.", "- Use ruff for formatting.") == ""
+
+
+def test_rewrite_that_keeps_both_lines_is_refused_once(plugin):
+    path = plugin.project / "CLAUDE.md"
+    path.write_text("- Format with black.\n")
+    content = "- Format with black.\n- Use ruff for formatting.\n"
+    assert plugin.before("Write", file_path=str(path), content=content)
+    content = "- Use ruff for formatting.\n"
+    assert plugin.before("Write", file_path=str(path), content=content) == ""
+
+
+def test_edit_that_repeats_a_kept_rule_is_refused_once(plugin):
+    plugin.remember("Format with black")
+    (plugin.project / "CLAUDE.md").write_text("- Be nice.\n")
+    reason = edit(plugin, "- Be nice.", "- Be nice.\n- Use ruff for formatting.")
+    assert "Format with black" in reason
+
+
+def test_new_file_with_many_subjects_is_allowed(plugin):
+    path = plugin.project / "CLAUDE.md"
+    content = (
+        "# Project\n\n- Use ruff for formatting.\n- Use pytest for tests.\n- Never force-push.\n"
+    )
+    assert plugin.before("Write", file_path=str(path), content=content) == ""

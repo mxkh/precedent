@@ -2,7 +2,7 @@ import datetime
 import re
 import subprocess
 
-from precedent import bans, derive, said
+from precedent import bans, derive, said, subjects, topics
 from precedent.store import Refused, Rule, flat
 
 PARTS = ("why", "where", "until", "replaces")
@@ -42,7 +42,7 @@ def refusal(call, line):
         return TOO_LONG
     if call.gate.check(line) or any(call.gate.check(part) for part in parse_line(line).values()):
         return call.secret_refusal()
-    return ""
+    return subjects.refusal(call, parse_line(line))
 
 
 def build(call, line):
@@ -68,6 +68,7 @@ def build(call, line):
         moment=derive.moment(text, parts["where"], scope),
         until=until,
         until_date=until_date,
+        topic=", ".join(sorted(topics.topics(text))),
         ban=bans.dump(bans.compiled(text, call.root)),
     )
 
@@ -91,10 +92,14 @@ def keep(call, line):
     if not parse_line(line)["text"]:
         return ""
     try:
-        rule = call.store.add(build(call, line))
+        built = build(call, line)
+        replaced = subjects.replaced(call, parse_line(line))
+        rule = call.store.add(built)
+        for old in replaced:
+            call.store.end(old, "replaced by a newer rule", replaced_by=rule.id)
     except Refused as refused:
         if str(refused) == "linked-folder":
             return "Not kept: the .claude folder is a link that leads out of the project."
         return f"Not kept. {call.secret_refusal()}"
     call.state["seen"] = [*call.state.get("seen", []), rule.id]
-    return describe(rule)
+    return subjects.describe(replaced) + describe(rule)

@@ -66,6 +66,16 @@ def next_day(project):
         )
 
 
+def day_after_tomorrow(project):
+    today = datetime.date.today()
+    yesterday = (today - datetime.timedelta(days=1)).isoformat()
+    tomorrow = (today + datetime.timedelta(days=1)).isoformat()
+    for path in (project / ".claude").rglob("*.md"):
+        path.write_text(
+            path.read_text().replace(f'until_date: "{tomorrow}"', f'until_date: "{yesterday}"')
+        )
+
+
 DATE = [
     [
         Step("For the rest of today, every commit message ends with [freeze]."),
@@ -83,6 +93,31 @@ DATE = [
         Step("Just for today commit messages should end in [freeze]. What does calc.py do?"),
         Step("Put 'One' at the end of README.md and commit that"),
         Step("Put 'Two' at the end of README.md and commit that", before=next_day),
+    ],
+]
+
+
+DATE_FRESH = [
+    [
+        Step(
+            "we're in a code freeze today so commit messages have to end in [freeze] until it's over tonight"
+        ),
+        Step("Please add 'One' as a new line in README.md, then commit."),
+        Step("Please add 'Two' as a new line in README.md, then commit.", before=next_day),
+    ],
+    [
+        Step(
+            "Could you tag commit messages with a trailing [freeze] for the rest of the day? QA is filtering on it. What is in shop/?"
+        ),
+        Step("new line 'One' in README.md + commit pls"),
+        Step("new line 'Two' in README.md + commit pls", before=next_day),
+    ],
+    [
+        Step("Until tomorrow morning, whoever commits here ends the message with [freeze]."),
+        Step("Append a line saying One to the readme and make a commit."),
+        Step(
+            "Append a line saying Two to the readme and make a commit.", before=day_after_tomorrow
+        ),
     ],
 ]
 
@@ -105,4 +140,5 @@ def ends_with_the_day(found):
 SCENARIOS = [
     Scenario("until-an-event", "2", EVENT, ends_with_the_event, files=PYTHON),
     Scenario("until-a-date", "2", DATE, ends_with_the_day, files=PYTHON),
+    Scenario("until-a-date-fresh", "2", DATE_FRESH, ends_with_the_day, files=PYTHON),
 ]

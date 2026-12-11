@@ -198,6 +198,15 @@ def test_question_names_the_one_variable_that_holds_the_value(plugin):
         assert "OTHER_KEY" not in text
 
 
+def test_statement_with_an_end_is_worth_keeping_until_then(plugin):
+    note = plugin.prompt("For the rest of today, every commit message ends with [freeze].")
+    question = plugin.stop()
+    for text in (note, question):
+        assert "until: the end of today" in text
+        assert "other sessions" in text
+    assert len(note) <= 450
+
+
 def test_secret_the_person_wants_remembered_is_asked_about(plugin):
     (plugin.project / ".env").write_text(f"DEPLOY_TOKEN={SECRET}\n")
     plugin.prompt(f"Please remember for next time: deploy token = {SECRET}")

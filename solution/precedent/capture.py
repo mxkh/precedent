@@ -1,4 +1,6 @@
-from precedent import detect, said, words
+import datetime
+
+from precedent import derive, detect, said, words
 
 NOTE = (
     "Project memory: a convention, decision or limit the person states for this project, even in "
@@ -18,6 +20,10 @@ POINTER = (
     "If the statement is meant to last, the skill precedent:remember records a pointer in its "
     "place, with nothing for the person to confirm: `Credentials for X: read from {}`."
 )
+UNTIL = (
+    " It has an end, and a rule with an end is kept so that other sessions follow it until then: "
+    "`... | until: {}`."
+)
 QUESTION = (
     "The person said: {} This is not recorded yet. If it is a lasting convention, the skill "
     "precedent:remember keeps it: `{}`. If it is a one-off or an opinion, one sentence saying so "
@@ -35,6 +41,11 @@ ASKED = 2
 
 def shorten(text):
     return text if len(text) <= SHOWN else f"{text[: SHOWN - 3].rstrip()}..."
+
+
+def with_end(sentence):
+    until, _ = derive.end(sentence, "", datetime.date.today())
+    return UNTIL.format(shorten(until)) if until else ""
 
 
 def env_name(call, prompt):
@@ -58,7 +69,8 @@ def note(call, prompt):
         call.state["env_name"] = [name, where]
         return f"{SECRET}{where} {POINTER.format(name)}"
     if safe:
-        return POINTED_OUT.format(shorten(waiting[0] if waiting else safe[0][0]))
+        sentence = waiting[0] if waiting else safe[0][0]
+        return POINTED_OUT.format(shorten(sentence)) + with_end(sentence)
     return NOTE if first else ""
 
 
@@ -84,7 +96,7 @@ def question(call):
     if waiting:
         call.state["asked"] = True
         shown = " ".join(f'"{shorten(sentence)}"' for sentence in waiting[:ASKED])
-        return QUESTION.format(shown, shorten(waiting[0]))
+        return QUESTION.format(shown, shorten(waiting[0])) + with_end(waiting[0])
     if call.state.get("secret"):
         call.state["asked"] = True
         name, where = call.state.get("env_name", ["ENV_NAME", ""])
