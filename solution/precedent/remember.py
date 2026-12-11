@@ -1,7 +1,7 @@
 import datetime
 import re
 
-from precedent import bans, derive, detect, said, subjects, topics
+from precedent import bans, derive, detect, ending, said, subjects, topics
 from precedent.privacy import person
 from precedent.store import Refused, Rule, flat
 
@@ -92,6 +92,7 @@ def keep(call, line):
         rule = call.store.add(built)
         for old in replaced:
             call.store.end(old, "replaced by a newer rule", replaced_by=rule.id)
+            ending.clear(call, old)
     except Refused as refused:
         if str(refused) == "linked-folder":
             return "Not kept: the .claude folder is a link that leads out of the project."

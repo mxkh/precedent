@@ -116,7 +116,7 @@ Why: deployed databases already ran it. Agreed by Dana on 2026-12-11.
 
 - **File names describe the rule**, because Claude sees them. In the probe, a rule in `old.md` was taken to be stale.
 - **who** is `git config user.name`, else "the person". Email addresses are never stored.
-- **Ending** moves the file to `.claude/precedent/archive/` and adds `ended`, `ended_because` and `replaced_by`.
+- **Ending** moves the file to `.claude/precedent/archive/` and adds `ended`, `ended_because` and `replaced_by`. A copy of the rule that was moved into an instruction file goes too, with its reason line: the plugin removes a line only when it says nothing but what the rule says. A line that only resembles the rule stays, and Claude is told to propose removing it with an Edit, which the person approves.
 - Every write goes to a temporary file, passes the privacy gate as final bytes, is renamed into place and is read back.
 
 ## 6. The six jobs
@@ -165,6 +165,8 @@ Each rule gets a topic from a small table (formatter, linter, package manager, l
 - **Same meaning:** refused as already known.
 
 Edits to instruction files are gated too: adding a line on a topic that another line already covers is refused once, naming that line.
+
+Two rules that name places are on one subject only when they name the same place and are both, or neither, a limit on touching it: "Pages in src/web are plain JS" and "Don't touch src/web/calendar.js" are two rules.
 
 **AC5.** After a change of mind there is exactly one instruction on the topic across `CLAUDE.md` and the rules. It is the new one, and it keeps details of the old one that still hold.
 

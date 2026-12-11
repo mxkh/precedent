@@ -2,7 +2,8 @@ import datetime
 import re
 import subprocess
 
-from precedent import said, words
+from precedent import derive, instructions, said, subjects, topics, words
+from precedent.store import Rule, body_of
 
 DONE = re.compile(
     r"\b(?:merged|shipped|landed|done|finished|live|released|complete|completed|over|closed|gone"
@@ -36,6 +37,18 @@ QUESTION = (
     "it has ended, the skill precedent:end called with that name ends it. If not, one sentence "
     "saying so is enough."
 )
+CLEARED = " Its copy in {} was removed."
+STILL_THERE = (
+    ' {} still says "{}" Removing that line with an Edit ends it there too: Claude Code asks the '
+    "person to approve the Edit itself."
+)
+LINE_NOTE = (
+    'The person\'s message may end what {} says: "{}" If so, it stays in force for every later '
+    "session until that line is removed with an Edit, which Claude Code asks the person to approve."
+)
+NO_RULE = "No kept rule has that name."
+UNTIL_CLAUSE = re.compile(r"\b(?:until|till|because|since)\b.*", re.IGNORECASE | re.DOTALL)
+DETAIL = re.compile(r"\s*(?:[-*]\s+)?(?:why|agreed|applies)\b", re.IGNORECASE)
 START_BUDGET = 760
 SHOWN = 160
 
@@ -87,7 +100,51 @@ def with_prompt(call, prompt):
         else:
             continue
         call.state["ending"].append(rule.id)
+    for name, line in subjects.written_lines(call) if plain else []:
+        written = Rule(text=line)
+        until = derive.UNTIL.search(line)
+        over = until and any(reports(until.group("end"), part) for part in plain)
+        if (over or any(lifts(written, part) for part in plain)) and not call.gate.check(line):
+            parts.append(LINE_NOTE.format(name, shorten(line)))
     return "\n".join(parts[:2])
+
+
+def is_copy(rule, line):
+    text = subjects.statement(line)
+    found = words.stems(text)
+    core = words.stems(UNTIL_CLAUSE.sub("", rule.text)) or words.stems(rule.text)
+    whole = words.stems(f"{body_of(rule)} {rule.until_date} applies why agreed")
+    same_way = bool(topics.NEGATION.search(text)) == bool(topics.NEGATION.search(rule.text))
+    return len(core) > 1 and core <= found <= whole and same_way
+
+
+def copy_lines(rule):
+    inside = False
+
+    def is_bad(line):
+        nonlocal inside
+        whole = words.stems(f"{body_of(rule)} applies why agreed")
+        detail = inside and DETAIL.match(line) and words.stems(line) <= whole
+        inside = bool(detail) or is_copy(rule, line)
+        return inside
+
+    return is_bad
+
+
+def clear(call, rule):
+    files = [
+        name
+        for name in instructions.find(call.root)
+        if instructions.remove_lines(call.root, name, copy_lines(rule))
+    ]
+    return CLEARED.format(", ".join(files)) if files else ""
+
+
+def left(call, rule):
+    for name, line in subjects.written_lines(call):
+        if topics.similar(line, rule.text) and not call.gate.check(line):
+            return STILL_THERE.format(name, shorten(line))
+    return ""
 
 
 def question(call):
@@ -132,6 +189,7 @@ def at_start(call):
     for rule in call.store.active():
         if has_passed(rule.until_date):
             call.store.end(rule, "its date passed")
+            clear(call, rule)
             ended.append(f"- {shorten(rule.text)}")
         elif rule.until and not rule.until_date:
             subject = evidence(call, rule)
@@ -165,8 +223,12 @@ def refusal(call, line):
     if call.gate.check(line):
         return call.secret_refusal()
     if not named(call, line):
+        wanted = line.split("|")[0].replace("-", " ").replace("_", " ")
+        for name, text in subjects.written_lines(call):
+            if words.coverage(wanted, text) >= 0.6 and not call.gate.check(text):
+                return NO_RULE + STILL_THERE.format(name, shorten(text))
         names = ", ".join(rule.id for rule in call.store.active()[:8]) or "none"
-        return f"No active rule has that name. Active rules: {names}."
+        return f"{NO_RULE} Active rules: {names}."
     return ""
 
 
@@ -177,4 +239,5 @@ def finish(call, line):
     match = re.search(r"\|\s*why\s*:\s*(.+)", line, re.IGNORECASE)
     unlabelled = line if words.stems(line) - words.stems(rule.text) else "not given"
     call.store.end(rule, match.group(1) if match else unlabelled[:200])
-    return f'The rule "{shorten(rule.text)}" has ended. It no longer applies, in this session too.'
+    ended = f'The rule "{shorten(rule.text)}" has ended. It no longer applies, in this session too.'
+    return ended + clear(call, rule) + left(call, rule)

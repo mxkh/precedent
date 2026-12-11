@@ -45,6 +45,18 @@ NEGATION = re.compile(r"\b(?:never|not|no|don'?t|avoid|stop|without)\b|n't\b", r
 WEAK = words.stems("run file files code test tests stored store endpoint endpoints log push edit")
 
 
+PLACE = re.compile(r"[\w.*@-]*/[\w./*@-]*|\b[\w-]+\.[a-z]{1,4}\b")
+GUARD = re.compile(
+    r"\b(?:touch|edit|chang|modif|delet|rewrit|frozen|alone|off[- ]limits|hands off|read-?only)",
+    re.IGNORECASE,
+)
+
+
+def places(text):
+    found = (place.strip("*./").removesuffix("/**") for place in PLACE.findall(text))
+    return {place for place in found if place}
+
+
 def topics(text):
     found = {name for name, pattern in FAMILIES.items() if re.search(pattern, text, re.IGNORECASE)}
     for name, members in CHOICES.items():
@@ -62,12 +74,22 @@ def certain(old, new):
 
 
 def similar(old, new):
+    left, right = places(old), places(new)
+    if left and right:
+        guarded = [bool(GUARD.search(text)) for text in (old, new)]
+        if left.isdisjoint(right) or guarded[0] != guarded[1]:
+            return False
+        return guarded[0] or share_words(PLACE.sub(" X1 ", old), PLACE.sub(" X1 ", new), 0.5, 0.45)
+    return share_words(old, new, 0.6, 0.4)
+
+
+def share_words(old, new, most, least):
     left, right = words.stems(old), words.stems(new)
     both = left & right
     if len(both) < 2 or not both - WEAK:
         return False
     shares = sorted((len(both) / len(left), len(both) / len(right)))
-    return shares[1] >= 0.6 and shares[0] >= 0.4
+    return shares[1] >= most and shares[0] >= least
 
 
 def same_subject(old, new):

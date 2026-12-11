@@ -15,6 +15,10 @@ SAME = [
     ("API responses use camelCase keys", "API responses use snake_case keys"),
     ("Deploy on Fridays is not allowed", "Deploys on Fridays are fine"),
     ("End statements with semicolons", "No semicolons"),
+    ("Don't touch src/web/calendar.js", "Never edit src/web/calendar.js"),
+    ("src/web is frozen", "Don't change anything in src/web/"),
+    ("Don't touch src/web/calendar.js", "src/web/calendar.js can be edited again"),
+    ("Pages in src/web are plain JS", "Pages in src/web are written in TypeScript"),
 ]
 DIFFERENT = [
     ("Use ruff for formatting", "Use pytest for tests"),
@@ -25,6 +29,13 @@ DIFFERENT = [
     ("Use single quotes", "Never quote customers in the docs"),
     ("Prices are stored in cents", "Dates are stored in UTC"),
     ("Never log emails", "Never log passwords"),
+    ("Pages in src/web are plain JS", "Don't touch src/web/calendar.js"),
+    ("Pages in `src/web` are plain JS.", "`src/web/calendar.js` is off limits."),
+    ("Never edit src/web/calendar.js", "Never edit src/web/map.js"),
+    ("Tests for api/orders live in api/orders/tests", "Leave api/orders/legacy.py alone"),
+    ("Templates in app/views use two columns", "Don't edit app/views/print.html"),
+    ("Every file in db/seeds starts with a date", "Never delete db/seeds/base.sql"),
+    ("src/web pages load no external scripts", "Don't touch src/web pages until Friday"),
 ]
 
 
@@ -170,3 +181,18 @@ def test_new_file_with_many_subjects_is_allowed(plugin):
         "# Project\n\n- Use ruff for formatting.\n- Use pytest for tests.\n- Never force-push.\n"
     )
     assert plugin.before("Write", file_path=str(path), content=content) == ""
+
+
+def test_rule_on_a_file_does_not_replace_the_rule_on_its_folder(plugin):
+    (plugin.project / "src/web").mkdir(parents=True)
+    (plugin.project / "src/web/calendar.js").write_text("")
+    plugin.remember("Pages in src/web are plain JS")
+    plugin.remember("Don't touch src/web/calendar.js")
+    assert len(plugin.rules()) == 2
+    assert plugin.archive() == []
+
+
+def test_line_on_the_folder_does_not_stop_a_rule_on_the_file(plugin):
+    (plugin.project / "CLAUDE.md").write_text("- Pages in src/web are plain JS.\n")
+    plugin.remember("Don't touch src/web/calendar.js")
+    assert len(plugin.rules()) == 1

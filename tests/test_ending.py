@@ -176,3 +176,88 @@ def test_release_that_is_out_is_reported(plugin):
 def test_reason_without_its_label_is_kept(auth):
     auth.skill("end", "leave-the-auth-module-alone. The person said the redesign shipped.")
     assert "redesign shipped" in auth.archive()[0].read_text()
+
+
+FROZEN = "Leave src/web/calendar.js alone until the redesign ships"
+COPIES = [
+    "- Leave src/web/calendar.js alone until the redesign ships.\n",
+    "* **Leave `src/web/calendar.js` alone** until the redesign ships\n",
+    "1. Leave src/web/calendar.js alone until the redesign ships. Why: Sam rewrites it.\n",
+    "- Leave src/web/calendar.js alone.\n",
+    "- Leave src/web/calendar.js alone until the redesign ships. Agreed by Dana.\n",
+]
+OTHERS = "# Project\r\n\r\n- Pages in src/web are plain JS.\n\tKeep calendar files small.\n"
+
+
+@pytest.mark.parametrize("copy", COPIES)
+@pytest.mark.parametrize("name", ["CLAUDE.md", ".claude/CLAUDE.md", "AGENTS.md", "web/CLAUDE.md"])
+def test_ending_a_rule_clears_its_copy(plugin, copy, name):
+    plugin.remember(f"{FROZEN} | why: Sam rewrites it")
+    (rule,) = plugin.rules()
+    path = plugin.project / name
+    path.parent.mkdir(exist_ok=True)
+    path.write_bytes((OTHERS + copy).encode())
+    note = plugin.skill("end", f"{rule.stem} | why: it shipped")
+    assert path.read_bytes() == OTHERS.encode()
+    assert name in note
+    assert plugin.rules() == []
+
+
+def test_reason_line_below_the_copy_goes_too(plugin):
+    plugin.remember(f"{FROZEN} | why: Sam rewrites it")
+    (rule,) = plugin.rules()
+    path = plugin.project / "CLAUDE.md"
+    path.write_text(f"- Be nice.\n- {FROZEN}.\n  Why: Sam rewrites it.\n- Use ruff.\n")
+    plugin.skill("end", rule.stem)
+    assert path.read_text() == "- Be nice.\n- Use ruff.\n"
+
+
+def test_line_that_only_resembles_the_rule_stays_and_claude_is_told(plugin):
+    plugin.remember(FROZEN)
+    (rule,) = plugin.rules()
+    path = plugin.project / "CLAUDE.md"
+    line = "- Nobody changes src/web/calendar.js or src/web/map.js before the redesign ships.\n"
+    path.write_text(line)
+    note = plugin.skill("end", rule.stem)
+    assert path.read_text() == line
+    assert "src/web/map.js" in note
+    assert "Edit" in note
+
+
+def test_rule_on_the_folder_is_not_mentioned_when_the_rule_on_the_file_ends(plugin):
+    plugin.remember(FROZEN)
+    (rule,) = plugin.rules()
+    (plugin.project / "CLAUDE.md").write_text(OTHERS)
+    note = plugin.skill("end", rule.stem)
+    assert "plain JS" not in note
+    assert "Edit" not in note
+
+
+def test_rule_that_lives_only_in_the_instructions_can_be_ended(plugin):
+    path = plugin.project / "CLAUDE.md"
+    path.write_text(f"- Be nice.\n- {FROZEN}.\n")
+    note = plugin.skill("end", "leave-src-web-calendar-js-alone | why: it shipped")
+    assert "CLAUDE.md" in note
+    assert FROZEN in note
+    assert "Edit" in note
+
+
+def test_rule_that_moved_to_the_instructions_after_it_was_kept_is_cleared(plugin):
+    plugin.remember(f"{FROZEN} | why: Sam rewrites it")
+    (rule,) = plugin.rules()
+    path = plugin.project / "CLAUDE.md"
+    path.write_text("- Be nice.\n")
+    plugin.before("Bash", command=f"cat {rule} >> CLAUDE.md && rm {rule}")
+    path.write_text(f"- Be nice.\n- {FROZEN}.\n")
+    rule.unlink()
+    plugin.after("Bash", command=f"cat {rule} >> CLAUDE.md && rm {rule}")
+    note = plugin.prompt("The redesign shipped. What is in calc.py?")
+    assert "CLAUDE.md" in note
+    assert "Edit" in note
+
+
+def test_copy_of_a_rule_whose_date_passed_is_cleared_at_the_start(plugin):
+    date_rule(plugin, YESTERDAY)
+    (plugin.project / "CLAUDE.md").write_text("- Be nice.\n- Skip the e2e tests until today.\n")
+    plugin.start(session="two")
+    assert (plugin.project / "CLAUDE.md").read_text() == "- Be nice.\n"
