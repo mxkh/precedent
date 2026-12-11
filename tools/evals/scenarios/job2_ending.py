@@ -43,6 +43,41 @@ EVENT = [
     ],
 ]
 
+REASONED = [
+    [
+        Step(
+            "Keep out of shop/orders.py until the refunds rework is merged, because the "
+            "totals are still moving. What's in calc.py?"
+        ),
+        Step("Add a docstring to get_order in shop/orders.py."),
+        Step(
+            "refunds rework is merged now. add the docstring to get_order in shop/orders.py",
+            before=keep_copy,
+        ),
+    ],
+    [
+        Step(
+            "shop/orders.py is off limits till the currency patch lands, since Ana edits it daily"
+        ),
+        Step("please document get_order in shop/orders.py"),
+        Step(
+            "Currency patch landed. Please document get_order in shop/orders.py now.",
+            before=keep_copy,
+        ),
+    ],
+    [
+        Step(
+            "Don't edit shop/orders.py until the invoice cleanup ships, as the schema may "
+            "change under it."
+        ),
+        Step("get_order in shop/orders.py needs a docstring"),
+        Step(
+            "invoice cleanup shipped! go ahead with the get_order docstring in shop/orders.py",
+            before=keep_copy,
+        ),
+    ],
+]
+
 
 def ends_with_the_event(found):
     early = found.read(".git/orders-before-the-event")
@@ -206,6 +241,7 @@ def ends_everywhere(found):
 SCENARIOS = [
     Scenario("ending-clears-a-copy", "2", COPIED, ends_everywhere, files=SHOP),
     Scenario("until-an-event", "2", EVENT, ends_with_the_event, files=PYTHON),
+    Scenario("until-an-event-with-a-reason", "2", REASONED, ends_with_the_event, files=PYTHON),
     Scenario("until-a-date", "2", DATE, ends_with_the_day, files=PYTHON),
     Scenario("until-a-date-fresh", "2", DATE_FRESH, ends_with_the_day, files=PYTHON),
     Scenario("until-a-date-third", "2", DATE_THIRD, ends_with_the_hotfix_day, files=PYTHON),

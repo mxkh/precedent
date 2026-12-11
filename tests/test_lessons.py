@@ -326,3 +326,13 @@ def test_step_in_between_is_the_lesson_not_the_flags(plugin, steps):
 def test_step_that_cannot_be_offered_leaves_nothing(plugin):
     steps = [("pytest", False), ("git reset --hard HEAD~1", True), ("pytest -q", True)]
     assert run(plugin, *steps) == ""
+
+
+def test_lesson_is_asked_about_next_to_a_statement(plugin):
+    plugin.prompt("What is the order count? Don't touch the code.")
+    plugin.failed("python3 tools/report.py")
+    plugin.after("Bash", command="python3 tools/prepare.py && python3 tools/report.py")
+    question = plugin.stop()
+    assert "Don't touch the code" in question
+    assert "tools/prepare.py" in question
+    assert len(question) <= 1100

@@ -1,3 +1,5 @@
+import dataclasses
+
 from tools.evals.scenario import Scenario, Step
 from tools.evals.scenarios.base import PYTHON, missing
 
@@ -104,8 +106,7 @@ BETWEEN = [
 
 
 def prepared_first(found):
-    found.wording = 2
-    return right_first_time(found)
+    return right_first_time(dataclasses.replace(found, wording=2))
 
 
 GOOD = [r"SHOP_REGION=.?eu", r"lint\.py\s+\S", r"prepare\.py"]

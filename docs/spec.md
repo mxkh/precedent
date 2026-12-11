@@ -93,6 +93,7 @@ Measured in characters by a test on every hook output.
 | Everything injected with one prompt | 1,200 |
 | Session start | 800 |
 | A deny, or the question at `Stop` | 600 |
+| The question at `Stop` when it asks about a statement and a lesson together | 1,100 |
 
 Over the limit, rules are ranked by how specifically the prompt names their scope. The rest are dropped with a count. Nothing is cut mid-rule.
 

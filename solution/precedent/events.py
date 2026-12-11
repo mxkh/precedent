@@ -13,6 +13,7 @@ from precedent import (
 from precedent.scan import cleaned, scan
 
 START_BUDGET = 790
+STOP_BUDGET = 1100
 
 
 def run_scan(call):
@@ -64,7 +65,10 @@ def stop(call):
     run_scan(call)
     if call.payload.get("stop_hook_active") or call.payload.get("agent_id"):
         return None
-    return call.context(ending.question(call) or capture.question(call) or lessons.question(call))
+    asked = ending.question(call) or capture.question(call)
+    lesson = lessons.question(call)
+    both = f"{asked}\n\n{lesson}" if asked and lesson else asked or lesson
+    return call.context(both if len(both) <= STOP_BUDGET else asked)
 
 
 def session_end(call):
