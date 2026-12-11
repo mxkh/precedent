@@ -3,11 +3,12 @@ import os
 import sys
 
 from precedent import events
+from precedent.call import Call
 
 
 def call_from(payload):
     root = os.environ.get("CLAUDE_PROJECT_DIR") or payload.get("cwd") or os.getcwd()
-    return events.Call(payload, os.path.realpath(root), os.environ.get("CLAUDE_PLUGIN_DATA", ""))
+    return Call(payload, os.path.realpath(root), os.environ.get("CLAUDE_PLUGIN_DATA", ""))
 
 
 def main():

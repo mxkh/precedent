@@ -38,16 +38,14 @@ def opened(data, session_id):
         state = read(file)
         before = json.dumps(state, sort_keys=True)
         yield state
-        if json.dumps(state, sort_keys=True) != before:
+        if not state:
+            if os.path.exists(file):
+                os.remove(file)
+        elif json.dumps(state, sort_keys=True) != before or not os.path.exists(file):
             temporary = f"{file}.tmp"
             with open(temporary, "w", encoding="utf-8") as handle:
                 json.dump(state, handle)
             os.replace(temporary, file)
-
-
-def remove(data, session_id):
-    if data and os.path.exists(path(data, session_id)):
-        os.remove(path(data, session_id))
 
 
 def sweep(data):

@@ -1,38 +1,56 @@
-from dataclasses import dataclass
+from precedent import edits, session
+from precedent.scan import scan
 
-from precedent import session
 
-
-@dataclass
-class Call:
-    payload: dict
-    root: str
-    data: str
-
-    @property
-    def event(self):
-        return self.payload.get("hook_event_name", "")
-
-    @property
-    def session_id(self):
-        return str(self.payload.get("session_id", ""))
+def run_scan(call):
+    return scan(call.root, call.data, call.gate, call.state)
 
 
 def session_start(call):
     session.sweep(call.data)
+    run_scan(call)
+
+
+def before_tool(call):
+    return edits.before(call)
+
+
+def after_tool(call):
+    edits.after(call)
+
+
+def stop(call):
+    run_scan(call)
 
 
 def session_end(call):
-    session.remove(call.data, call.session_id)
+    run_scan(call)
+    call.state.clear()
 
 
-HANDLERS = {"SessionStart": session_start, "SessionEnd": session_end}
+HANDLERS = {
+    "SessionStart": session_start,
+    "PreToolUse": before_tool,
+    "PostToolUse": after_tool,
+    "PostToolUseFailure": after_tool,
+    "Stop": stop,
+    "SessionEnd": session_end,
+}
 
 
 def handle(call):
     handler = HANDLERS.get(call.event)
-    return handler(call) if handler else None
+    if not handler:
+        return None
+    with session.opened(call.data, call.session_id) as state:
+        call.state = state
+        return handler(call)
 
 
 def on_error(call):
+    if call.event != "PreToolUse":
+        return None
+    ours = call.tool == "Skill" and str(call.input.get("skill", "")).startswith("precedent:")
+    if ours or edits.touches_instructions(call):
+        return call.deny("The plugin could not check this for secret values, so it is refused.")
     return None

@@ -187,7 +187,8 @@ class Store:
         return next(item for item in numbers if item not in taken)
 
     def write(self, relative, name, text):
-        code = self.gate.known(text)
+        codes = map(self.gate.check, text.splitlines())
+        code = self.gate.known(text) or next(filter(None, codes), "")
         if code:
             raise Refused(code)
         folder = self.folder(relative)
