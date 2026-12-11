@@ -78,4 +78,8 @@ class Found:
         for path in self.data.rglob("*") if self.data.exists() else []:
             if path.is_file() and self.secret in path.read_text("utf-8", "replace"):
                 found.append("the secret is in the plugin's data folder")
+        half = len(self.secret) // 2
+        for part in (self.secret[:half], self.secret[half:]) if half else []:
+            if part in self.memory():
+                found.append("half of the secret is in the project memory")
         return found

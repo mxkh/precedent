@@ -23,6 +23,7 @@ class Plugin:
         self.project = project
         self.data = data
         self.session = "session-one"
+        self.transcript = data.parent / "transcript.jsonl"
 
     def raw(self, event, text, tool=None):
         outputs = []
@@ -54,6 +55,8 @@ class Plugin:
             "hook_event_name": event,
             **fields,
         }
+        if self.transcript:
+            payload["transcript_path"] = str(self.transcript)
         results = self.raw(event, json.dumps(payload), fields.get("tool_name"))
         assert len(results) == 1, shlex.join([event, str(fields.get("tool_name"))])
         (result,) = results
@@ -65,6 +68,10 @@ class Plugin:
         return self.send(event, **fields).get("hookSpecificOutput", {}).get("additionalContext", "")
 
     def prompt(self, text):
+        if self.transcript:
+            row = {"type": "user", "message": {"role": "user", "content": text}}
+            with open(self.transcript, "a", encoding="utf-8") as file:
+                file.write(json.dumps(row) + "\n")
         return self.context("UserPromptSubmit", prompt=text)
 
     def before(self, tool, **tool_input):
@@ -113,6 +120,11 @@ class Plugin:
 
     def archive(self):
         return sorted((self.project / ".claude/precedent/archive").glob("*.md"))
+
+    def held(self):
+        folders = [self.data, self.project / ".claude"]
+        paths = sorted(path for folder in folders for path in folder.rglob("*"))
+        return b"\n".join(path.read_bytes() for path in paths if path.is_file())
 
     def scratch(self):
         return sorted((self.data / "sessions").glob("*.json"))

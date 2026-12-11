@@ -1,7 +1,7 @@
 import os
 import re
 
-from precedent import words
+from precedent import said, spans
 from precedent.call import WRITES
 from precedent.shell import simple_commands
 from precedent.writes import written_paths
@@ -152,7 +152,9 @@ def after(call):
     if call.tool in WRITES:
         call.state["edits"] = call.state.get("edits", 0) + 1
         return
-    if not call.command or call.gate.check(call.command):
+    if not call.command or spans.command_holds_value(call.command):
+        return
+    if call.gate.check(call.command):
         return
     failed = failure(call)
     found, edits = parsed(call)
@@ -180,7 +182,7 @@ def question(call):
     call.state["lessons"] = []
     for kind, failed, other in waiting:
         kept = call.state.get("recorded", [])
-        if any(words.coverage(other, line) >= 0.5 for line in kept):
+        if any(said.overlap(said.marks(other), line) >= 0.5 for line in kept):
             continue
         if call.gate.check(failed) or call.gate.check(other):
             continue

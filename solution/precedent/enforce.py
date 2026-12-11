@@ -28,7 +28,7 @@ def written_rules(call):
             text = re.sub(r"^(?:[-*+]|\d+[.)])\s+", "", line).replace("**", "")
             if EXPLICIT.search(text) and LITERAL.search(text):
                 ban = bans.dump(bans.compiled(text, call.root))
-                yield Rule(text=text, ban=ban, id=f"{name}: {text}"[:80])
+                yield Rule(text=text, ban=ban, id=f"{name}#{instructions.mark(line)}")
 
 
 def banned(call):

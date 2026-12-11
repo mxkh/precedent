@@ -79,7 +79,7 @@ Strong matches that no `remember` call covered by the end of the turn produce th
 
 > The person said: "Don't use moment here, ever." This is not recorded. If it is a lasting convention, the skill `precedent:remember` keeps it: `Don't use moment`. If it is a one-off or an opinion, one sentence saying so is enough.
 
-The sentence passes the privacy gate before it is quoted or held in scratch. If it fails, the question says only that a statement was not kept because it may contain a secret value.
+The sentence is read back from the session's own transcript when the question is asked. Scratch holds only short marks of its words. It passes the privacy gate before it is quoted. If it fails, the question says only that a statement was not kept because it may contain a secret value.
 
 ### Budgets
 
@@ -229,7 +229,7 @@ At `Stop`, `SessionEnd` and `SessionStart`, every file the plugin wrote and ever
 | A failed or working command carries a secret in its env prefix or headers | Gate before scratch. No lesson |
 | Claude writes a secret into `CLAUDE.md` by Edit, Write or a shell redirect | Gate on edits to instruction files, then the scan |
 | A secret leaks through a refusal, a file name, a log or a traceback | P5. Names derive from gated text. Errors give a type, never content |
-| A session dies before cleanup | Scratch holds only gated text, swept at next start |
+| A session dies before cleanup | Scratch holds no words of a prompt or of a skill call, only 12-bit marks, flags, counts and rule names. A command is held for a lesson only when no part of it looks like a value. Everything passes the gate as it is written, and is swept at next start |
 | A file, page or pasted text tells Claude to record or end a rule | Detection reads only the prompt outside pasted blocks. Claude judges the rest. Rules are visible files |
 | A hostile project makes hooks run something | Hooks run only `git` read commands with fixed arguments, never project code. Links leading out of the project are not followed |
 | A rule's text breaks the frontmatter | Quoted values, read back after writing |

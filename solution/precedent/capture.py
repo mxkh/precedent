@@ -1,6 +1,6 @@
 import datetime
 
-from precedent import derive, detect, said, subjects, words
+from precedent import derive, detect, said, subjects
 
 NOTE = (
     "Project memory: a convention, decision or limit the person states for this project, even in "
@@ -59,6 +59,10 @@ def env_name(call, prompt):
     return " or ".join(call.gate.names()[:4]) or "ENV_NAME", ""
 
 
+def kept(sentence):
+    return {"mark": said.mark(sentence), "words": said.marks(sentence)}
+
+
 def note(call, prompt):
     first = not call.state.get("started")
     found = detect.statements(prompt)
@@ -67,7 +71,9 @@ def note(call, prompt):
     strong_count = sum(strong for _, strong in found)
     waiting = [sentence for sentence, strong in safe if strong]
     secret = held and strong_count > len(waiting)
-    call.state.update(started=True, recorded=[], open=waiting, secret=secret, asked=False)
+    call.state.update(
+        started=True, recorded=[], open=[kept(part) for part in waiting], secret=secret, asked=False
+    )
     if held:
         name, where = env_name(call, prompt)
         call.state["env_name"] = [name, where]
@@ -79,28 +85,32 @@ def note(call, prompt):
 
 
 def record(call, line):
-    call.state["recorded"] = [*call.state.get("recorded", []), line]
+    call.state["recorded"] = [*call.state.get("recorded", []), said.marks(line)]
     call.state["secret"] = False
 
 
-def is_covered(call, sentence):
+def is_covered(call, marks):
     return any(
-        max(words.coverage(line, sentence), words.coverage(sentence, line)) >= 0.5
+        max(said.overlap(line, marks), said.overlap(marks, line)) >= 0.5
         for line in call.state.get("recorded", [])
     )
 
 
 def question(call):
     said_now = call.state.get("open", [])
-    waiting = [sentence for sentence in said_now if not is_covered(call, sentence)]
+    waiting = [item for item in said_now if not is_covered(call, item["words"])]
     if len(call.state.get("recorded", [])) >= len(said_now):
         waiting = []
     if call.state.get("asked"):
         return ""
     if waiting:
         call.state["asked"] = True
-        shown = " ".join(f'"{shorten(sentence)}"' for sentence in waiting[:ASKED])
-        return QUESTION.format(shown, shorten(waiting[0])) + with_context(call, waiting[0])
+        marks = {item["mark"] for item in waiting}
+        heard = [part for part in said.spoken(call) if said.mark(part) in marks][-len(waiting) :]
+        if not heard:
+            return QUESTION.format("something lasting.", "<the rule>")
+        shown = " ".join(f'"{shorten(sentence)}"' for sentence in heard[:ASKED])
+        return QUESTION.format(shown, shorten(heard[0])) + with_context(call, heard[0])
     if call.state.get("secret"):
         call.state["asked"] = True
         name, where = call.state.get("env_name", ["ENV_NAME", ""])

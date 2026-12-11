@@ -170,6 +170,13 @@ def is_value_like(word):
     return (letters and digits) or bool(SYMBOLS.search(core))
 
 
+def command_holds_value(command):
+    if STRONG.search(command) or re.search(r"\s(?:-u|--user)[ =]?\S+:\S", command):
+        return True
+    parts = re.split(r"[\s=]+", command)
+    return any(is_value_like(part) for part in parts)
+
+
 def tail_is_harmless(tail):
     words = re.findall(r"\S+", tail)
     while words and bare(words[0]).casefold() in ADVERBS:

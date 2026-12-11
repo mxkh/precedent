@@ -27,7 +27,7 @@ def read(file):
 
 
 @contextmanager
-def opened(data, session_id):
+def opened(data, session_id, clean=dict):
     if not data:
         yield {}
         return
@@ -42,9 +42,10 @@ def opened(data, session_id):
             if os.path.exists(file):
                 os.remove(file)
         elif json.dumps(state, sort_keys=True) != before or not os.path.exists(file):
+            kept = clean(state)
             temporary = f"{file}.tmp"
             with open(temporary, "w", encoding="utf-8") as handle:
-                json.dump(state, handle)
+                json.dump(kept, handle)
             os.replace(temporary, file)
 
 

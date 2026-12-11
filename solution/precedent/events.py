@@ -5,12 +5,11 @@ from precedent import (
     ending,
     enforce,
     lessons,
-    said,
     session,
     skills,
     stale,
 )
-from precedent.scan import scan
+from precedent.scan import cleaned, scan
 
 START_BUDGET = 790
 
@@ -32,7 +31,6 @@ def prompt(call):
     text = str(call.payload.get("prompt", ""))
     if call.payload.get("agent_id") or not text.strip():
         return None
-    said.note(call, text)
     enforce.note_overrides(call, text)
     done = skills.typed(call, text)
     parts = [
@@ -85,7 +83,7 @@ def handle(call):
     handler = HANDLERS.get(call.event)
     if not handler:
         return None
-    with session.opened(call.data, call.session_id) as state:
+    with session.opened(call.data, call.session_id, lambda s: cleaned(s, call.gate)) as state:
         call.state = state
         return handler(call)
 

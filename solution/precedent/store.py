@@ -226,7 +226,7 @@ class Store:
             return
         text = json.dumps(state, indent=2, sort_keys=True) + "\n"
         folder = self.folder(os.path.dirname(STATE))
-        if not folder or self.gate.known(text):
+        if not folder or any(map(self.gate.check, text.splitlines())):
             return
         os.makedirs(folder, exist_ok=True)
         self.replace(os.path.join(self.root, STATE), text)

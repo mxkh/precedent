@@ -15,6 +15,17 @@ def strings(value):
             yield from strings(item)
 
 
+def cleaned(value, gate):
+    if isinstance(value, dict):
+        kept = {key: cleaned(item, gate) for key, item in value.items() if not gate.check(key)}
+        return {key: item for key, item in kept.items() if item is not None}
+    if isinstance(value, list):
+        kept = [cleaned(item, gate) for item in value]
+        whole = all(item is not None for item in kept)
+        return kept if whole else [item for item in kept if item is not None]
+    return None if isinstance(value, str) and gate.check(value) else value
+
+
 def first_code(gate, text):
     parts = [text, *(line for line in text.splitlines() if line.strip())]
     return next((code for code in map(gate.check, parts) if code), "")

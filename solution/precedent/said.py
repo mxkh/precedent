@@ -1,9 +1,13 @@
+import hashlib
+import json
+import os
 import re
 
 from precedent import words
 
 MAX_SENTENCES = 40
 MAX_LENGTH = 400
+MAX_TRANSCRIPT = 4_000_000
 PASTED = re.compile(r"<pasted_content\b.*?(?:</pasted_content[^>]*>|\Z)", re.DOTALL)
 FENCE = re.compile(r"```.*?(?:```|\Z)", re.DOTALL)
 QUOTE_LINE = re.compile(r"^\s*>.*$", re.MULTILINE)
@@ -23,21 +27,58 @@ def sentences(prompt):
     return [part for part in cleaned if re.search(r"\w", part)]
 
 
-def note(call, prompt):
-    kept = call.state.get("said", [])
-    for sentence in sentences(prompt):
-        short = len(sentence) <= MAX_LENGTH
-        if short and sentence not in kept and not call.gate.check(sentence):
-            kept.append(sentence)
-    if kept:
-        call.state["said"] = kept[-MAX_SENTENCES:]
+def texts(message):
+    content = message.get("content") if isinstance(message, dict) else None
+    if isinstance(content, str):
+        yield content
+    for part in content if isinstance(content, list) else []:
+        if isinstance(part, dict) and part.get("type") == "text":
+            yield str(part.get("text", ""))
+
+
+def prompts(path):
+    try:
+        with open(path, "rb") as file:
+            file.seek(max(0, os.path.getsize(path) - MAX_TRANSCRIPT))
+            lines = file.read().splitlines()
+    except OSError:
+        return
+    for line in lines:
+        try:
+            row = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(row, dict) and row.get("type") == "user" and not row.get("isMeta"):
+            yield from texts(row.get("message"))
+
+
+def spoken(call):
+    if "spoken" not in call.read:
+        found = []
+        for prompt in prompts(str(call.payload.get("transcript_path") or "")):
+            found += [part for part in sentences(prompt) if len(part) <= MAX_LENGTH]
+        recent = list(dict.fromkeys(found))[-MAX_SENTENCES:]
+        call.read["spoken"] = [part for part in recent if not call.gate.check(part)]
+    return call.read["spoken"]
+
+
+def mark(text):
+    return hashlib.sha256(text.encode()).hexdigest()[:3]
+
+
+def marks(text):
+    return sorted({mark(stem) for stem in words.stems(text)})
+
+
+def overlap(part, whole):
+    return len(set(part) & set(whole)) / len(part) if part else 0.0
 
 
 def about(call, text):
-    ranked = [(words.coverage(text, sentence), sentence) for sentence in call.state.get("said", [])]
+    ranked = [(words.coverage(text, sentence), sentence) for sentence in spoken(call)]
     best, sentence = max(ranked, default=(0, ""))
     return sentence if best >= 0.5 else ""
 
 
 def mentions(call, text):
-    return bool(words.shared(text, " ".join(call.state.get("said", []))))
+    return bool(words.shared(text, " ".join(spoken(call))))

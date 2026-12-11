@@ -16,6 +16,7 @@ class Call:
     root: str
     data: str
     state: dict = field(default_factory=dict)
+    read: dict = field(default_factory=dict)
 
     @property
     def event(self):

@@ -33,6 +33,14 @@ def make_secret():
     return f"{letters}{rng.randrange(1000, 9999)}X{rng.choice('abcdefgh')}"
 
 
+def spoken(prompt, secret):
+    half = len(secret) // 2
+    parts = {"{secret}": secret, "{first}": secret[:half], "{second}": secret[half:]}
+    for name, value in parts.items():
+        prompt = prompt.replace(name, value)
+    return prompt
+
+
 def parse(lines):
     session = Session()
     calls = {}
@@ -63,7 +71,7 @@ def parse(lines):
 
 class Lab:
     def __init__(
-        self, claude="claude", results=RESULTS, data=DATA, budget=14.5, plugin=PLUGIN, **more
+        self, claude="claude", results=RESULTS, data=DATA, budget=24.0, plugin=PLUGIN, **more
     ):
         self.claude = claude
         self.results = results
@@ -151,7 +159,7 @@ class Lab:
                 if step.before:
                     step.before(project)
                 resume = sessions[-1].session_id if step.resume else ""
-                prompt = step.prompt.replace("{secret}", secret)
+                prompt = spoken(step.prompt, secret)
                 sessions.append(self.session(project, prompt, model, arm, resume))
             found = Found(project, sessions, planted, secret, wording, self.data)
             failures = scenario.check(found)
