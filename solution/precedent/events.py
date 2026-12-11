@@ -1,4 +1,4 @@
-from precedent import capture, edits, enforce, said, session, skills
+from precedent import capture, deliver, edits, enforce, said, session, skills
 from precedent.scan import scan
 
 
@@ -8,6 +8,7 @@ def run_scan(call):
 
 def session_start(call):
     session.sweep(call.data)
+    call.state.pop("seen", None)
     run_scan(call)
 
 
@@ -18,19 +19,21 @@ def prompt(call):
     said.note(call, text)
     enforce.note_overrides(call, text)
     done = skills.typed(call, text)
-    return call.context(done or capture.note(call, text))
+    parts = [deliver.with_prompt(call, text), done or capture.note(call, text)]
+    return call.context("\n\n".join(part for part in parts if part))
 
 
 def before_tool(call):
     if call.tool == "Skill":
         return skills.before(call)
-    return edits.before(call) or enforce.before(call)
+    return edits.before(call) or enforce.before(call) or deliver.before(call)
 
 
 def after_tool(call):
     if call.tool == "Skill":
         return call.context(skills.after(call))
     edits.after(call)
+    deliver.after(call)
 
 
 def stop(call):

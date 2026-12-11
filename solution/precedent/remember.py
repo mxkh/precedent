@@ -96,4 +96,5 @@ def keep(call, line):
         if str(refused) == "linked-folder":
             return "Not kept: the .claude folder is a link that leads out of the project."
         return f"Not kept. {call.secret_refusal()}"
+    call.state["seen"] = [*call.state.get("seen", []), rule.id]
     return describe(rule)
