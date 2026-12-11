@@ -8,5 +8,5 @@ ignore = ["PLR0911", "PLR0912", "PLR2004"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
+pythonpath = [".", "solution"]
 addopts = "-q -p no:cacheprovider"

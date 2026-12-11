@@ -1,5 +1,5 @@
 BIN := .venv/bin
-SHELL_FILES := check try-plugin $(wildcard tools/guards/*.sh)
+SHELL_FILES := check try-plugin $(wildcard tools/guards/*.sh) $(wildcard solution/scripts/*.sh)
 
 .PHONY: setup verify check
 
