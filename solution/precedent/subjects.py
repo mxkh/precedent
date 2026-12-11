@@ -14,6 +14,12 @@ UPDATES = (
     "of that rule takes its place, when it ends with `| replaces: {}`."
 )
 
+DROPPED = (
+    'The rule this replaces also says: "{}" The new line says nothing on {}. If that still holds, '
+    "the line keeps it. If it no longer holds, calling precedent:remember again with the same "
+    "line replaces the rule as it is."
+)
+
 
 def shorten(text):
     return text if len(text) <= SHOWN else f"{text[: SHOWN - 3].rstrip()}..."
@@ -99,8 +105,9 @@ def refusal(call, parts):
     for rule in call.store.active():
         if topics.same_meaning(rule.text, text) and not parts["until"] and not parts["why"]:
             return f'This is already kept, as the rule `{rule.id}`: "{shorten(rule.text)}".'
-    if parts["replaces"] and call.store.find(parts["replaces"]):
-        return ""
+    named = call.store.find(parts["replaces"]) if parts["replaces"] else None
+    if named:
+        return dropped(call, named, text)
     for rule in rules_on(call, parts):
         if not asked_before(call, rule.id):
             why = f" (why: {shorten(rule.reason)})" if rule.reason else ""
@@ -111,6 +118,14 @@ def refusal(call, parts):
                 "one."
             )
     return ""
+
+
+def dropped(call, old, text):
+    before, after = topics.topics(old.text), topics.topics(text)
+    lost = before - after if before & after else set()
+    if not lost or asked_before(call, f"dropped:{old.id}"):
+        return ""
+    return DROPPED.format(shorten(old.text), ", ".join(sorted(lost)))
 
 
 def describe(rules):

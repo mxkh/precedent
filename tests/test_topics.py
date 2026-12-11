@@ -242,3 +242,27 @@ def test_replacing_shows_the_reason_that_would_be_lost(plugin):
     reason = plugin.remember("Formatting is ruff, line length 100.")
     assert "line length 88" in reason
     assert "the team knows it" in reason
+
+
+def test_replacing_that_drops_a_detail_is_refused_once(plugin):
+    plugin.remember("Format with black, line length 100")
+    plugin.start(session="two")
+    line = (
+        "Format with ruff (black is no longer used) | replaces: format-with-black-line-length-100"
+    )
+    reason = plugin.remember(line)
+    assert "line length 100" in reason
+    assert len(reason) <= 600
+    assert plugin.archive() == []
+    plugin.remember(line)
+    (path,) = plugin.rules()
+    assert "ruff" in path.read_text()
+
+
+def test_replacing_that_keeps_the_details_goes_at_once(plugin):
+    plugin.remember("Format with black, line length 100")
+    plugin.remember(
+        "Format with ruff, line length 100 | replaces: format-with-black-line-length-100"
+    )
+    (path,) = plugin.rules()
+    assert "ruff" in path.read_text()
