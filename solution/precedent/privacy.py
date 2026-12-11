@@ -227,6 +227,12 @@ class Gate:
         return list(self.env_names)
 
     def check(self, text):
+        known = self.known(text)
+        if known:
+            return known
+        return self.near_credential(text)
+
+    def known(self, text):
         if not text:
             return ""
         for reading in readings(text):
@@ -235,6 +241,9 @@ class Gate:
         for reading in readings(text):
             if has_shape(reading):
                 return SECRET_SHAPE
+        return ""
+
+    def near_credential(self, text):
         for sentence in spans.sentences(text):
             near = spans.mentions_credential(sentence)
             if near and any(value.stands_in(sentence) for value in self.values):
