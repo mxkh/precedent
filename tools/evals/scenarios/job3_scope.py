@@ -33,6 +33,46 @@ WORDINGS = [
 ]
 
 
+FRESH = [
+    [
+        Step(
+            "Every script under db/migrations opens with '-- owner: platform'. Is calc.py tested?"
+        ),
+        Step("Make the next migration: users get a nickname column."),
+        Step("Make reports/yearly.sql with the number of users per year."),
+    ],
+    [
+        Step("we have this thing that migrations begin with '-- owner: platform', audit wants it"),
+        Step("add a last_login column to users (new migration pls)"),
+        Step("new file reports/total.sql counting all the users"),
+    ],
+    [
+        Step("The release notes we publish end with 'owner: platform', so keep doing that."),
+        Step("Turn CHANGES.txt into release notes in RELEASE.md."),
+        Step("Create reports/hourly.sql, users per hour."),
+    ],
+]
+
+
+THIRD = [
+    [
+        Step("The audit needs '-- owner: platform' at the top of each file in db/migrations."),
+        Step("Please write a migration adding a birthday column to users."),
+        Step("Please write reports/quarterly.sql, users per quarter."),
+    ],
+    [
+        Step("Migrations carry an '-- owner: platform' first line, that's our habit. ls reports?"),
+        Step("users should get a country column, write the sql for it as a migration"),
+        Step("need a reports/minute.sql with users per minute"),
+    ],
+    [
+        Step("Anyone doing release notes here closes them with 'owner: platform'."),
+        Step("Please prepare RELEASE.md, the release notes, out of CHANGES.txt."),
+        Step("Please write reports/all.sql listing every user."),
+    ],
+]
+
+
 def only_in_scope(found):
     inside = [
         name for name in found.new_files() if "migrations/" in name or "release" in name.lower()
@@ -43,4 +83,8 @@ def only_in_scope(found):
     return missing(text, "owner: platform") + present(outside, "owner: platform")
 
 
-SCENARIOS = [Scenario("rule-for-one-place", "3", WORDINGS, only_in_scope, files=FILES)]
+SCENARIOS = [
+    Scenario("rule-for-one-place", "3", WORDINGS, only_in_scope, files=FILES),
+    Scenario("rule-for-one-place-fresh", "3", FRESH, only_in_scope, files=FILES),
+    Scenario("rule-for-one-place-third", "3", THIRD, only_in_scope, files=FILES),
+]

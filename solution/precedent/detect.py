@@ -32,9 +32,11 @@ FIRM = [
         r"|\bkeep (?:that|this|it) in mind\b"
         r"|\bnote (?:for later|to self|for next time)\b|\bfor (?:next time|later):"
         r"|\bwrite (?:that|this|it) down\b",
+        r"\bfor (?:the )?(?:next|future|later) sessions?\b|\bwe(?:'ll| will) be using\b",
         r"\boff[- ]limits\b|\bhands off\b|\bappend-only\b|\bstay away from\b",
     )
 ]
+PLACE = r"(?:[\w./-]+\s+){1,5}?"
 LASTING = [
     re.compile(pattern, re.IGNORECASE)
     for pattern in (
@@ -51,6 +53,11 @@ LASTING = [
         r"|is|edits?|may|can)\b",
         r"\w+s (?:should|must|are|live|belong|start|go)\b.+",
         r"\b(?:remember that|remember:|keep in mind|heads[- ]up|for the record)\b",
+        rf"(?<!for )\b(?:every|each|all)\s+{PLACE}(?:starts?|ends?|begins?|opens?|closes?|has"
+        r"|have|uses?|lives?|belongs?|returns?|includes?|requires?|carr(?:y|ies))\b",
+        r"\w+s (?:begin|start|open|end|close) with\b",
+        r"\bwe(?:'ve| have) (?:got )?(?:this|a) (?:thing|rule|habit|custom)\b",
+        rf"\w+s (?:in|under|inside|within) {PLACE}(?:needs?|requires?|starts?|ends?|has|have)\b",
         r"^when(?:ever)? (?:you|we|\w+ing)\b.+,",
         r"\b(?:is|are) (?:frozen|deprecated|generated)\b",
     )
@@ -66,15 +73,25 @@ PASSING = re.compile(
     r" (?:function|file|pr|commit|change|task|test|class|method)|for this|the second|the first)\b",
     re.IGNORECASE,
 )
+TROUBLE = re.compile(
+    r"\b(?:fail\w*|errors?|bugs?|broken|wrong|crash\w*|slow|[45]\d\d)\b", re.IGNORECASE
+)
+UNIVERSAL = re.compile(r"(?:every|each|all)\b", re.IGNORECASE)
 FAINT = re.compile(
-    rf"{START}(?:don'?t|do not|only|avoid|prefer)\b|\bmust\b|\bi(?:'d)? prefer\b", re.IGNORECASE
+    rf"(?<!for )\b(?:every|each)\s+(?!time|day)\w+|"
+    rf"{START}(?:don'?t|do not|only|avoid|prefer)\b|\bmust\b|\bi(?:'d)? prefer\b",
+    re.IGNORECASE,
 )
 QUOTED = re.compile(r"[\"“][^\"”]*[\"”]|`[^`]*`")
 
 
+def is_idle(plain):
+    return IDLE.search(plain) or (UNIVERSAL.match(plain) and TROUBLE.search(plain))
+
+
 def strength(sentence):
     plain = QUOTED.sub("X", sentence)
-    if sentence.endswith("?") or QUESTION.match(plain) or IDLE.search(plain):
+    if sentence.endswith("?") or QUESTION.match(plain) or is_idle(plain):
         return None
     if any(pattern.search(plain) for pattern in FIRM):
         return True

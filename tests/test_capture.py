@@ -48,6 +48,17 @@ STRONG = [
     "the demo starts at noon, keep that in mind",
     "we seed staging from the dump, write that down",
     "you should never call the payments API from the frontend",
+    "In db/migrations every file starts with the line '-- owner: platform'.",
+    "Each component has its own stylesheet next to it.",
+    "In this folder, all queries end with a semicolon.",
+    "Files in the migrations folder need an owner line at the top.",
+    "fyi scripts under tools/ start with a usage line",
+    "Endpoints in the admin module require a role check.",
+    "For the next sessions: staging runs on port 9000.",
+    "We'll be using the new registry.",
+    "Every script under db/migrations opens with '-- owner: platform'.",
+    "we have this thing that migrations begin with a comment, audit wants it",
+    "Our reports close with a total.",
 ]
 WEAK = [
     "Don't change the tests yet.",
@@ -56,6 +67,7 @@ WEAK = [
     "Make sure it must compile.",
     "I prefer the second option.",
     "For now, don't commit anything.",
+    "Every price on the site shows two decimals.",
     "Don't use a class in this function.",
 ]
 NONE = [
@@ -79,6 +91,12 @@ NONE = [
     "Wait until the server is up and run the tests.",
     "Show today's date in the footer.",
     "That is the only file.",
+    "Every request returns a 500 error.",
+    "All tests have failed since this morning.",
+    "Each page has a bug in the header.",
+    "users need a phone column, write the next file for that",
+    "The report needs a total row.",
+    "Add a test for every file that has no test.",
 ]
 
 
