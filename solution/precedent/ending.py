@@ -65,6 +65,15 @@ START_BUDGET = 760
 SHOWN = 160
 
 
+COMMAND_WORD = re.compile(r"^[-\"'`\[]|[=/\\$]|\.\w")
+
+
+def without_commands(text):
+    plain = re.sub(r"`[^`]*`|\[[^\]]*\]|\"[^\"]*\"|(?<!\w)'[^']*'(?!\w)", " \u2026 ", text)
+    kept = ["\u2026" if COMMAND_WORD.search(word) else word for word in plain.split()]
+    return re.sub(r"\u2026(?:\s+\u2026)+", "\u2026", " ".join(kept))
+
+
 def shorten(text):
     return text if len(text) <= SHOWN else f"{text[: SHOWN - 3].rstrip()}..."
 
@@ -195,7 +204,7 @@ def at_start(call):
         if has_passed(rule.until_date):
             call.store.end(rule, "its date passed")
             clear(call, rule)
-            ended.append(f"- {shorten(rule.text)}")
+            ended.append(f"- {shorten(without_commands(rule.text))}")
         elif rule.until and not rule.until_date:
             subject = evidence(call, rule)
             if subject:

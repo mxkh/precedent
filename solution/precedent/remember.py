@@ -62,11 +62,13 @@ def build(call, line):
     ]
     until, until_date = next((item for item in found if item[0]), ("", ""))
     scope = derive.paths(text, parts["where"], call.root)
-    reason = parts["why"] or derive.reason(text) or derive.reason(sentence)
+    if not parts["why"]:
+        text, parts["why"] = derive.split_reason(text)
+    reason = parts["why"] or derive.reason(sentence)
     return Rule(
         text=text,
         reason=reason,
-        who=person(call.root),
+        who=said.speaker(sentence) or person(call.root),
         paths=scope,
         moment=derive.moment(text, parts["where"], scope),
         until=until,

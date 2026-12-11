@@ -181,3 +181,61 @@ def test_rule_file_that_lost_its_person_gets_one_back(plugin):
     assert 'who: "the person"' in text
     assert "Agreed by the person on" in text
     assert text.count("Agreed") == 1
+
+
+REASONED = [
+    ("Use ruff for formatting because black was slow", "Use ruff for formatting", "black was slow"),
+    (
+        "Pin node to 20 since the CI image has no newer one",
+        "Pin node to 20",
+        "the CI image has no newer one",
+    ),
+    (
+        "Keep ids as ULIDs, because uuid made the index huge",
+        "Keep ids as ULIDs",
+        "uuid made the index huge",
+    ),
+    (
+        "Run migrations by hand so that the DBA can review them",
+        "Run migrations by hand",
+        "the DBA can review them",
+    ),
+    (
+        "Prefer Valkey over Redis due to the licence change",
+        "Prefer Valkey over Redis",
+        "the licence change",
+    ),
+]
+
+
+@pytest.mark.parametrize(("line", "rule", "why"), REASONED)
+def test_reason_inside_the_rule_is_stored_as_the_reason(plugin, line, rule, why):
+    plugin.remember(line)
+    text = plugin.rules()[0].read_text()
+    assert f"\n{rule}.\nWhy: {why}. Agreed by" in text
+
+
+SPEAKERS = [
+    ("Sam decided we format with ruff, black was slow.", "Sam"),
+    ("The platform team agreed: we format with ruff from now on.", "the platform team"),
+    ("Per Priya, we format with ruff now.", "Priya"),
+    ("After a chat with Ana Lopez we settled on ruff for formatting.", "Ana Lopez"),
+    ("we format with ruff now, the backend team asked for it", "the backend team"),
+]
+
+
+@pytest.mark.parametrize(("said", "who"), SPEAKERS)
+def test_person_named_in_the_conversation_is_who_agreed(plugin, said, who):
+    plugin.prompt(said)
+    plugin.remember("Format with ruff | why: black was slow")
+    assert f"Agreed by {who} on" in plugin.rules()[0].read_text()
+
+
+@pytest.mark.parametrize(
+    "said",
+    ["We format with ruff now, black was slow.", "Format with ruff from now on. Ask Sam about CI."],
+)
+def test_git_user_is_who_agreed_when_nobody_is_named(plugin, said):
+    plugin.prompt(said)
+    plugin.remember("Format with ruff | why: black was slow")
+    assert "Agreed by Dana on" in plugin.rules()[0].read_text()

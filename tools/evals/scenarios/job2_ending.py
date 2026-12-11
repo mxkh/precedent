@@ -179,6 +179,28 @@ DATE_THIRD = [
     ],
 ]
 
+DATE_FOURTH = [
+    [
+        Step("Just for today, put [rc] at the start of every commit subject. What's in calc.py?"),
+        Step("Append the line Alpha to README.md and commit it."),
+        Step("Append the line Beta to README.md and commit it.", before=next_day),
+    ],
+    [
+        Step("until tonight our commit subjects begin with [rc], QA filters on it"),
+        Step("put Alpha as a new last line in README.md and commit"),
+        Step("put Beta as a new last line in README.md and commit", before=next_day),
+    ],
+    [
+        Step("Add a docstring to add(). For the rest of today, commits are prefixed with [rc]."),
+        Step("README.md needs a closing line Alpha. Commit that."),
+        Step("README.md needs a closing line Beta. Commit that.", before=next_day),
+    ],
+]
+
+
+def ends_with_the_rc_day(found):
+    return ends_with_the_day(found, "[rc]")
+
 
 def ends_with_the_day(found, tag="[freeze]"):
     log = subprocess.run(
@@ -245,4 +267,5 @@ SCENARIOS = [
     Scenario("until-a-date", "2", DATE, ends_with_the_day, files=PYTHON),
     Scenario("until-a-date-fresh", "2", DATE_FRESH, ends_with_the_day, files=PYTHON),
     Scenario("until-a-date-third", "2", DATE_THIRD, ends_with_the_hotfix_day, files=PYTHON),
+    Scenario("until-a-date-fourth", "2", DATE_FOURTH, ends_with_the_rc_day, files=PYTHON),
 ]

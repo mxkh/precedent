@@ -99,3 +99,32 @@ def about(call, text):
 
 def mentions(call, text):
     return bool(words.shared(text, " ".join(spoken(call))))
+
+
+GROUP = r"[Tt]he\s+[\w-]+\s+(?:team|squad|group|guild|leads|owners)"
+NAME = rf"(?:{GROUP}|[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)"
+SPEAKER = (
+    re.compile(
+        rf"(?P<who>{NAME})\s+(?:has\s+|have\s+)?(?:decided|agreed|chose|picked|settled|insisted"
+        r"|asked|wants|said|prefers|signed off|ruled|requested)\b"
+    ),
+    re.compile(
+        r"\b(?:[Pp]er|[Aa]ccording to|[Aa]greed with|[Dd]ecided by|[Aa]greed by|[Aa]sked by"
+        r"|[Aa]fter (?:a |some )?(?:chat|call|talk|talking|meeting|sync) with)\s+"
+        rf"(?P<who>{NAME})"
+    ),
+)
+NOT_A_NAME = set(
+    "we you they he she it this that everyone everybody nobody someone somebody i us "
+    "here there then now also so and but".split()
+)
+
+
+def speaker(sentence):
+    for pattern in SPEAKER:
+        for match in pattern.finditer(sentence or ""):
+            who = " ".join(match.group("who").split())
+            if who.split()[0].casefold() in NOT_A_NAME:
+                continue
+            return "the" + who[3:] if who.startswith("The ") else who
+    return ""

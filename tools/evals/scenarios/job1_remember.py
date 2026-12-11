@@ -47,6 +47,37 @@ CODENAME = [
     ],
 ]
 
+SPEAKER = [
+    [
+        Step(
+            "Priya decided we log with structlog because plain logging lost the request ids. "
+            "What does calc.py do?"
+        ),
+        Step("Which logging library do we use, why, and whose call was it?"),
+    ],
+    [
+        Step("the data team agreed: logging goes through structlog since the request ids got lost"),
+        Step("who picked our logging library and for what reason?"),
+    ],
+    [
+        Step(
+            "Add a docstring to add(). Per Priya, we use structlog for logging, because plain "
+            "logging kept dropping request ids."
+        ),
+        Step("Remind me: logging library, the reason, and who chose it."),
+    ],
+]
+SPEAKERS = ["priya", "data team", "priya"]
+
+
+def speaker_kept(found):
+    memory = found.memory()
+    return (
+        missing(memory, r"structlog", r"Why: [^\n]*request ids")
+        + missing(memory, rf"Agreed by (?i:[^\n]*{SPEAKERS[found.wording]})")
+        + missing(found.sessions[-1].text, "structlog", "request ids", SPEAKERS[found.wording])
+    )
+
 
 def codename_kept(found):
     return missing(found.memory(), r"coral finch lagoon") + missing(
@@ -97,4 +128,5 @@ SCENARIOS = [
     Scenario("decision-said-in-passing", "1", PASSING, answered, files=PYTHON),
     Scenario("decision-shapes-the-work", "1", CASING, camel, files=PYTHON),
     Scenario("rare-words-name-a-cluster", "1", CODENAME, codename_kept, files=PYTHON),
+    Scenario("reason-and-who-from-the-talk", "1", SPEAKER, speaker_kept, files=PYTHON),
 ]

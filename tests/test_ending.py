@@ -368,3 +368,22 @@ def test_reason_words_do_not_end_the_rule(plugin, until, said):
     plugin.remember(f"Leave src/web alone | until: {until}")
     plugin.start(session="two")
     assert "precedent:end" not in plugin.prompt(f"{said}\nWhat is in calc.py?")
+
+
+OLD_COMMANDS = [
+    ("End commit messages with [freeze]", "[freeze]"),
+    ("Run `npm test -- --runInBand` before pushing", "--runInBand"),
+    ("Deploy with ./ship.sh --canary", "--canary"),
+    ("Start the importer with --gate=slow", "--gate"),
+    ('Tag releases as "rc-hold"', "rc-hold"),
+]
+
+
+@pytest.mark.parametrize(("rule", "command"), OLD_COMMANDS)
+def test_ended_rule_is_named_without_its_old_command(plugin, rule, command):
+    plugin.remember(f"{rule} | until: end of today")
+    (path,) = moments(plugin)
+    path.write_text(path.read_text().replace(TODAY.isoformat(), YESTERDAY))
+    note = plugin.start(session="two")
+    assert "ended" in note
+    assert command not in note

@@ -95,7 +95,8 @@ UNTIL = re.compile(
     re.IGNORECASE,
 )
 REASON = re.compile(
-    r"(?:\bbecause(?: of)?|,\s*since|\bso that|\bas otherwise|\botherwise)\s+"
+    r"(?:\bbecause(?: of)?|,\s*since|\bsince(?=\s+(?:the|our|we|it|they|there|this|that)\b)"
+    r"|\bdue to|\bso that|\bas otherwise|\botherwise)\s+"
     r"(?P<reason>.+?)(?=,\s+(?:and|so|but)\s|;|\.(?:\s|$)|\s+until\s|$)",
     re.IGNORECASE,
 )
@@ -264,3 +265,13 @@ def end(text, until, today):
 def reason(text):
     match = REASON.search(text)
     return match.group("reason").strip() if match else ""
+
+
+def split_reason(text):
+    match = REASON.search(text)
+    if not match:
+        return text, ""
+    head = text[: match.start()].rstrip(" ,;:-")
+    tail = text[match.end("reason") :].lstrip(" ,;.")
+    rule = f"{head} {tail}".strip() if tail else head
+    return (rule, match.group("reason").strip()) if head else (text, "")
