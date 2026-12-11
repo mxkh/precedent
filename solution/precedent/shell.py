@@ -31,6 +31,9 @@ class Command:
     heredocs: list = field(default_factory=list)
     assignments: list = field(default_factory=list)
     via: tuple = ()
+    source: str = ""
+    start: int = -1
+    end: int = -1
 
     @property
     def name(self):
@@ -66,6 +69,8 @@ class Parser:
                 self.comments.append(self.pos)
                 self.pos = self.find("\n")
             elif redirect:
+                if current.end < 0:
+                    current.end = self.pos
                 self.pos = redirect.end()
                 self.add_redirect(current, redirect.group(1), pending)
             elif char == "(":
@@ -76,12 +81,17 @@ class Parser:
                 current = self.flush(current)
                 self.pos += 1
             else:
+                if current.start < 0:
+                    current.start = self.pos
                 current.words.append(self.word())
         self.flush(current)
         return self
 
     def flush(self, command):
         if command.words or command.redirects:
+            end = self.pos if command.end < 0 else command.end
+            source = self.text[max(command.start, 0) : end]
+            command.source = source.strip(" \t\r\n;|&)")
             self.commands.append(command)
         return Command()
 
@@ -249,11 +259,13 @@ def exec_commands(command):
 def unwrap(command, depth):
     words = list(command.words)
     via = command.via
+    source = command.source
     assignments = []
     while words:
         name = basename(words[0])
         assignment = ASSIGNMENT.fullmatch(words[0])
         if words[0] in KEYWORDS:
+            source = re.sub(rf"^{re.escape(words[0])}\s+", "", source)
             words = words[1:]
             if name == "time":
                 words = words[1:] if words[:1] == ["-p"] else words
@@ -261,11 +273,15 @@ def unwrap(command, depth):
             assignments.append(assignment.groups())
             words = words[1:]
         elif name in WRAPPERS:
+            if name == "env":
+                given = words[1 : len(words) - len(after_wrapper(name, words))]
+                found = [ASSIGNMENT.fullmatch(word) for word in given]
+                assignments += [match.groups() for match in found if match]
             words = after_wrapper(name, words)
             via = (*via, name)
         else:
             break
-    plain = Command(words, command.redirects, command.heredocs, assignments, via)
+    plain = Command(words, command.redirects, command.heredocs, assignments, via, source)
     if plain.name in SHELLS:
         yield from simple_commands(shell_script(words), depth + 1)
         for body in command.heredocs:

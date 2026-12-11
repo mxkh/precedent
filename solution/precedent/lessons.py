@@ -22,7 +22,42 @@ PREFIXED |= {("pnpm", "exec"), ("npm", "exec"), ("pnpm", "dlx"), ("yarn", "dlx")
 SHELLS = {"sh", "bash", "zsh"}
 STOPPED = {"124", "130", "137", "143"}
 PRINTED_CODE = re.compile(r"\bexit(?:[ _]?code|[ _]?status)?\s*[:=]?\s*(\d+)", re.IGNORECASE)
+HIDING = re.compile(r"\|\||;\s*(?:true|:|exit 0)\s*$")
+FAILED = [
+    re.compile(pattern, re.MULTILINE)
+    for pattern in (
+        r"^E\s{2,}\S",
+        r"(?i:^\s*(?:error(?:\[\w+\])?|fatal|panic):)",
+        r"^\s*[\w.]*(?:Error|Exception):\s",
+        r"Traceback \(most recent call last\)",
+        r"\b[1-9]\d* (?:tests? )?(?:failed|failing|failures?|errors?)\b",
+        r"^\s*(?:FAILED|FAIL|ERROR)\b|\bBUILD FAILED\b|^not ok\b",
+        r"\bcommand not found\b|: No such file or directory",
+        r"^npm (?:ERR!|error)|^make(?:\[\d\])?: \*\*\*",
+        r"\bexit(?:ed with)? (?:code|status):? [1-9]",
+    )
+]
+LESS = re.compile(
+    r"--?help|-h|--version|--dry-run|--just-print|--no-run|--no-tests|--collect-only|--co"
+    r"|--list\S*|--lf|--last-failed|--exit-zero|--passWithNoTests|--no-error\S*|--no-verify"
+    r"|--no-check|--no-fail\S*|--(?:skip|ignore|exclude|deselect|omit|allow)\S*"
+    r"|--testPathIgnorePatterns\S*|-DskipTests\S*|-Dmaven\.test\.skip\S*|--soft-fail|-short"
+    r"|--continue-on-error",
+    re.IGNORECASE,
+)
+LESS_BY_NAME = re.compile(r"(?:\w+_)?(?:SKIP|NO|IGNORE|DISABLE|WITHOUT)(?:_\w+)?=.*|HUSKY=0")
+CHOOSING = re.compile(
+    r"(?:-k|-m|-t|-g|-run|-x|--grep|--filter|--tags?|--testNamePattern|--only\S*)(?:=.*)?"
+)
+TEST_RUNNERS = set(
+    "pytest unittest jest vitest mocha ava tap phpunit pest rspec go cargo tox nox playwright "
+    "cypress mvn gradle gradlew ctest".split()
+)
+ONE_FILE = re.compile(r".*(?:::|\.\w{1,4}(?::\d+)?$).*")
+GIT = re.compile(r"\bgit\s+(?:-\S+\s+)*([a-z-]+)")
+SAFE_GIT = {"submodule", "lfs", "fetch", "clone"}
 MAX_RUNS = 30
+MAX_WORKED = 200
 SHOWN = 90
 KEEPING = (
     "The person installed this plugin so that the next session gets it right the first time, so "
@@ -64,7 +99,6 @@ def described(command, folder, exported):
     plain = [word for word in rest if not word.startswith("-")]
     flags = sorted(word for word in rest if word.startswith("-"))
     env = sorted(f"{key}={value}" for key, value in [*exported, *command.assignments])
-    shown = [f"{key}={value}" for key, value in command.assignments] + command.words
     return {
         "name": name,
         "program": " ".join(command.words),
@@ -72,7 +106,8 @@ def described(command, folder, exported):
         "flags": flags,
         "env": env,
         "folder": folder,
-        "shown": " ".join(shown),
+        "exported": [f"{key}={value}" for key, value in exported],
+        "shown": command.source or " ".join(command.words),
     }
 
 
@@ -101,11 +136,40 @@ def failure(call):
             return None
         return True
     response = call.payload.get("tool_response")
-    output = str(response.get("stdout", "")) if isinstance(response, dict) else ""
+    response = response if isinstance(response, dict) else {}
+    output = f"{response.get('stdout', '')}\n{response.get('stderr', '')}"
     if "$?" in call.command:
         codes = PRINTED_CODE.findall(output)
         return bool(codes) and codes[-1] != "0"
-    return False
+    if is_out_of_sight(call.command) and any(mark.search(output) for mark in FAILED):
+        return True
+    return None if HIDING.search(call.command) else False
+
+
+def is_out_of_sight(command):
+    if "pipefail" in command:
+        return False
+    if HIDING.search(command):
+        return True
+    commands = [item for item in simple_commands(command) if item.words]
+    return bool(commands) and commands[-1].name in READ_ONLY
+
+
+def does_less(old, new):
+    words = [*new["plain"], *new["flags"], *new["env"]]
+    added = [word for word in words if word not in [*old["plain"], *old["flags"], *old["env"]]]
+    if any(LESS.fullmatch(word) or LESS_BY_NAME.fullmatch(word) for word in added):
+        return True
+    if added and {"help", "version"} & set(added):
+        return True
+    if new["name"] == "make" and "-n" in added:
+        return True
+    tests = new["name"] in TEST_RUNNERS or "test" in new["plain"]
+    return tests and any(CHOOSING.fullmatch(word) or ONE_FILE.fullmatch(word) for word in added)
+
+
+def is_offered(run):
+    return not any(verb not in SAFE_GIT for verb in GIT.findall(run["shown"]))
 
 
 def same_task(old, new):
@@ -127,15 +191,20 @@ def learn(call, found):
         if not failed:
             continue
         old = failed[-1]
+        if does_less(old, new):
+            continue
         runs.remove(old)
         if old["edits"] != state.get("edits", 0):
             continue
         if not identical(old, new):
+            if not is_offered(new):
+                continue
             state.setdefault("lessons", []).append(["changed", old["shown"], whole(call, new)])
             continue
         steps = [run for run in runs if run["at"] > old["at"] and not run["failed"]]
         steps += found[:index]
         steps = [step for step in steps if not same_task(step, new)]
+        steps = [step for step in steps if is_offered(step)]
         if steps:
             state.setdefault("lessons", []).append(["step", old["shown"], steps[-1]["shown"]])
     state["runs"] = runs
@@ -143,8 +212,7 @@ def learn(call, found):
 
 def whole(call, run):
     folder = f"cd {run['folder']} && " if run["folder"] else ""
-    outer = [item for item in run["env"] if not run["shown"].startswith(item)]
-    exported = " ".join(item for item in outer if item not in run["shown"])
+    exported = " ".join(run["exported"])
     return f"{folder}{exported + ' ' if exported else ''}{run['shown']}"
 
 
@@ -184,11 +252,11 @@ def question(call):
         kept = call.state.get("recorded", [])
         if any(said.overlap(said.marks(other), line) >= 0.5 for line in kept):
             continue
-        if call.gate.check(failed) or call.gate.check(other):
+        if len(other) > MAX_WORKED or call.gate.check(failed) or call.gate.check(other):
             continue
         old, new = cut(failed), cut(other)
         if kind == "changed":
-            return CHANGED.format(old, new) + KEEPING.format(f"Run {cut(new, 90)}")
+            return CHANGED.format(old, cut(other, MAX_WORKED)) + KEEPING.format(f"Run {other}")
         line = f"Before {cut(old, 60)}, run {cut(new, 60)}"
         return MISSING.format(old, new) + KEEPING.format(line)
     return ""

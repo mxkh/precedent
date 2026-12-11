@@ -152,6 +152,8 @@ Code watches Bash outcomes and looks for two shapes:
 
 There is no lesson if project files were edited in between, if A is a search or comparison whose exit code 1 means "none found", if the failure was an interrupt or timeout, or if the working command is another tool. Commands are compared as parsed words: env prefixes are separated, and every argument is kept exactly, including a lone `.`. The `Stop` question shows Claude both commands, and Claude words "Before X, run Y, because Z" through `remember`. A command whose text fails the privacy gate gives no lesson.
 
+A command that ends in success can still have failed: when its exit code is hidden (`cmd | tail`, `|| true`, `; echo`), the failure is read from error markers in its output. A variation that does less is not a fix: it skips or ignores tests, forces or silences an error, or only prints help. A step that rewrites or discards git history is never suggested.
+
 **AC4.** After a session where a command failed and its fix worked, a fresh session runs the working form first. After a session where the fix was a code edit, nothing is stored.
 
 ### Job 5. Keep the instructions clean

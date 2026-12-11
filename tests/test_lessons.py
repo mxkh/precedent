@@ -136,3 +136,169 @@ def test_lesson_is_asked_about_once(plugin):
     assert plugin.stop() == ""
     plugin.prompt("Thanks")
     assert plugin.stop() == ""
+
+
+def ran(plugin, command, stdout="", stderr=""):
+    fields = {"tool_name": "Bash", "tool_input": {"command": command}}
+    return plugin.send("PostToolUse", **fields, tool_response={"stdout": stdout, "stderr": stderr})
+
+
+HIDDEN = [
+    ("python -m pytest 2>&1 | tail -5", "ModuleNotFoundError: No module named 'acme'\n1 error"),
+    ("python -m pytest | head -40", "E   assert 1 == 2\n=== 1 failed, 3 passed in 0.2s ==="),
+    ("python -m pytest || true", "FAILED tests/test_a.py::test_b - assert 0"),
+    ("python -m pytest; echo done", "Traceback (most recent call last):\n  x\ndone"),
+    ("python -m pytest 2>&1 | grep -v warn | tail -3", "ERROR tests/test_a.py"),
+    ("set +e; python -m pytest 2>&1 | tee out.log", "python: command not found"),
+    ("python -m pytest 2>&1 | cat", "error: unrecognized arguments: --fast"),
+]
+CLEAN = [
+    ("python -m pytest 2>&1 | tail -5", "5 passed, 0 failed in 0.1s"),
+    ("python -m pytest 2>&1 | tail -5", "0 errors found, no failures"),
+    ("python -m pytest | tail -5", "tests/test_errors.py ......"),
+    ("set -o pipefail; python -m pytest | tail -5", "Error: shown on purpose\n5 passed"),
+    ("python -m pytest", "error: this is only a printed line"),
+]
+
+
+@pytest.mark.parametrize(("command", "output"), HIDDEN)
+def test_failure_hidden_by_the_end_of_a_command_is_a_failure(plugin, command, output):
+    plugin.prompt("Run the tests")
+    ran(plugin, command, output)
+    ran(plugin, "PYTHONPATH=vendor python -m pytest 2>&1 | tail -5", "5 passed")
+    question = plugin.stop()
+    assert "`PYTHONPATH=vendor python -m pytest`" in question
+
+
+@pytest.mark.parametrize(("command", "output"), HIDDEN[:2])
+def test_failure_hidden_on_standard_error_counts_too(plugin, command, output):
+    plugin.prompt("Run the tests")
+    ran(plugin, command, stderr=output)
+    ran(plugin, "PYTHONPATH=vendor python -m pytest", "5 passed")
+    assert "PYTHONPATH=vendor" in plugin.stop()
+
+
+def test_retry_that_still_fails_out_of_sight_is_not_a_lesson(plugin):
+    plugin.prompt("Run the tests")
+    plugin.failed("python -m pytest")
+    ran(plugin, "python -m pytest -q | tail -3", "1 failed, 2 passed")
+    assert plugin.stop() == ""
+
+
+@pytest.mark.parametrize(("command", "output"), CLEAN)
+def test_success_is_not_taken_for_a_hidden_failure(plugin, command, output):
+    plugin.prompt("Run the tests")
+    ran(plugin, command, output)
+    ran(plugin, "PYTHONPATH=vendor python -m pytest 2>&1 | tail -5", "5 passed")
+    assert plugin.stop() == ""
+
+
+WEAKER = [
+    ("pytest", "pytest --help"),
+    ("pytest", "pytest -h | head"),
+    ("./check.sh", "./check.sh help"),
+    ("npm test", "npm test -- --version"),
+    ("pytest", "pytest --ignore=tests/test_slow.py"),
+    ("pytest", "pytest --deselect tests/test_a.py::test_b"),
+    ("pytest", "pytest -k 'not slow'"),
+    ("pytest", "pytest -m unit"),
+    ("pytest", "pytest tests/test_a.py"),
+    ("pytest tests", "pytest tests tests/test_a.py::test_b"),
+    ("pytest", "pytest --collect-only"),
+    ("pytest", "pytest --co -q"),
+    ("pytest", "pytest --lf"),
+    ("python -m pytest", "python -m pytest --ignore tests/db"),
+    ("npx jest", "npx jest --passWithNoTests"),
+    ("npx jest", "npx jest --testPathIgnorePatterns db"),
+    ("npx vitest run", "npx vitest run --exclude '**/db/**'"),
+    ("go test ./...", "go test ./... -run TestA"),
+    ("go test ./...", "go test ./... -short"),
+    ("mvn package", "mvn package -DskipTests"),
+    ("gradle build", "gradle build -x test"),
+    ("make test", "SKIP_TESTS=1 make test"),
+    ("make build", "make build SKIP_TESTS=1"),
+    ("make test", "make test || true"),
+    ("make deploy", "make deploy --dry-run"),
+    ("make test", "make -n test"),
+    ("./lint.sh", "./lint.sh --exit-zero"),
+    ("pre-commit run", "SKIP=mypy pre-commit run"),
+    ("eslint .", "eslint . --no-error-on-unmatched-pattern"),
+    ("cargo test", "cargo test --no-run"),
+    ("bundle exec rspec", "bundle exec rspec --tag ~db"),
+    ("vendor/bin/phpunit", "vendor/bin/phpunit --filter testA"),
+]
+
+
+@pytest.mark.parametrize(("failed", "worked"), WEAKER)
+def test_retry_that_does_less_is_not_a_lesson(plugin, failed, worked):
+    assert run(plugin, (failed, False), (worked, True)) == ""
+
+
+def test_real_retry_after_one_that_does_less_is_a_lesson(plugin):
+    steps = [("pytest", False), ("pytest --help", True), ("PYTHONPATH=vendor pytest", True)]
+    assert "`PYTHONPATH=vendor pytest`" in run(plugin, *steps)
+
+
+HISTORY = [
+    [("git push", False), ("git pull --rebase", True), ("git push", True)],
+    [("git push", False), ("git push --force-with-lease", True)],
+    [("git push", False), ("git push -f origin main", True)],
+    [("git push origin main", False), ("git push origin +main", True)],
+    [("git commit -m x", False), ("git commit --amend -m x", True)],
+    [("make test", False), ("git reset --hard origin/main", True), ("make test", True)],
+    [("make test", False), ("git rebase main", True), ("make test", True)],
+    [("make test", False), ("git rebase main && make test", True)],
+    [("make test", False), ("sh -c 'git filter-branch --all'", True), ("make test", True)],
+    [("make test", False), ("git stash drop", True), ("make test", True)],
+    [("make test", False), ("git clean -fdx", True), ("make test", True)],
+    [("make test", False), ("git checkout -- .", True), ("make test", True)],
+    [("git commit -m x", False), ("git commit --no-verify -m x", True)],
+    [("git merge x", False), ("git merge x --squash", True)],
+    [("git branch -d x", False), ("git branch -D x", True)],
+]
+
+
+@pytest.mark.parametrize("steps", HISTORY)
+def test_step_that_rewrites_history_is_never_a_lesson(plugin, steps):
+    assert run(plugin, *steps) == ""
+
+
+def test_a_safe_step_before_a_history_rewrite_can_still_be_a_lesson(plugin):
+    steps = [
+        ("make test", False),
+        ("docker compose up -d", True),
+        ("git rebase main", True),
+        ("make test", True),
+    ]
+    assert "docker compose up -d" in run(plugin, *steps)
+
+
+ENVIRONMENTS = [
+    ("python -m pytest", "PYTHONPATH=vendor python -m pytest"),
+    ("python -m pytest", "PYTHONPATH=vendor:lib APP_ENV=test python -m pytest -q tests"),
+    ("python -m pytest", "env PYTHONPATH=vendor python -m pytest"),
+    ("make test", "FLAGS='-O2 -g' make test"),
+    ("./check.sh", "REGION=eu timeout 60 ./check.sh"),
+    ("npm test", "NODE_ENV=test CI=1 npm test -- --runInBand"),
+    ("./run.sh report", "cd tools && TZ=UTC ./run.sh report"),
+]
+
+
+@pytest.mark.parametrize(("failed", "worked"), ENVIRONMENTS)
+def test_command_with_an_environment_is_shown_whole(plugin, failed, worked):
+    assert f"`Run {worked} | why" in run(plugin, (failed, False), (worked, True))
+
+
+def test_exported_environment_is_part_of_the_command(plugin):
+    question = run(plugin, ("pytest", False), ("export PYTHONPATH=vendor && pytest", True))
+    assert "PYTHONPATH=vendor pytest" in question
+
+
+@pytest.mark.parametrize("folder", ["vendor", "src/lib"])
+def test_rule_with_an_environment_is_kept_whole_and_everywhere(plugin, folder):
+    (plugin.project / folder).mkdir(parents=True)
+    plugin.remember(f"Run PYTHONPATH={folder} python -m pytest | why: the imports live there")
+    text = plugin.rules()[0].read_text()
+    assert f"Run PYTHONPATH={folder} python -m pytest.\n" in text
+    assert "paths:" not in text
+    assert plugin.before("Bash", command=f"PYTHONPATH={folder} python -m pytest") == ""
