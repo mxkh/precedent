@@ -302,3 +302,27 @@ def test_rule_with_an_environment_is_kept_whole_and_everywhere(plugin, folder):
     assert f"Run PYTHONPATH={folder} python -m pytest.\n" in text
     assert "paths:" not in text
     assert plugin.before("Bash", command=f"PYTHONPATH={folder} python -m pytest") == ""
+
+
+STEP_BETWEEN = [
+    [("pytest", False), ("pip install -r requirements.txt", True), ("pytest -q", True)],
+    [("npm test", False), ("npm ci", True), ("npm test -- --runInBand", True)],
+    [("make test", False), ("docker compose up -d", True), ("make -j4 test", True)],
+    [("pytest", False), ("pip install -e . && pytest -v", True)],
+]
+
+
+@pytest.mark.parametrize("steps", STEP_BETWEEN)
+def test_step_in_between_is_the_lesson_not_the_flags(plugin, steps):
+    question = run(plugin, *steps)
+    install = steps[1][0].split(" && ")[0]
+    assert install in question
+    assert "Before" in question
+    for flag in ("-q", "--runInBand", "-j4", "-v"):
+        assert f"run {flag}" not in question
+        assert f"`{steps[-1][0]}`" not in question
+
+
+def test_step_that_cannot_be_offered_leaves_nothing(plugin):
+    steps = [("pytest", False), ("git reset --hard HEAD~1", True), ("pytest -q", True)]
+    assert run(plugin, *steps) == ""

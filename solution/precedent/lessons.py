@@ -55,6 +55,7 @@ TEST_RUNNERS = set(
 )
 ONE_FILE = re.compile(r".*(?:::|\.\w{1,4}(?::\d+)?$).*")
 GIT = re.compile(r"\bgit\s+(?:-\S+\s+)*([a-z-]+)")
+LOOKING_GIT = {"status", "log", "diff", "show", "branch", "remote", "rev-parse", "config"}
 SAFE_GIT = {"submodule", "lfs", "fetch", "clone"}
 MAX_RUNS = 30
 MAX_WORKED = 200
@@ -169,7 +170,14 @@ def does_less(old, new):
 
 
 def is_offered(run):
-    return not any(verb not in SAFE_GIT for verb in GIT.findall(run["shown"]))
+    return not run.get("hidden") and not any(
+        verb not in SAFE_GIT for verb in GIT.findall(run["shown"])
+    )
+
+
+def only_looks(run):
+    verbs = GIT.findall(run["shown"])
+    return bool(verbs) and set(verbs) <= LOOKING_GIT
 
 
 def same_task(old, new):
@@ -196,17 +204,14 @@ def learn(call, found):
         runs.remove(old)
         if old["edits"] != state.get("edits", 0):
             continue
-        if not identical(old, new):
-            if not is_offered(new):
-                continue
-            state.setdefault("lessons", []).append(["changed", old["shown"], whole(call, new)])
-            continue
         steps = [run for run in runs if run["at"] > old["at"] and not run["failed"]]
         steps += found[:index]
-        steps = [step for step in steps if not same_task(step, new)]
-        steps = [step for step in steps if is_offered(step)]
-        if steps:
-            state.setdefault("lessons", []).append(["step", old["shown"], steps[-1]["shown"]])
+        steps = [step for step in steps if not same_task(step, new) and not only_looks(step)]
+        offered = [step for step in steps if is_offered(step)]
+        if offered:
+            state.setdefault("lessons", []).append(["step", old["shown"], offered[-1]["shown"]])
+        elif not steps and not identical(old, new) and is_offered(new):
+            state.setdefault("lessons", []).append(["changed", old["shown"], whole(call, new)])
     state["runs"] = runs
 
 
@@ -220,9 +225,10 @@ def after(call):
     if call.tool in WRITES:
         call.state["edits"] = call.state.get("edits", 0) + 1
         return
-    if not call.command or spans.command_holds_value(call.command):
+    if not call.command:
         return
-    if call.gate.check(call.command):
+    if spans.command_holds_value(call.command) or call.gate.check(call.command):
+        hide(call)
         return
     failed = failure(call)
     found, edits = parsed(call)
@@ -239,6 +245,13 @@ def after(call):
     edits_now = call.state.get("edits", 0)
     runs += [{**run, "failed": failed, "edits": edits_now, "at": at} for run in found]
     call.state["runs"] = runs[-MAX_RUNS:]
+
+
+def hide(call):
+    runs = call.state.get("runs", [])
+    at = runs[-1]["at"] + 1 if runs else 1
+    blank = {"name": "", "plain": [], "shown": "", "failed": False, "hidden": True, "at": at}
+    call.state["runs"] = [*runs, {**blank, "edits": call.state.get("edits", 0)}][-MAX_RUNS:]
 
 
 def cut(text, limit=SHOWN):
