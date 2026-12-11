@@ -1,5 +1,18 @@
-from precedent import capture, deliver, edits, ending, enforce, lessons, said, session, skills
+from precedent import (
+    capture,
+    deliver,
+    edits,
+    ending,
+    enforce,
+    lessons,
+    said,
+    session,
+    skills,
+    stale,
+)
 from precedent.scan import scan
+
+START_BUDGET = 790
 
 
 def run_scan(call):
@@ -10,7 +23,9 @@ def session_start(call):
     session.sweep(call.data)
     call.state.pop("seen", None)
     run_scan(call)
-    return call.context(ending.at_start(call))
+    ended = ending.at_start(call)
+    outdated = stale.note(call, START_BUDGET - len(ended))
+    return call.context("\n".join(part for part in (ended, outdated) if part))
 
 
 def prompt(call):
@@ -40,6 +55,7 @@ def after_tool(call):
     edits.after(call)
     deliver.after(call)
     lessons.after(call)
+    return call.context(stale.after(call))
 
 
 def stop(call):

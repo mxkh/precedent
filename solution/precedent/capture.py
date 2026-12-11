@@ -1,6 +1,6 @@
 import datetime
 
-from precedent import derive, detect, said, words
+from precedent import derive, detect, said, subjects, words
 
 NOTE = (
     "Project memory: a convention, decision or limit the person states for this project, even in "
@@ -48,6 +48,10 @@ def with_end(sentence):
     return UNTIL.format(shorten(until)) if until else ""
 
 
+def with_context(call, sentence):
+    return subjects.written_against(call, sentence) or with_end(sentence)
+
+
 def env_name(call, prompt):
     held = call.gate.names_held_in(prompt)[:1]
     if held:
@@ -70,7 +74,7 @@ def note(call, prompt):
         return f"{SECRET}{where} {POINTER.format(name)}"
     if safe:
         sentence = waiting[0] if waiting else safe[0][0]
-        return POINTED_OUT.format(shorten(sentence)) + with_end(sentence)
+        return POINTED_OUT.format(shorten(sentence)) + with_context(call, sentence)
     return NOTE if first else ""
 
 
@@ -96,7 +100,7 @@ def question(call):
     if waiting:
         call.state["asked"] = True
         shown = " ".join(f'"{shorten(sentence)}"' for sentence in waiting[:ASKED])
-        return QUESTION.format(shown, shorten(waiting[0])) + with_end(waiting[0])
+        return QUESTION.format(shown, shorten(waiting[0])) + with_context(call, waiting[0])
     if call.state.get("secret"):
         call.state["asked"] = True
         name, where = call.state.get("env_name", ["ENV_NAME", ""])

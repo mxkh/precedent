@@ -50,9 +50,13 @@ def code_paths(command):
     ]
 
 
+def is_file(operator, target):
+    return ">" in operator and not (operator == ">&" and (target.isdigit() or target == "-"))
+
+
 def raw_paths(command):
     name, words = command.name, command.words[1:]
-    found = [(target, False) for operator, target in command.redirects if ">" in operator]
+    found = [(target, False) for operator, target in command.redirects if is_file(operator, target)]
     given = plain(words)
     if name in ("rm", "rmdir", "unlink", "shred", "trash"):
         found += [(path, True) for path in given]

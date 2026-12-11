@@ -160,3 +160,17 @@ def test_task_scope_becomes_a_moment_rule(plugin):
     plugin.remember("Group changes by type | where: release notes")
     assert plugin.rules() == []
     assert len(plugin.files()) == 1
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Packages are installed with pnpm as of this week.",
+        "As of today we use pnpm.",
+        "Starting today, commits are signed.",
+        "Since this week the linter is ruff.",
+        "From today on, format with ruff.",
+    ],
+)
+def test_start_is_not_an_end(text):
+    assert derive.end(text, "", datetime.date(2026, 12, 11)) == ("", "")

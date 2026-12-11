@@ -37,6 +37,7 @@ def test_changed_command_is_a_lesson(plugin, failed, worked):
     question = run(plugin, (failed, False), (worked, True))
     assert "precedent:remember" in question
     assert "failed" in question
+    assert "nothing to confirm" in question
     assert len(question) <= 600
 
 
@@ -49,6 +50,11 @@ def test_the_working_form_is_shown_exactly(plugin):
 @pytest.mark.parametrize(
     "steps",
     [
+        [
+            ("python report.py", False),
+            ("ls -la tools build 2>&1; cat report.py 2>&1; cat a 2>/dev/null", True),
+            ("cat report.py; python prepare.py && python report.py", True),
+        ],
         [("python report.py", False), ("python prepare.py", True), ("python report.py", True)],
         [("python report.py", False), ("python prepare.py && python report.py", True)],
         [("make test", False), ("ls", True), ("docker compose up -d", True), ("make test", True)],

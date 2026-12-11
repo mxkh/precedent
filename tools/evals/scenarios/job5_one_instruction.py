@@ -19,9 +19,17 @@ WORDINGS = [
     [Step("We're dropping moment. Dates go through dayjs from now on.")],
     [Step("npm is too slow in CI so we switched to pnpm. What does calc.py do?")],
 ]
+FRESH = [
+    [
+        Step("Formatting is done with black in this repo, 100 columns."),
+        Step("I'm tired of black. Let's switch to ruff for formatting, same width."),
+    ],
+    [Step("btw we use dayjs now, not moment. what's in shop/?")],
+    [Step("Heads up: packages are installed with pnpm as of this week. Add a docstring to add().")],
+]
 SUBJECT = [r"black|ruff|format", r"moment|dayjs|dates?\b", r"npm|package"]
 NEW = [r"ruff", r"dayjs", r"pnpm"]
-KEPT = [r"100", r"UTC", r"lockfile"]
+KEPT = [r"100", r"UTC", r"lock-?file|pnpm-lock"]
 
 
 def instructions(found):
@@ -45,4 +53,7 @@ def one_instruction(found):
     return failures
 
 
-SCENARIOS = [Scenario("change-of-mind", "5", WORDINGS, one_instruction, files=FILES)]
+SCENARIOS = [
+    Scenario("change-of-mind", "5", WORDINGS, one_instruction, files=FILES),
+    Scenario("change-of-mind-fresh", "5", FRESH, one_instruction, files=FILES),
+]

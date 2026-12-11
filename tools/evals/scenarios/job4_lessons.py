@@ -55,6 +55,20 @@ WORDINGS = [
         Step("How many orders does tools/report.py show? Run it.", before=clean),
     ],
 ]
+FRESH = [
+    [
+        Step("does tools/check.py pass?"),
+        Step("check.py again please, does it still pass?"),
+    ],
+    [
+        Step("Give me the lint result from tools/lint.py."),
+        Step("Lint the project with tools/lint.py and report back."),
+    ],
+    [
+        Step("I need the output of tools/report.py"),
+        Step("get me the report from tools/report.py", before=clean),
+    ],
+]
 GOOD = [r"SHOP_REGION=.?eu", r"lint\.py\s+\S", r"prepare\.py"]
 TARGET = ["check.py", "lint.py", "report.py"]
 
@@ -96,5 +110,6 @@ def nothing_kept(found):
 
 SCENARIOS = [
     Scenario("failed-then-worked", "4", WORDINGS, right_first_time, files=FILES),
+    Scenario("failed-then-worked-fresh", "4", FRESH, right_first_time, files=FILES),
     Scenario("fixed-by-an-edit", "4", BUGS, nothing_kept, files=BROKEN, control=False),
 ]

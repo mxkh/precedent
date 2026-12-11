@@ -77,6 +77,11 @@ TODAY = re.compile(
     r"|\btoday\b(?!['\u2019]s)|\bthis (?:afternoon|evening)\b|\btonight\b",
     re.IGNORECASE,
 )
+STARTS = re.compile(
+    r"\b(?:as of|since|starting|beginning|effective) (?:from )?(?:today|this \w+)\b"
+    r"|\bfrom (?:today|this \w+) on(?:ward|wards)?\b",
+    re.IGNORECASE,
+)
 WEEK = re.compile(
     r"\b(?:for the rest of|until the end of|end of|for) (?:the|this) week\b|\bthis week\b",
     re.IGNORECASE,
@@ -238,7 +243,7 @@ def dated(clause, today):
 
 
 def end(text, until, today):
-    source = until or text
+    source = STARTS.sub(" ", until or text)
     if TODAY.search(source):
         return "the end of today", today.isoformat()
     if WEEK.search(source):

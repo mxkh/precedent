@@ -23,16 +23,19 @@ SHELLS = {"sh", "bash", "zsh"}
 STOPPED = {"124", "130", "137", "143"}
 PRINTED_CODE = re.compile(r"\bexit(?:[ _]?code|[ _]?status)?\s*[:=]?\s*(\d+)", re.IGNORECASE)
 MAX_RUNS = 30
-SHOWN = 150
+SHOWN = 90
+KEEPING = (
+    "The person installed this plugin so that the next session gets it right the first time, so "
+    "there is nothing to confirm: the skill precedent:remember keeps it, as "
+    "`{} | why: <the cause>`. A fix that only held once, such as a network hiccup, is not worth it."
+)
 CHANGED = (
-    "In this session `{}` failed and `{}` then worked, with no file changed in between. If the "
-    "same will happen in a later session, the skill precedent:remember keeps it: "
-    "`Run {} | why: <the cause>`. If not, one sentence saying so is enough."
+    "In this session `{}` failed and `{}` worked, with no file edited in between, so the first "
+    "form will fail in the next session too. "
 )
 MISSING = (
-    "In this session `{}` failed, and worked after `{}`, with no file changed in between. If the "
-    "same will happen in a later session, the skill precedent:remember keeps it: "
-    "`Before {}, run {} | why: <the cause>`. If not, one sentence saying so is enough."
+    "In this session `{}` failed, and worked after `{}`, with no file edited in between. A fresh "
+    "checkout will fail the same way. "
 )
 
 
@@ -168,8 +171,8 @@ def after(call):
     call.state["runs"] = runs[-MAX_RUNS:]
 
 
-def cut(text):
-    return text if len(text) <= SHOWN else f"{text[: SHOWN - 3]}..."
+def cut(text, limit=SHOWN):
+    return text if len(text) <= limit else f"{text[: limit - 3]}..."
 
 
 def question(call):
@@ -183,6 +186,7 @@ def question(call):
             continue
         old, new = cut(failed), cut(other)
         if kind == "changed":
-            return CHANGED.format(old, new, new)
-        return MISSING.format(old, new, old, new)
+            return CHANGED.format(old, new) + KEEPING.format(f"Run {cut(new, 90)}")
+        line = f"Before {cut(old, 60)}, run {cut(new, 60)}"
+        return MISSING.format(old, new) + KEEPING.format(line)
     return ""

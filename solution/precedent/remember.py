@@ -54,6 +54,8 @@ def build(call, line):
             if parts[name] and not said.mentions(call, parts[name]):
                 parts[name] = ""
     today = datetime.date.today()
+    if derive.STARTS.search(sentence) and not derive.end(sentence, "", today)[0]:
+        parts["until"] = ""
     found = [
         derive.end(item, until, today) for item, until in ((text, parts["until"]), (sentence, ""))
     ]

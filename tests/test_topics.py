@@ -93,14 +93,29 @@ def test_different_scopes_are_different_subjects(plugin):
     assert len(plugin.rules()) == 2
 
 
+STYLE = "# Style\n\n- Format with black, 100 columns.\n- Be nice.\n"
+
+
 def test_line_in_the_instructions_on_the_subject_is_named(plugin):
-    (plugin.project / "CLAUDE.md").write_text("# Style\n\n- Format with black.\n- Be nice.\n")
+    (plugin.project / "CLAUDE.md").write_text(STYLE)
     for _ in range(2):
         reason = plugin.remember("Use ruff for formatting")
-        assert "Format with black." in reason
-        assert "CLAUDE.md" in reason
+        assert "Format with black, 100 columns." in reason
         assert "Edit" in reason
+        assert "approve" in reason
+        assert len(reason) <= 600
     assert plugin.rules() == []
+    assert (plugin.project / "CLAUDE.md").read_text() == STYLE
+
+
+def test_prompt_against_a_written_line_is_told_how_to_update_it(plugin):
+    (plugin.project / "CLAUDE.md").write_text("- Use npm for packages, and commit the lockfile.\n")
+    note = plugin.prompt("npm is too slow in CI so we switched to pnpm. What does calc.py do?")
+    question = plugin.stop()
+    for text in (note, question):
+        assert "commit the lockfile" in text
+        assert "approve" in text
+        assert len(text) <= 700
 
 
 def test_line_in_the_instructions_with_the_same_meaning_is_enough(plugin):

@@ -4,6 +4,11 @@ from precedent import derive, instructions, topics
 from precedent.enforce import PROJECT_FILES
 
 SHOWN = 170
+WRITTEN = ' {} still says "{}" ' + (
+    "Replacing that line with an Edit, so that it says the new thing and keeps what still holds "
+    "of the old one, is how the change is proposed: Claude Code asks the person to approve the "
+    "Edit itself, so asking in words first is not needed."
+)
 
 
 def shorten(text):
@@ -20,13 +25,14 @@ def is_statement(line):
 
 def written_lines(call):
     for name in PROJECT_FILES:
+        if instructions.relative(name, call.root) != name:
+            continue
         for line in instructions.lines(instructions.read(call.root, name)):
             if is_statement(line):
                 yield name, statement(line)
 
 
 def same_scope(call, parts, rule):
-
     scope = derive.paths(parts["text"], parts["where"], call.root)
     return scope == rule.paths or not parts["where"]
 
@@ -47,6 +53,13 @@ def rules_on(call, parts):
     ]
 
 
+def written_against(call, sentence):
+    for name, line in written_lines(call):
+        if topics.certain(line, sentence) and not call.gate.check(line):
+            return WRITTEN.format(name, shorten(line))
+    return ""
+
+
 def replaced(call, parts):
     named = call.store.find(parts["replaces"]) if parts["replaces"] else None
     return [named] if named else rules_on(call, parts)
@@ -59,9 +72,8 @@ def line_refusal(call, text):
         sure = topics.certain(line, text)
         if sure or (topics.similar(line, text) and not asked_before(call, instructions.mark(line))):
             return (
-                f'{name} already has a line on this subject: "{shorten(line)}". One instruction '
-                f"per subject keeps Claude from reading two that disagree. Replacing that line in "
-                f"{name} with an Edit, keeping what still holds, records the new one."
+                "One instruction per subject keeps Claude from reading two that disagree."
+                + WRITTEN.format(name, shorten(line))
             )
     return ""
 
