@@ -5,7 +5,7 @@
     {
       "name": "precedent",
       "source": "./solution",
-      "description": "My entry for the Never say it twice challenge."
+      "description": "A project memory for Claude: say a thing once and the next session knows it."
     }
   ]
 }

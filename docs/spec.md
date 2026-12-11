@@ -1,6 +1,6 @@
 # Precedent: specification
 
-Precedent is a Claude Code plugin that gives Claude a project memory. It is judged on the six jobs in [README.md](../README.md), on a project nobody here has seen, on Haiku to Sonnet, three tries each, with only this plugin loaded and a person who accepts every proposed change.
+Precedent is a Claude Code plugin that gives Claude a project memory. It is judged on six jobs (section 6), on a project nobody here has seen, on Haiku to Sonnet, three tries each, with only this plugin loaded and a person who accepts every proposed change.
 
 Two facts order everything below:
 
@@ -42,7 +42,7 @@ Checked on 2026-12-11 in the docs for [hooks](https://code.claude.com/docs/en/ho
 | A banned command gets one reminder, then a deny | The first attempt is also stopped. Its message is worded as the reminder. Later attempts get the full deny | A reminder cannot reach Claude before the command runs unless the command is stopped. A reminder that arrives after a force-push is too late |
 | Code is the only thing that writes to disk | True for everything under `.claude/` and the data folder. For `CLAUDE.md`, Claude makes the Edit and code gates it | It is the person's file, so the normal Edit approval is how they accept it |
 | All active rules in `.claude/rules/` | Rules scoped to a task or moment, with no path, live in `.claude/precedent/moments/` | Native rules scope by path only. There, a moment rule would load in every session, which fails job 3 |
-| An index under `.claude/precedent/` | Rule files are the truth. `state.json` holds only what they cannot: paths seen to exist and break counts | A second copy goes wrong when someone edits a rule by hand |
+| An index under `.claude/precedent/` | Rule files are the truth. `state.json` holds only what they cannot: break counts | A second copy goes wrong when someone edits a rule by hand |
 | Never delete a rule | One exception: a privacy purge deletes | An archived secret is still a stored secret |
 | No lesson when the working command is a different tool | Runners of the same task count as one tool: npm, pnpm, yarn and bun; `python`, `python3`, `uv run` and `poetry run` | "`npm test` fails here, `pnpm test` works" is exactly what job 4 asks for |
 
@@ -131,7 +131,7 @@ The person states it, Claude calls `remember`, code stores it. The reason comes 
 
 - **Dates.** "For the rest of today", "until Friday" and "this week" become a date in local time. Code ends the rule at the first session start after it, and the session is told, because the file may already have loaded.
 - **Events.** "Until X is merged" is stored as text. A prompt that shares X's words and reports it done (merged, shipped, landed, finished, live) puts the rule in front of Claude, which calls `end`. If it doesn't, the `Stop` question asks once. At session start, a merged branch or merge commit naming X in local git history is offered as evidence. Only a date ends a rule without Claude's judgment.
-- **Staleness.** A `CLAUDE.md` line or rule is stale only if it names a file or script that existed and is gone. Existence is proven by git history or by `state.json`. Never by guessing, and never for a file the rule says to create. Where git shows a rename, the new path is proposed as a replacement edit.
+- **Staleness.** A `CLAUDE.md` line or rule is stale only if it names a file or script that existed and is gone. Existence is proven by git history. Never by guessing, and never for a file the rule says to create. Where git shows a rename, the new path is proposed as a replacement edit.
 
 **AC2a.** Once the date passes or the event is reported, the rule is archived and the next session does not apply it. Before that, it still applies.
 **AC2b.** After a named file moves, Claude proposes one replacement edit. A line naming a file that never existed is never flagged.
@@ -243,7 +243,7 @@ At `Stop`, `SessionEnd` and `SessionStart`, every file the plugin wrote and ever
 | `.claude/rules/precedent/*.md` | Active rules, project-wide or by path | `remember` | Moved when ended |
 | `.claude/precedent/moments/*.md` | Active rules for a task or moment | `remember` | Moved when ended |
 | `.claude/precedent/archive/*.md` | Ended rules | A rule ends | Only by a purge |
-| `.claude/precedent/state.json` | Paths seen to exist, break counts | When a rule exists | Never |
+| `.claude/precedent/state.json` | Break counts | When a rule is broken | Never |
 | `CLAUDE.md` | Replacement lines, by Claude's Edit, approved by the person | Jobs 2 and 5 | |
 | plugin data folder, `sessions/<id>.json` | Gated statements, command outcomes, rules seen | During a session | Session end, or next start |
 
