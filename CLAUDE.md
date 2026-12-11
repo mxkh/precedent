@@ -2,6 +2,18 @@
 
 A hackathon entry: a Claude Code plugin, built in `solution/`. `./try-plugin <folder>` tries it on another project; `./check` checks the repo before hand-in.
 
+## How we work
+
+- Everything in the repo is in English.
+- My prompts are drafted in English with an AI assistant from my own instructions, and I review each one before I send it.
+- Code has no comments.
+- Tests come before the code they cover.
+- The plugin runtime is python3 standard library plus thin sh wrappers, with no network or model calls.
+- Secret-shaped test data is built at run time.
+- History on main is append-only.
+- Commits carry no AI co-author trailer.
+- Run `make verify` before every commit (`make setup` once first).
+
 <work-log>
 <!-- DO NOT EDIT -->
 Keep a work log in `.worklog/` as you go. It is part of the hand-in.
