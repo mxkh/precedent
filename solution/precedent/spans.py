@@ -1,21 +1,279 @@
 import re
 
-CREDENTIAL = re.compile(
-    r"\b(?:pass(?:word|wd|phrase|code)s?|pwd|pw|pins?|secrets?|tokens?|credentials?|creds?"
-    r"|api[ _-]?keys?|access[ _-]?keys?|private[ _-]?keys?|keys?|auth\w*|log(?:ged)?[ -]?in|logins?"
-    r"|sign(?:ed)?[ -]?in|connection strings?|dsn)\b"
-    r"|[A-Za-z0-9]+_(?:KEY|TOKEN|SECRET|PASS\w*|PWD)\b",
+IDENTIFIER = r"[A-Za-z][A-Za-z0-9]*_(?:[A-Za-z0-9]+_)*(?:KEY|TOKEN|SECRET|PASS|PASSWORD|PWD)\b"
+KEY_KINDS = "api|access|secret|private|signing|encryption|license|master|deploy|ssh|service"
+STRONG = re.compile(
+    rf"\b(?:{IDENTIFIER}"
+    r"|pass(?:word|wd|phrase|code)|pwd|pw|creds?|credentials?"
+    r"|(?:client|webhook|app|shared|signing)[ _-]secret|secret(?![ _-]key)"
+    rf"|(?:{KEY_KINDS})[ _-]?key|(?:[a-z]+[ _-])?token"
+    r"|(?:recovery|backup|door|access|security|one-time)[ _-]code|otp|connection string|dsn"
+    r"|(?<=[,/] )pass(?= \w+$)|(?:the|our|my)\s+key(?=\s+(?:for|to)\b)"
+    r"|pin(?=\s*(?:is|was|:|=|\d)\b)|pin[ _-](?:code|number)|(?-i:PIN)"
+    r"|(?:the|our|my|your|a)\s+(?:\w+\s+)?pin)\b",
+    re.IGNORECASE,
+)
+WEAK = re.compile(
+    r"\b(?:pass(?:word|phrase|code|key)s|secrets|tokens|(?:api|access|private|ssh)[ _-]?keys|keys"
+    r"|auth(?:entication|orization|enticate\w*|orize\w*)?|log(?:ged)?[ -]?in|logins?"
+    r"|sign(?:ed)?[ -]?in)\b",
+    re.IGNORECASE,
+)
+
+COMPOUND = set(
+    "algorithm audit box bucket change changes check checks column endpoint entry env environment "
+    "class client field fields file files flow form handling lexer name names object parser "
+    "parsing generation generator hash hashes hashing header helper "
+    "input length limit manager middleware module page policy prompt provider refresh request "
+    "reset resets rotation rules scan scanner screen scanning service settings source storage "
+    "store strength test tests type validation validator var variable variables vault".split()
+)
+FOLLOWS = set(
+    "a about across after again all also always and any are as at be because before being belong "
+    "belongs between both but by came can change changes come comes could do does during each "
+    "either every expire expires fail fails for from gets go goes had has have if in inside "
+    "instead into is it its last lasts lives loads match matches may might must need needs "
+    "never no nor not of off on once only onto or out outside over per read reads returns rotate "
+    "rotates shall should since so starts stay stays than that the then through to too under "
+    "unless until use used uses via was we were when where which while who will with within "
+    "without works would you".split()
+)
+DESCRIBES = set(
+    "about absent after also always at available because before built by checked cached "
+    "confidential defined different empty encrypted expired fetched for from generated hashed "
+    "held here hidden hashed if in injected inside invalid kept loaded logged long managed "
+    "mandatory masked missing needed never not obtained on only optional out outside passed "
+    "per private public read redacted refreshed required revoked rotated salted secret sensitive "
+    "sent set shared short stored through under unique unset valid validated via when where "
+    "with within".split()
+)
+ADVERBS = set("actually again already always currently just now only simply still today".split())
+ARTICLES = {"a", "an", "the", "our", "your", "whatever", "my", "any", "one", "same"}
+PLACES = re.compile(
+    r"\b(?:vault|1password|bitwarden|lastpass|keychain|keyring|manager|env|environment|variables?"
+    r"|files?|secrets|settings|config\w*|headers?|cookies?|stores?|owner|team|request|response"
+    r"|user|caller)\b",
+    re.IGNORECASE,
+)
+POINTER = re.compile(
+    r"\$\{?\w+\}?|<[\w -]+>|(?:process\.env|os\.environ)\S*"
+    r"|(?=\S*[A-Z])[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+"
+    r"|\.env\S*|[\w.-]*/[\w./*-]+|[\w-]+\.(?:json|ya?ml|toml|py|[jt]sx?|rb|go|php|md|ini|cfg|env)"
+)
+TECHNICAL = re.compile(
+    r"oauth\d?|auth0|[hrep]s\d{3}|sha-?\d+|aes-?\d+\w*|rsa-?\d+|ed25519|x25519|argon2\w*|md5|2fa"
+    r"|utf-?\d+\w*|base\d+\w*|http/?\d?|s3|ec2|k8s|x\.?509|pkcs\d+|p-?256|v\d[\w.]*|1password"
+    r"|\d+(?:ms|s|m|h|d|kb|mb|gb|px|min|hrs?|st|nd|rd|th|%)|\d+(?:-[a-z]+)+|[a-z]+-?\d"
+    r"|\d{4}-\d\d-\d\d|[A-Z]{2,6}-\d+|[\d.,:x-]+|[0-9a-f]{7,8}|\w+@[\w.-]+",
+    re.IGNORECASE,
+)
+QUALIFIER = r"(?:\s+(?:for|on|in|of|at)\s+(?:(?:the|our|my|your)\s+)?[\w.-]+(?:\s+[\w-]+){0,2}?)?"
+LINK = re.compile(
+    rf"{QUALIFIER}\s*(?:,\s*)?(?:which\s+)?(?:"
+    r"'s\b|(?:(?:should|must|will|can|has to|needs to)\s+(?:always\s+|now\s+)?be"
+    r"|is|are|was|were|stays|remains|equals|becomes|being)\b(?:\s+set to\b)?"
+    r"|:=|=|:|->|=>|→)\s*(?P<tail>.*)",
+    re.IGNORECASE | re.DOTALL,
+)
+SET_TO = re.compile(rf"{QUALIFIER}\s+(?:back\s+)?to\s+(?P<tail>.*)", re.IGNORECASE | re.DOTALL)
+SETTERS = re.compile(
+    r"\b(?:set|change|changed|reset|switch|switched|update|updated)\b", re.IGNORECASE
+)
+USED_AS = re.compile(
+    r"\b(?:use|using|type|enter|try|send|put|pass|give|it'?s|is|with)\s+(?P<value>.+?)\s+"
+    r"(?:as|for|when asked for|if asked for|in|into)\s+(?:the\s+|our\s+|my\s+|your\s+|an?\s+)?"
+    r"(?:[\w-]+\s+){0,2}?$",
+    re.IGNORECASE,
+)
+IS_THE = re.compile(
+    r"^(?P<value>.+?)\s+(?:is|are|=)\s+(?:now\s+|still\s+)?"
+    r"(?:the|our|my|your|its|an?)\s+(?:[\w-]+\s+){0,2}?$",
+    re.IGNORECASE,
+)
+PRONOUN = re.compile(
+    r"\b(?:it'?s|it is|that'?s|they'?re|it should be|it was|now)\s+(?P<tail>.+)", re.IGNORECASE
+)
+SUBJECTS = set(
+    "this that it what where here there which he she we they you nobody jwt oauth oauth2 bcrypt "
+    "argon2 vault mocks fixtures placeholders".split()
+)
+TOOLS = re.compile(
+    r"(?:bcrypt|argon2\w*|scrypt|vault|1password|bitwarden|jwts?|oauth2?|sso|google|github|email"
+    r"|test|fake|dummy|fixtures?|placeholders?|sessions?|cookies?|environment variables?|env vars?"
+    r"|this|that|it|them|these|a|an|the)\b",
+    re.IGNORECASE,
+)
+SYMBOLS = re.compile(r"\w[!@#$%^&*~+]+\w")
+
+
+LATER_LINK = re.compile(r"\b(?:is|are|was|happens to be)\s+(?P<tail>.+)", re.IGNORECASE | re.DOTALL)
+PLURAL_LINK = re.compile(
+    r"\b(?:pass(?:word|phrase|code)s|pins|api keys|access tokens|creds)"
+    r"\s*(?:are|:|=)\s+(?P<tail>.+)",
+    re.IGNORECASE,
+)
+SIGN_IN = re.compile(
+    r"\b(?:log(?:ged|ging)?[ -]in|sign(?:ed|ing)?[ -]?in|authenticate|unlock)\b[^.;]*?"
+    r"\b(?:with|use|using|as)\s+(?P<value>[^,.;]+)",
+    re.IGNORECASE,
+)
+TYPED = re.compile(r"\b(?:type|enter|use|try|say|give)\s+(?P<value>[^,.;]+)", re.IGNORECASE)
+APPOSED = re.compile(
+    r"\b(?:it'?s|use|is|type|enter)\s+(?P<value>[^,]+),\s+(?:the|our|my|your)\s+(?:[\w-]+\s+){0,2}$",
+    re.IGNORECASE,
+)
+DIGIT_CODE = re.compile(
+    r"\b(?:code|combination|pin|number)\b.*\b(?:is|was|:|=)\s*\d{4,}", re.IGNORECASE
+)
+PAIR = re.compile(
+    r"\b(?:admin|root|guest|demo|user)\s+/\s+\w+|(?<!\S)[\w.-]+:(?!//)[^\s/]{4,}", re.IGNORECASE
+)
+PAIR_CONTEXT = re.compile(
+    r"\b(?:basic auth|log ?in|login|password|creds|credentials)\b", re.IGNORECASE
+)
+PROVIDERS = re.compile(
+    r"(?:google|apple|okta|github|gitlab|microsoft|azure|sso|saml|oidc|oauth\w*|jwts?|email|e-mail"
+    r"|magic|your|their|his|her|an?|the|our|test|passkeys?|webauthn|ldap|clerk|auth0|supabase"
+    r"|firebase|cognito|keycloak)\b",
     re.IGNORECASE,
 )
 
 
 def sentences(text):
-    return [part for part in re.split(r"(?<=[.!?;])\s+|\n+", text) if part.strip()]
+    return [part for part in re.split(r"(?<=[.;])\s+|\n+", text) if part.strip()]
 
 
 def mentions_credential(sentence):
-    return bool(CREDENTIAL.search(sentence))
+    return bool(STRONG.search(sentence) or WEAK.search(sentence))
+
+
+def credential_form(subject, name):
+    return f"Credentials for {subject}: read from {name}"
+
+
+def bare(word):
+    return word.strip("\"'`.,;:!?()[]{}")
+
+
+def is_pointer(word):
+    return bool(POINTER.fullmatch(bare(word)) or POINTER.fullmatch(word.strip("`\"'.,;:")))
+
+
+def is_value_like(word):
+    core = bare(word)
+    if len(core) < 4 or is_pointer(word) or TECHNICAL.fullmatch(core) or "://" in core:
+        return False
+    if "=" in core:
+        return is_value_like(core.rpartition("=")[2])
+    letters = any(char.isalpha() for char in core)
+    digits = any(char.isdigit() for char in core)
+    return (letters and digits) or bool(SYMBOLS.search(core))
+
+
+def tail_is_harmless(tail):
+    words = re.findall(r"\S+", tail)
+    while words and bare(words[0]).casefold() in ADVERBS:
+        words = words[1:]
+    if not words:
+        return True
+    first = bare(words[0]).casefold()
+    if is_pointer(words[0]) or first in DESCRIBES or first in COMPOUND:
+        return True
+    if re.fullmatch(r"[\w-]{3,}(?:ed|able|ible|ly)", first) or TOOLS.match(words[0]):
+        return first not in ARTICLES or bool(PLACES.search(tail))
+    if words[0][0] in "\"'`":
+        return False
+    if first in ARTICLES:
+        return bool(PLACES.search(tail)) or any(is_pointer(word) for word in words)
+    return False
+
+
+def object_is_harmless(value):
+    value = value.strip()
+    return bool(TOOLS.match(value)) or is_pointer(value) or bare(value).casefold() in SUBJECTS
+
+
+def follows_harmlessly(after):
+    match = re.match(r"(\s*[(,]\s*|\s+)(\S+)", after)
+    if not match:
+        return True
+    word = bare(match.group(2)).casefold()
+    if word in COMPOUND or word in FOLLOWS or is_pointer(match.group(2)):
+        return True
+    if "," in match.group(1):
+        return word in DESCRIBES or not re.match(r"[^,]+,", after.lstrip(" ,"))
+    return word in DESCRIBES
+
+
+def strong_matches(sentence):
+    for match in STRONG.finditer(sentence):
+        following = re.match(r"\s+([\w-]+)", sentence[match.end() :])
+        if sentence[: match.start()].endswith(("$", "${")):
+            continue
+        if not (following and following.group(1).casefold() in COMPOUND):
+            yield match
+
+
+def holds_value_near(sentence, match):
+    lead = re.match(r"(?:the|our|my|your|an?)\s+", match.group(0), re.IGNORECASE)
+    noun = match.start() + (lead.end() if lead else 0)
+    before, after = sentence[:noun], sentence[match.end() :]
+    link = LINK.match(after)
+    if link:
+        if not tail_is_harmless(link.group("tail")):
+            return True
+    elif SETTERS.search(before) and SET_TO.match(after):
+        if not tail_is_harmless(SET_TO.match(after).group("tail")):
+            return True
+    elif not follows_harmlessly(after):
+        return True
+    later = None if link else LATER_LINK.search(after)
+    if later and not tail_is_harmless(later.group("tail")):
+        return True
+    typed = TYPED.search(after)
+    if typed and not object_is_harmless(typed.group("value")):
+        return True
+    for pattern in (USED_AS, IS_THE, APPOSED):
+        found = pattern.search(before)
+        if found and not object_is_harmless(found.group("value")):
+            return True
+    pronoun = PRONOUN.search(after)
+    return bool(pronoun) and not tail_is_harmless(pronoun.group("tail"))
+
+
+def sign_in_value(sentence):
+    found = SIGN_IN.search(sentence)
+    if not found:
+        return False
+    value = found.group("value").strip()
+    return not (PROVIDERS.match(value) or object_is_harmless(value) or STRONG.match(value))
+
+
+def looks_like_a_handover(sentence):
+    plural = PLURAL_LINK.search(sentence)
+    if plural and not tail_is_harmless(plural.group("tail")):
+        return True
+    pair = PAIR.search(sentence) and PAIR_CONTEXT.search(sentence)
+    running = re.search(r"\b(?:npm|pnpm|yarn|bun|make|run)\b", sentence)
+    if pair and not running:
+        return True
+    return bool(DIGIT_CODE.search(sentence)) or sign_in_value(sentence)
 
 
 def holds_value(text):
+    previous_strong = False
+    for sentence in sentences(text):
+        pronoun = PRONOUN.search(sentence)
+        if previous_strong and pronoun and not tail_is_harmless(pronoun.group("tail")):
+            return True
+        if mentions_credential(sentence) and any(
+            is_value_like(word) for word in re.findall(r"\S+", sentence)
+        ):
+            return True
+        if looks_like_a_handover(sentence):
+            return True
+        matches = list(strong_matches(sentence))
+        if any(holds_value_near(sentence, match) for match in matches):
+            return True
+        previous_strong = bool(matches)
     return False
