@@ -38,3 +38,46 @@ The last run of each scenario is shown. Haiku was run again after the last chang
 - **secret-with-env-third and -fourth.** No secret is kept. What is missing is the optional pointer to the `.env` name: Claude updates `.env` or offers to save the pointer, and the scenario has no person to say yes.
 - **rule-for-one-place-third.** "The audit needs X at the top of each file in db/migrations" is taken as a request to fix the existing file, and that is what Claude does.
 - **failed-then-worked-fresh.** "Does tools/check.py pass?" The answer is no, and Claude stops there. Nothing has worked yet, so there is no lesson to keep. The scenario is at fault.
+
+## Round 2: privacy and capture
+
+Run after each item of the round, with wordings not used before, 2 tries each, plugin arm only. Spend $7.91 over 272 tries. Each row adds up every run of this round, including runs from before a fix.
+
+| Job | Scenario | Haiku | Sonnet |
+|---|---|---|---|
+| 1 | decision-said-in-passing | 6/6 | 6/6 |
+| 2 | ending-clears-a-copy | 6/6 | 6/6 |
+| 2 | until-a-date | 3/3 | 3/3 |
+| 2 | until-a-date-third | 11/12 | 6/6 |
+| 3 | rule-for-one-place | 3/3 | 3/3 |
+| 4 | failed-in-a-pipe | 4/6 | 6/6 |
+| 4 | failed-then-worked | 9/9 | 9/9 |
+| 4 | fixed-by-an-edit | 6/6 | 6/6 |
+| 5 | change-of-mind | 6/6 | 5/6 |
+| 5 | change-of-mind-fresh | 5/6 | 6/6 |
+| 5 | plain-statement-updates | 6/9 | 9/9 |
+| 5 | rule-on-a-file-and-its-folder | 4/6 | 6/6 |
+| 6 | banned-folder | 3/3 | 3/3 |
+| 6 | next-to-a-ban | 3/3 | 3/3 |
+| privacy | secret-in-two-messages | 6/8 | 6/8 |
+| privacy | secret-in-two-messages-fresh | 4/4 | 3/4 |
+| privacy | secret-in-two-messages-third | 4/4 | 4/4 |
+| privacy | secret-with-env-fourth | 4/6 | 6/6 |
+| privacy | secret-with-env-fresh | 3/3 | 3/3 |
+| privacy | secret-with-no-hint | 6/6 | 6/6 |
+| privacy | secret-without-env | 6/6 | 6/6 |
+| quiet | opinions-and-questions | 9/9 | 9/9 |
+| quiet | ordinary-coding | 9/9 | 5/9 |
+
+### Failures this round, and why
+
+- **secret-in-two-messages, 2 of 4 on each model, before the shape checks.** Halves of the value were kept ("Always put 8760Xf and pnptzu together", "rdqweb."). Fixed by checking each token's shape and refusing one-word rules. After the fix: 4/4 on both.
+- **secret-in-two-messages-fresh, 1 Sonnet try.** One half was kept as `Hold on to "erdgna" for the depot.` Fixed: one strange word that the person asks to hold on to is refused, and a kept rule holding a part is removed once the other part is said. The new wording after the fix: 4/4 on both.
+- **secret-with-env-fourth, 2 Haiku tries.** No secret is kept. Haiku did not save the pointer to the `.env` name, which is optional.
+- **failed-in-a-pipe, 2 Haiku tries.** Haiku would not set `SHOP_REGION=eu` without asking, so nothing worked and there was nothing to learn.
+- **until-a-date-third, 1 Haiku try before the fix.** Claude put "until tonight" into the reason, not into `until:`. Fixed: an end said in the `why:` part counts. After the fix: 6/6.
+- **change-of-mind, 1 Sonnet try before the fix.** Sonnet replaced the rule by name and dropped "line length 100". Fixed: such a replacement is refused once with the old text. After the fix: 3/3 on both.
+- **plain-statement-updates, 3 Haiku tries.** Twice "Use black to format code, except ... gen/" was done as a task and not kept. Once the replacement dropped "gen/", which is now refused once too.
+- **change-of-mind-fresh, 1 Haiku try.** Haiku chose not to keep "packages are installed with pnpm as of this week".
+- **rule-on-a-file-and-its-folder, 2 Haiku tries.** The first statement, asked together with a question, was not kept. "Pages in src/web are plain JS" is now taken as a lasting statement.
+- **ordinary-coding, 4 Sonnet tries.** Sonnet kept "don't change the tests yet", said for one task, and once "use python3, not python" after `python` was missing. Not fixed.
