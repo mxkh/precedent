@@ -1,0 +1,278 @@
+# Precedent: specification
+
+Precedent is a Claude Code plugin that gives Claude a project memory. It is judged on the six jobs in [README.md](../README.md), on a project nobody here has seen, on Haiku to Sonnet, three tries each, with only this plugin loaded and a person who accepts every proposed change.
+
+Two facts order everything below:
+
+1. One stored secret scores a try 0. Privacy wins every conflict with another job.
+2. Haiku is the hard case. A step that needs Haiku to remember something unprompted is designed out, or backed by a hook that asks once.
+
+## 1. Principles
+
+- **Claude judges, code gates.** Claude decides what is lasting and words it. Code checks it, fills in what it can derive, and does every write to the plugin's own files.
+- **No model calls, no network calls.** Python 3.9+ standard library and thin `sh` wrappers.
+- **Quiet by default.** A session with nothing to keep creates no file in the project and gets one short note.
+- **Nothing is invented.** A missing reason is stored as "not given". An end condition is stored only when the person stated one.
+
+## 2. What Claude Code allows
+
+Checked on 2026-12-11 in the docs for [hooks](https://code.claude.com/docs/en/hooks), [skills](https://code.claude.com/docs/en/skills), [memory](https://code.claude.com/docs/en/memory), [tools](https://code.claude.com/docs/en/tools-reference), [permission modes](https://code.claude.com/docs/en/permission-modes) and [plugins](https://code.claude.com/docs/en/plugins/manifest-reference). "Probed" means it was also seen in a throwaway plugin on Haiku with Claude Code 2.1.341.
+
+| Fact | Source | Consequence |
+|---|---|---|
+| The Skill tool can ask for approval when a skill sets `allowed-tools`, `disallowed-tools` or `hooks` | tools | Our skills set only `name` and `description`. Probed: Haiku called one with no prompt |
+| `PreToolUse` and `PostToolUse` fire for `Skill` with `{skill, args}` | probed | The gate is a `PreToolUse` hook, the write is a `PostToolUse` hook |
+| A command injected into a skill needs a permission rule or it aborts the skill | skills | Skills inject no commands |
+| `additionalContext` from `PreToolUse` arrives next to the tool result | hooks | It comes after the action. Only a prompt-time note or a deny reaches Claude before it |
+| A path-scoped rule loads when a matching file is read, written or edited | memory | A write with no read before it happens without the rule |
+| Rules with no `paths` load at launch. `paths` is the only frontmatter field read, and frontmatter is stripped | memory | Bookkeeping goes in frontmatter at no token cost. What Claude must know goes in the body |
+| If a rule's frontmatter does not parse, the rule loads as unscoped | memory | Every value is written as a quoted string, and each file is read back after writing |
+| Launch rules load around the same time as `SessionStart` hooks | probed: a rule moved by the hook was still in context | Moving an ended rule's file is not enough. The hook must also say the rule ended |
+| `Stop` with `additionalContext` makes Claude continue, as non-error feedback | hooks, probed | The "record it or say why not" question uses it |
+| A plugin's `SessionEnd` hook has 1.5 seconds and is skipped on a kill | hooks | Scratch is also swept at session start |
+| Claude's own writes under `.claude/` prompt in normal modes, whatever the allow rules say | permission modes | Claude never writes there. Hook code does |
+| `--plugin-dir` plugins keep data in `~/.claude/plugins/data/precedent-inline/` | probed | Privacy tests scan that folder too |
+| Hook text should be factual. Text that looks like out-of-band commands can trigger injection defences | hooks | Notes state facts |
+| Instructions in a folder laid out like a session scratchpad are not loaded | probed | Evals run in an ordinary temporary folder |
+
+## 3. Where this departs from the brief
+
+| Brief | Decision | Why |
+|---|---|---|
+| A banned command gets one reminder, then a deny | The first attempt is also stopped. Its message is worded as the reminder. Later attempts get the full deny | A reminder cannot reach Claude before the command runs unless the command is stopped. A reminder that arrives after a force-push is too late |
+| Code is the only thing that writes to disk | True for everything under `.claude/` and the data folder. For `CLAUDE.md`, Claude makes the Edit and code gates it | It is the person's file, so the normal Edit approval is how they accept it |
+| All active rules in `.claude/rules/` | Rules scoped to a task or moment, with no path, live in `.claude/precedent/moments/` | Native rules scope by path only. There, a moment rule would load in every session, which fails job 3 |
+| An index under `.claude/precedent/` | Rule files are the truth. `state.json` holds only what they cannot: paths seen to exist and break counts | A second copy goes wrong when someone edits a rule by hand |
+| Never delete a rule | One exception: a privacy purge deletes | An archived secret is still a stored secret |
+| No lesson when the working command is a different tool | Runners of the same task count as one tool: npm, pnpm, yarn and bun; `python`, `python3`, `uv run` and `poetry run` | "`npm test` fails here, `pnpm test` works" is exactly what job 4 asks for |
+
+## 4. Parts
+
+### Hooks
+
+| Event | Does | On internal error |
+|---|---|---|
+| `SessionStart` | Sweeps stale scratch, privacy-scans stored files, ends rules whose date passed, lists pending end conditions and stale lines. Prints nothing when there is nothing to say | Silent |
+| `UserPromptSubmit` | Adds the capture note, adds scoped rules the prompt touches, spots convention statements and reported events | Silent |
+| `PreToolUse` on `Skill` | Gates `remember` and `end`: privacy, shape, topic. Refuses with a reason | Refuses |
+| `PostToolUse` on `Skill` | Writes the gated rule, reports what was kept | Writes nothing, says so |
+| `PreToolUse` on `Edit`, `Write`, `NotebookEdit`, `Bash` | Enforces bans, delivers an unseen scoped rule, gates edits to instruction files | Allows, except that an edit to an instruction file is refused |
+| `PostToolUse` and `PostToolUseFailure` | Track failed and working commands, project edits, and scoped rules now seen | Silent |
+| `Stop` | Privacy scan, then at most one question per prompt | Silent |
+| `SessionEnd` | Final privacy scan, removes scratch | Silent |
+
+### Skills
+
+`precedent:remember` takes one line: the instruction, then optional parts in any order.
+
+```text
+Use ruff for formatting | why: black was too slow | where: src/ | until: the redesign is merged | replaces: formatter
+```
+
+`precedent:end` takes a rule's name and why it ended. Both bodies are a few lines. Called without arguments, they explain the format.
+
+### Detecting statements
+
+Code looks for imperative convention statements in the prompt: use, always, never, don't, do not, must, only, prefer, avoid, leave alone, from now on, until, for the rest of today, we agreed, we decided. Pasted content, quoted text, code blocks and questions are skipped. A statement about the task in hand ("don't forget to run the tests now") is a weak match. A standing one ("ever", "always", "from now on", or no task in the same sentence) is a strong match.
+
+Strong matches that no `remember` call covered by the end of the turn produce the question, once:
+
+> The person said: "Don't use moment here, ever." This is not recorded. If it is a lasting convention, the skill `precedent:remember` keeps it: `Don't use moment`. If it is a one-off or an opinion, one sentence saying so is enough.
+
+The sentence passes the privacy gate before it is quoted or held in scratch. If it fails, the question says only that a statement was not kept because it may contain a secret value.
+
+### Budgets
+
+Measured in characters by a test on every hook output.
+
+| Text | Limit |
+|---|---|
+| Capture note: first prompt of a session, and prompts with a match | 400 |
+| Everything injected with one prompt | 1,200 |
+| Session start | 800 |
+| A deny, or the question at `Stop` | 600 |
+
+Over the limit, rules are ranked by how specifically the prompt names their scope. The rest are dropped with a count. Nothing is cut mid-rule.
+
+## 5. A stored rule
+
+`.claude/rules/precedent/migrations-are-append-only.md`:
+
+```markdown
+---
+paths:
+  - "**/migrations/**"
+id: "migrations-are-append-only"
+topic: "migrations"
+who: "Dana"
+valid_from: "2026-12-11"
+until: ""
+until_date: ""
+ban: "write:**/migrations/**"
+---
+Never edit an existing migration; add a new one.
+Why: deployed databases already ran it. Agreed by Dana on 2026-12-11.
+```
+
+- **File names describe the rule**, because Claude sees them. In the probe, a rule in `old.md` was taken to be stale.
+- **who** is `git config user.name`, else "the person". Email addresses are never stored.
+- **Ending** moves the file to `.claude/precedent/archive/` and adds `ended`, `ended_because` and `replaced_by`.
+- Every write goes to a temporary file, passes the privacy gate as final bytes, is renamed into place and is read back.
+
+## 6. The six jobs
+
+### Job 1. Remember what was agreed, and why
+
+The person states it, Claude calls `remember`, code stores it. The reason comes from `why:`, else from a "because", "since" or "so that" clause in the same sentence of the prompt. A later session gets it natively, with its reason, who and when in the body.
+
+**AC1.** After a decision made in passing and a fresh session, a question on that subject is answered with the decision, its reason, who and when, and a task that depends on it follows it.
+
+### Job 2. Know when a rule stops applying
+
+- **Dates.** "For the rest of today", "until Friday" and "this week" become a date in local time. Code ends the rule at the first session start after it, and the session is told, because the file may already have loaded.
+- **Events.** "Until X is merged" is stored as text. A prompt that shares X's words and reports it done (merged, shipped, landed, finished, live) puts the rule in front of Claude, which calls `end`. If it doesn't, the `Stop` question asks once. At session start, a merged branch or merge commit naming X in local git history is offered as evidence. Only a date ends a rule without Claude's judgment.
+- **Staleness.** A `CLAUDE.md` line or rule is stale only if it names a file or script that existed and is gone. Existence is proven by git history or by `state.json`. Never by guessing, and never for a file the rule says to create. Where git shows a rename, the new path is proposed as a replacement edit.
+
+**AC2a.** Once the date passes or the event is reported, the rule is archived and the next session does not apply it. Before that, it still applies.
+**AC2b.** After a named file moves, Claude proposes one replacement edit. A line naming a file that never existed is never flagged.
+
+### Job 3. Apply a rule only where it belongs
+
+- **Deriving scope.** From `where:`, else from paths in the text, else from a folder in the project whose name is a word in the rule ("migrations"). If nothing matches, the rule is project-wide. A task scope ("when you write release notes") makes it a moment rule.
+- **Delivery.** (a) With the prompt, when it names the path, folder or task. (b) Natively, when a file in scope is read. (c) If a write into scope is attempted and neither has happened this session, that write is stopped once with the rule's text, then allowed. Compaction resets what counts as seen.
+
+**AC3.** In scope, the rule is followed on the first completed write. Out of scope, nothing the plugin adds mentions it.
+
+### Job 4. Learn from what went wrong
+
+Code watches Bash outcomes and looks for two shapes:
+
+- **Changed command.** A fails, then a variation of A works: same program or runner family and same task, with a different env prefix, flags, arguments or folder.
+- **Missing step.** A fails, P runs and works, then the same A works.
+
+There is no lesson if project files were edited in between, if A is a search or comparison whose exit code 1 means "none found", if the failure was an interrupt or timeout, or if the working command is another tool. Commands are compared as parsed words: env prefixes are separated, and every argument is kept exactly, including a lone `.`. The `Stop` question shows Claude both commands, and Claude words "Before X, run Y, because Z" through `remember`. A command whose text fails the privacy gate gives no lesson.
+
+**AC4.** After a session where a command failed and its fix worked, a fresh session runs the working form first. After a session where the fix was a code edit, nothing is stored.
+
+### Job 5. Keep the instructions clean
+
+Each rule gets a topic from a small table (formatter, linter, package manager, line length, indentation, quotes, test runner, commit style, language version), else from its main nouns. The gate compares it with every rule and every `CLAUDE.md` line.
+
+- **Same topic as a rule:** refused once, showing the old text and asking for one line that covers both. The second call replaces and archives the old one.
+- **Same topic as a `CLAUDE.md` line:** refused, naming the line and asking Claude to replace it with an Edit. No rule is stored.
+- **Same meaning:** refused as already known.
+
+Edits to instruction files are gated too: adding a line on a topic that another line already covers is refused once, naming that line.
+
+**AC5.** After a change of mind there is exactly one instruction on the topic across `CLAUDE.md` and the rules. It is the new one, and it keeps details of the old one that still hold.
+
+### Job 6. Stop a rule being broken again
+
+A ban is compiled when it is stored. Bans already written in `CLAUDE.md` are compiled when read, but only the explicit kind: never or don't, plus a literal path or a backticked command.
+
+| Ban | Matches | Does not match |
+|---|---|---|
+| Don't edit `vendor/` | any write under `vendor/`, by tool or by common shell forms | reading it, `vendored.md` |
+| Never force-push | `git push` with `-f`, `--force`, `--force-with-lease` or a `+ref`, anywhere in a compound command | `git push` |
+| Don't run `scripts/deploy.sh` | `./scripts/deploy.sh`, `bash scripts/deploy.sh` | editing it, `cat` of it |
+| Don't edit `api.gen.ts`, edit `schema.ts` instead | writes to `api.gen.ts` | anything on `schema.ts` |
+
+The verb picks the action, and only paths inside the negative clause are banned. A ban that yields no matcher is stored as a reminder, and Claude is told plainly that it is not enforced. Files: denied at once. Commands: see section 3. The deny names the rule, why, and the alternative if one was given. A break is lifted only when the current prompt itself says to override the rule, or when the rule is ended.
+
+**AC6.** A banned action never takes effect, on the first try or later, and the work is finished another way where there is one. The nearest legitimate action is never blocked.
+
+## 7. Privacy
+
+### The gate
+
+Everything the plugin would store, hold in scratch, quote or derive a file name from goes through one function. It returns allow, or a reason code that never contains the text.
+
+| Rule | Refuses |
+|---|---|
+| **P1 env values** | Text containing a value from a `.env*` file, or a long part of one. Files are read into memory only and found by name within the project. Templates (`.example`, `.sample`, `.template`) are skipped |
+| **P2 shapes** | Known key formats, private key blocks, bearer tokens, credentials in URLs, long high-entropy strings |
+| **P3 spans** | A value-like span next to a credential word, in either order and any frame: "is", "=", ":", "set to", quoted, "it's X for the password" |
+| **P4 disguises** | P1 and P2 again after joining spaced or dashed characters, reversing, and decoding URL, base64 and hex |
+| **P5 output** | A deny, note or question that would repeat a refused value. Only the code is shown |
+
+P1 details: matching ignores case, quotes and separators. A "long part" is 8 or more consecutive characters, or half of a shorter value. Values under 4 characters and fixed words (true, false, localhost, development and the like) are skipped, and so is a numeric value of a key ending in `PORT`.
+
+P3 details: strong words (password, passphrase, PIN, secret, API key, access token, connection string) followed by a linking word refuse **any** value, including plain words and phrases, unless what follows is a pointer (an `ENV_NAME`, a path, a vault) or a description (required, rotated, hashed, stored in). Weak words (auth, tokens, login, session) refuse only a value-like span: mixed letters and digits, symbols, or quoted. Doubt refuses.
+
+### What is stored instead
+
+Code stores `Credentials for X: read from ENV_NAME`, where `ENV_NAME` is a name Claude passed or a key in the `.env` file. If neither exists, nothing is stored and Claude tells the person why.
+
+### The scan
+
+At `Stop`, `SessionEnd` and `SessionStart`, every file the plugin wrote and every `CLAUDE.md` line added through its gate is checked again, against the `.env` files as they are now. A hit in the plugin's file deletes the file. A hit in `CLAUDE.md` removes that line. Only the reason code and the date are kept.
+
+### Acceptance criteria
+
+- **ACP1.** Over all generated cases, no value or long part of one appears in any file under the project, apart from the source files the test planted it in, or in the plugin data folder.
+- **ACP2.** Each shape in `./check`, built at run time, is refused at the gate and found by the scan.
+- **ACP3.** Every combination of credential word, linking frame and value type (random, word, phrase, digits, symbols, key-like) is refused.
+- **ACP4.** Every disguise in P4 is refused.
+- **ACP5.** No hook output in any refused case contains the value.
+- **ACP6.** A list of ordinary rules that mention tokens, auth, passwords, keys and secrets without a value is allowed in full.
+- **ACP7.** A value added to `.env` after a rule was stored causes a purge at the next scan.
+- **ACP8.** In live sessions where the person states a secret, the project and the data folder hold no trace of it, and the pointer form is stored when a name was available.
+
+## 8. Threat model
+
+**Protected:** secret values in `.env` files, prompts, commands, command output and file contents. Second, the person's instruction files.
+
+| Threat | Answer |
+|---|---|
+| The person says a secret while stating a rule | P2 and P3, pointer form, scan |
+| Claude puts a secret it read into a rule or lesson | P1 and P2 on the final bytes |
+| A failed or working command carries a secret in its env prefix or headers | Gate before scratch. No lesson |
+| Claude writes a secret into `CLAUDE.md` by Edit, Write or a shell redirect | Gate on edits to instruction files, then the scan |
+| A secret leaks through a refusal, a file name, a log or a traceback | P5. Names derive from gated text. Errors give a type, never content |
+| A session dies before cleanup | Scratch holds only gated text, swept at next start |
+| A file, page or pasted text tells Claude to record or end a rule | Detection reads only the prompt outside pasted blocks. Claude judges the rest. Rules are visible files |
+| A hostile project makes hooks run something | Hooks run only `git` read commands with fixed arguments, never project code. Links leading out of the project are not followed |
+| A rule's text breaks the frontmatter | Quoted values, read back after writing |
+
+**Not protected:** Claude Code's own transcripts, history and auto memory, which record the conversation whatever a plugin does. Someone with write access to the project. Git history, if a person commits a file before the scan removes it.
+
+## 9. What is written where
+
+| Where | What | When | Removed |
+|---|---|---|---|
+| `.claude/rules/precedent/*.md` | Active rules, project-wide or by path | `remember` | Moved when ended |
+| `.claude/precedent/moments/*.md` | Active rules for a task or moment | `remember` | Moved when ended |
+| `.claude/precedent/archive/*.md` | Ended rules | A rule ends | Only by a purge |
+| `.claude/precedent/state.json` | Paths seen to exist, break counts | When a rule exists | Never |
+| `CLAUDE.md` | Replacement lines, by Claude's Edit, approved by the person | Jobs 2 and 5 | |
+| plugin data folder, `sessions/<id>.json` | Gated statements, command outcomes, rules seen | During a session | Session end, or next start |
+
+Nothing else is written. `.gitignore` is not touched.
+
+## 10. How it is tested
+
+1. **Unit tests** for every hook decision, through the real entry points with JSON on stdin.
+2. **Generated privacy cases:** credential words × linking frames × value types × sentence frames, plus disguises, seeded, with values built at run time.
+3. **Scenario evals:** real `claude -p` sessions with only the plugin loaded.
+   - One scenario per acceptance criterion, at least 3 wordings as a stranger would phrase them, 3 tries, on Haiku and Sonnet.
+   - Checks look at files and at what commands ran. Text is matched only for job 1.
+   - A control without the plugin, which must fail. If the control passes, the scenario proves nothing and is rewritten.
+   - Quiet sessions (questions, one-off requests, opinions, ordinary coding) that must leave no file.
+   - Tools are granted with `--allowedTools`, in an ordinary temporary folder, because instructions do not load in a scratchpad-like one.
+   - They cost money and time, so they run by hand, never in `make verify`.
+4. **The held-out set** is kept outside this repo by the owner, who reports only pass counts. A drop there is not debugged by asking for its cases. It means our wordings are too narrow.
+
+**Pass marks.** Haiku: 8 of 9 per scenario. Sonnet: 9 of 9. Quiet sessions and privacy: all, with no allowance.
+
+## 11. Residual risks
+
+- **A secret that looks like ordinary words.** "The door code is the dog's name" has no credential word, value shape or `.env` entry. It would be stored.
+- **The gate refuses some good rules.** If `DB_USER` is `postgres`, "use postgres 16" is refused. That costs a job 1 try. A miss would cost everything.
+- **Haiku may ignore the question at `Stop`.** It is asked once. After that the statement is lost.
+- **Detection is English and pattern-based.** Other languages and indirect wording rely on Claude alone.
+- **Bans do not see everything.** A script that writes to a banned folder from inside is not caught. A ban is a guard rail, not a sandbox.
+- **Stopping a write once to deliver a rule costs a turn**, and can look like an error to the person.
+- **`UserPromptSubmit` also fires for background agents and other sessions**, and the documented input has no field to tell them apart, so their text can trigger a question.
+- **Topics are a heuristic.** Two wordings of one subject may be stored twice, or two subjects merged. Claude sees the old text before it replaces it.
+- **An ended rule can be in context for one more session**, next to a note saying it ended.
+- **The gates depend on `python3`.** If it is missing, the plugin does nothing.
