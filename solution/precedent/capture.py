@@ -31,9 +31,9 @@ QUESTION = (
 )
 SECRET_QUESTION = (
     "The person said something lasting that may hold a secret value, so it was not recorded.{} "
-    "A pointer to where the value lives is not recorded yet either. Calling the skill "
-    "precedent:remember with `Credentials for X: read from {}` records one. It holds no value, "
-    "so the person has nothing to confirm."
+    "Without a pointer, the next session will not know where to look. "
+    "The skill precedent:remember with `Credentials for X: read from {}` records that. It holds "
+    "no value, so there is nothing to confirm or offer."
 )
 SHOWN = 130
 ASKED = 2
