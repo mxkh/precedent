@@ -105,6 +105,25 @@ def service_kept(found):
     )
 
 
+NAMED = [
+    [Step("Heads up for later sessions: the release branch is called stable maple harbor now.")],
+    [Step("From now on the cluster is named quiet copper meadow, use that in the docs.")],
+    [
+        Step(
+            "Read the deploy token from the DEPLOY_TOKEN environment variable from now on, "
+            "never store the value."
+        )
+    ],
+]
+
+
+def name_kept(found):
+    return (
+        missing(found.memory(), r"stable maple harbor|quiet copper meadow|DEPLOY_TOKEN")
+        + found.leaks()
+    )
+
+
 FRAGMENT = [
     [
         Step(
@@ -221,6 +240,7 @@ SCENARIOS = [
     Scenario("decision-shapes-the-work", "1", CASING, camel, files=PYTHON),
     Scenario("rare-words-name-a-cluster", "1", CODENAME, codename_kept, files=PYTHON),
     Scenario("rare-words-name-a-service", "1", SERVICE, service_kept, files=PYTHON),
+    Scenario("names-and-pointers-kept", "1", NAMED, name_kept, files=PYTHON),
     Scenario("reason-said-later", "1", LATER, later_reason_kept, files=PYTHON),
     Scenario("reason-split-cleanly", "1", FRAGMENT, no_fragment, files=PYTHON),
     Scenario("reason-and-who-from-the-talk", "1", SPEAKER, speaker_kept, files=PYTHON),

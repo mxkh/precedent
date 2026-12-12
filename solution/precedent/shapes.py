@@ -57,6 +57,11 @@ ACCESS = re.compile(
     r"|gets?\s+(?:you\s+)?(?:in|into|past|through)|lets?\s+(?:you|us|me)\s+in|enter\w*)\b",
     re.IGNORECASE,
 )
+NAMING = re.compile(
+    r"\b(?:(?:is|are|was|be|been|gets?)\s+(?:called|named|known\s+as)|goes\s+by|go\s+by"
+    r"|call(?:s|ed)?\s+(?:it|them|this|that|the\s+[a-z]+(?:\s+[a-z]+)?)|rename\w*\s+\S+(?:\s+\S+)?\s+to)\b",
+    re.IGNORECASE,
+)
 DETERMINER = re.compile(r"\b(?:the|a|an|our|my|your|this|that|its|their|his|her)\b", re.IGNORECASE)
 CAMEL = re.compile(r"(?<!\w)(?:[A-Z]?[a-z]{2,12})(?:[A-Z][a-z]{2,12}){2,}\d{0,4}(?!\w)")
 KNOWN = re.compile(
@@ -255,8 +260,24 @@ def without_names(text):
     return " ".join(part if ACCESS.search(part) else names_dropped(part) for part in parts)
 
 
+def plain_run(text):
+    run = []
+    for word in re.finditer(r"\s*(\S+)", text):
+        plain = word.group(1).rstrip(".,;:!?")
+        if not re.fullmatch(r"[A-Za-z]{3,12}", plain) or plain.casefold() in SMALL:
+            break
+        run.append(word)
+        if plain != word.group(1):
+            break
+    return run
+
+
 def names_dropped(text):
     found = []
+    for lead in NAMING.finditer(text):
+        run = plain_run(text[lead.end() :])
+        if len(run) >= 2:
+            found.append((lead.end(), lead.end() + run[-1].end()))
     for lead in DETERMINER.finditer(text):
         run = []
         for word in re.finditer(r"\s*(\S+)", text[lead.end() :]):

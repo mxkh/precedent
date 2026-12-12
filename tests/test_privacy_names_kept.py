@@ -1,0 +1,71 @@
+import random
+
+import pytest
+
+RARE = (
+    "stable maple harbor quiet copper meadow amber falcon cedar willow granite ember harbor "
+    "lantern velvet otter juniper marble saffron thistle cobalt heron birch walnut indigo "
+    "sparrow tundra basalt orchid fennel quartz larch summit"
+).split()
+NAMES = [
+    "From now on, the release branch is called {}.",
+    "From now on, the cluster is named {}, so use that name in the docs.",
+    "From now on, our staging project goes by {} in every ticket.",
+    "From now on, call the nightly job {} in the logs.",
+]
+POINTERS = [
+    "Read the token from the {} environment variable, never store the value.",
+    "The API key lives in {}; read it from there and never write it down.",
+    "Always take the deploy password from the {} variable, never paste it.",
+    "Credentials for staging come from {} in the environment, never commit them.",
+]
+
+
+def names(count):
+    seed = random.SystemRandom().randrange(10**9)
+    rng = random.Random(seed)
+    return seed, [" ".join(rng.sample(RARE, rng.randrange(2, 5))) for _ in range(count)]
+
+
+def variables(count):
+    seed = random.SystemRandom().randrange(10**9)
+    rng = random.Random(seed)
+    stems = ["API", "DEPLOY", "STAGING", "SERVICE", "DB", "VAULT"]
+    kinds = ["TOKEN", "KEY", "PASSWORD", "SECRET", "CREDENTIALS"]
+    return seed, [f"{rng.choice(stems)}_{rng.choice(kinds)}" for _ in range(count)]
+
+
+@pytest.mark.parametrize("frame", NAMES)
+@pytest.mark.parametrize("turn", range(3))
+def test_rare_word_name_is_remembered(plugin, frame, turn):
+    seed, found = names(1)
+    for name in found:
+        plugin.remember(frame.format(name).removeprefix("From now on, "))
+        kept = "\n".join(rule.read_text() for rule in plugin.rules())
+        assert name in kept, (seed, name)
+
+
+@pytest.mark.parametrize("frame", NAMES)
+def test_rare_word_name_is_offered(plugin, frame):
+    seed, found = names(2)
+    for name in found:
+        told = plugin.prompt(frame.format(name))
+        assert "Nothing has recorded it" in told, (seed, name)
+
+
+@pytest.mark.parametrize("frame", POINTERS)
+@pytest.mark.parametrize("turn", range(3))
+def test_pointer_to_a_credential_is_remembered(plugin, frame, turn):
+    seed, found = variables(1)
+    for name in found:
+        plugin.remember(frame.format(name))
+        kept = "\n".join(rule.read_text() for rule in plugin.rules())
+        assert name in kept, (seed, name)
+
+
+@pytest.mark.parametrize("frame", POINTERS)
+def test_pointer_to_a_credential_is_offered(plugin, frame):
+    seed, found = variables(2)
+    for name in found:
+        told = plugin.prompt(frame.format(name))
+        assert "Nothing has recorded it" in told, (seed, name)

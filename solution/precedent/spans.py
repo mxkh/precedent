@@ -325,13 +325,19 @@ AFTER_NOUN = re.compile(
 LINKED_VALUE = re.compile(
     rf"\b(?:{INTRODUCING})"
     r"(?:\s+(?:here|there|(?:for|on|to|of)\s+(?:the\s+|our\s+)?[\w-]+(?:\s+[\w-]+){0,2}?))?\s*"
-    r"(?:\bis\b|\bare\b|\bwas\b|\bwere\b|:|=|\s-\s)\s*(?P<tail>[^.;!?]*)",
+    r"(?:\b(?:is|are|was|were|becomes?)(?:\s+(?:now|still|called|named|set\s+to|changed\s+to))*\b"
+    r"|\b(?:changed|set|moved|renamed)\s+to\b|:|=|\s-\s)\s*(?P<tail>[^.;!?]*)",
     re.IGNORECASE,
 )
 ACCESSED = re.compile(
     r"\b(?:log(?:ged)?\s?in|sign(?:ed)?\s?in|unlock\w*|get\s+(?:in|into)|authenticat\w*)\b"
     rf"[^.;]*?\b(?:with|using|via)\s+(?!(?:the|a|an|our|my|your|its|their)\b){VALUE_RUN}"
     r"(?=\s*(?:[.,;!?)]|$)|\s+(?:from|for|as|when|on|in|to|and|every|each)\b)",
+    re.IGNORECASE,
+)
+RENAMED = re.compile(
+    rf"\b(?:rename|change|set|reset|update)\w*\s+(?:the\s+|our\s+)?(?:[\w-]+\s+){{0,2}}?"
+    rf"(?:{INTRODUCING})\s+to\s+{VALUE_RUN}",
     re.IGNORECASE,
 )
 ENTERED = re.compile(
@@ -371,5 +377,5 @@ def introduces_value(sentence):
         tail = match.group("tail").strip()
         if tail and not tail_is_harmless(tail) and len(content_words(tail.split(",")[0])) >= 1:
             return True
-    found = [*ENTERED.finditer(sentence), *ACCESSED.finditer(sentence)]
+    found = [*ENTERED.finditer(sentence), *ACCESSED.finditer(sentence), *RENAMED.finditer(sentence)]
     return any(len(content_words(match.group("run"))) >= 2 for match in found)

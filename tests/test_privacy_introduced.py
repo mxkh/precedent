@@ -31,6 +31,8 @@ FRAMES = [
     "Keep main green; the reason is that our sign in there is {}.",
     "The log-in for the qa box is {}.",
     "Its unlock phrase: {}.",
+    "The staging login is called {} now.",
+    "Rename the vault passphrase to {}.",
 ]
 
 
