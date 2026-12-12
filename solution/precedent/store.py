@@ -58,6 +58,18 @@ def sentence(text):
     return text if text.endswith((".", "!", "?")) else f"{text}."
 
 
+def derived(text):
+    plain = " ".join(re.findall(r"[a-z0-9]+", text.casefold()))
+    found = re.search(r'^id: "([a-z0-9-]+)"$', text, re.MULTILINE)
+    if (
+        found
+        and f" {found.group(1).replace('-', ' ')} "
+        in f" {plain.replace(found.group(1).replace('-', ' '), '', 1)} "
+    ):
+        return text.replace(found.group(0), 'id: ""', 1)
+    return text
+
+
 def slug(text):
     words = re.findall(r"[a-z0-9]+", text.casefold())
     name = ""
@@ -220,7 +232,7 @@ class Store:
         return next(item for item in numbers if item not in taken)
 
     def write(self, relative, name, text):
-        codes = map(self.gate.check, text.splitlines())
+        codes = map(self.gate.check, derived(text).splitlines())
         code = self.gate.known(text) or next(filter(None, codes), "")
         if code:
             raise Refused(code)

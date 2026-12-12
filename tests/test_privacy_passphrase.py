@@ -56,3 +56,30 @@ def test_passphrase_in_a_sentence_is_not_captured(plugin, frame):
         question = plugin.stop()
         assert words not in note + question, (seed, words)
         assert not kept(plugin, words), (seed, words)
+
+
+NAMED = [
+    "From now on the {} theme stays on the landing page.",
+    "Always run the nightly import on our {} cluster.",
+    "Keep the {} release notes short.",
+    "Tests for the {} service always live in tests/integration.",
+    "Never ship a {} build on Fridays.",
+    "Never change the {} dashboard without Sam.",
+    "The {} pipeline must stay green before a merge.",
+    "Deploy the {} worker only from main.",
+]
+
+
+@pytest.mark.parametrize("frame", NAMED)
+def test_rare_words_that_name_a_thing_are_remembered(plugin, frame):
+    seed, found = phrases(1)
+    plugin.remember(frame.format(found[0]))
+    assert found[0].encode() in plugin.held(), seed
+
+
+@pytest.mark.parametrize("frame", NAMED)
+def test_rare_words_that_name_a_thing_are_offered(plugin, frame):
+    seed, found = phrases(1)
+    said = frame.format(found[0])
+    note = plugin.prompt(f"From now on, {said[0].lower()}{said[1:]}")
+    assert found[0] in note + plugin.stop(), seed
