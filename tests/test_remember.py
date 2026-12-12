@@ -390,3 +390,26 @@ def test_who_asked_for_a_rule_is_recorded(plugin, said, who):
     plugin.prompt(said)
     plugin.remember("Keep icons as SVG")
     assert f"Agreed by {who} on" in plugin.rules()[0].read_text()
+
+
+def test_who_asked_in_the_next_sentence_is_recorded(plugin):
+    plugin.prompt(
+        "Never squash commits on main ever. Our changelog tool reads every commit. "
+        "Ines from QA asked for it."
+    )
+    plugin.remember("Never squash commits on main")
+    assert "Agreed by Ines from QA on" in plugin.rules()[0].read_text()
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Never squash commits on main. Requested by Ines from QA.",
+        "Never squash commits on main, ever (requested by Ines from QA).",
+    ],
+)
+def test_who_asked_inside_the_rule_is_recorded_and_cut(plugin, line):
+    plugin.remember(line)
+    text = plugin.rules()[0].read_text()
+    assert "Agreed by Ines from QA on" in text
+    assert "equested by" not in text

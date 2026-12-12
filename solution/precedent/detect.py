@@ -63,6 +63,8 @@ LASTING = [
         r"^when(?:ever)? (?:you|we|\w+ing)\b.+,",
         r"\b(?:is|are) (?:frozen|deprecated|generated)\b",
         r"\b(?:stays?|remains?) (?:frozen|locked|read-only)\b.*\b(?:until|till)\b",
+        r"\b(?:asked|asks|wants?|wanted|requested|told)\s+(?:us|me|you|everyone|the team)\s+to\s+"
+        r"(?:always|never|not|keep|stay|use|only)\b",
     )
 ]
 STATE_OF_THINGS = re.compile(

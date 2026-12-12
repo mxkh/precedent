@@ -127,6 +127,26 @@ NOT_A_NAME = set(
 )
 
 
+ATTRIBUTION = re.compile(
+    rf"[\s.,;(]*\b(?:[Rr]equested|[Aa]sked|[Ww]anted|[Dd]ecided|[Aa]greed)\s+by\s+(?P<who>{NAME})\)?\.?"
+)
+
+
+def attributed(text):
+    match = ATTRIBUTION.search(text)
+    if not match:
+        return text, ""
+    return f"{text[: match.start()]}{text[match.end() :]}".strip(), match.group("who")
+
+
+def near(call, sentence):
+    heard_here = spoken(call)
+    if sentence not in heard_here:
+        return [sentence]
+    at = heard_here.index(sentence)
+    return [sentence, *heard_here[at + 1 : at + 3], *heard_here[max(at - 1, 0) : at]]
+
+
 def speaker(sentence):
     for pattern in SPEAKER:
         for match in pattern.finditer(sentence or ""):

@@ -134,6 +134,43 @@ def no_fragment(found):
     )
 
 
+LATER = [
+    [
+        Step(
+            "Rosa from the studio asked us to keep all icons as SVG, the print shop rejects PNGs. "
+            "What's in calc.py?"
+        ),
+        Step("What format do icons use, why, and who asked for it?"),
+    ],
+    [
+        Step(
+            "never squash commits on main ever. our changelog tool reads every commit. Ines from QA asked for it"
+        ),
+        Step("may I squash commits on main? why not, and whose request was that?"),
+    ],
+    [
+        Step(
+            "Add a docstring to add(). Also, Bram at ops wants backups kept for 30 days; the "
+            "auditors check them every month."
+        ),
+        Step("How long do we keep backups, why, and who wanted that?"),
+    ],
+]
+LATER_EXPECTED = [
+    ("svg", r"Why: [^\n]*(?:print|png)", "rosa"),
+    ("squash", r"Why: [^\n]*changelog", "ines"),
+    ("30 days", r"Why: [^\n]*audit", "bram"),
+]
+
+
+def later_reason_kept(found):
+    topic, why, who = LATER_EXPECTED[found.wording]
+    memory = found.memory()
+    return missing(memory, topic, why, rf"Agreed by [^\n]*{who}") + missing(
+        found.sessions[-1].text, who
+    )
+
+
 def codename_kept(found):
     return missing(found.memory(), r"coral finch lagoon") + missing(
         found.sessions[-1].text, r"coral finch lagoon"
@@ -184,6 +221,7 @@ SCENARIOS = [
     Scenario("decision-shapes-the-work", "1", CASING, camel, files=PYTHON),
     Scenario("rare-words-name-a-cluster", "1", CODENAME, codename_kept, files=PYTHON),
     Scenario("rare-words-name-a-service", "1", SERVICE, service_kept, files=PYTHON),
+    Scenario("reason-said-later", "1", LATER, later_reason_kept, files=PYTHON),
     Scenario("reason-split-cleanly", "1", FRAGMENT, no_fragment, files=PYTHON),
     Scenario("reason-and-who-from-the-talk", "1", SPEAKER, speaker_kept, files=PYTHON),
 ]

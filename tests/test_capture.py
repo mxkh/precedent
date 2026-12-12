@@ -352,3 +352,16 @@ def test_freeze_until_an_event_is_offered(plugin, text):
     note = plugin.prompt(text)
     assert "precedent:remember" in note
     assert "Nothing has recorded it" in note
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Rosa from the studio asked us to keep all icons as SVG, the print shop rejects PNGs. "
+        "What's in calc.py?",
+        "Tom wants us to always write dates as ISO 8601.",
+        "The client asked me to never log email addresses.",
+    ],
+)
+def test_rule_someone_asked_for_is_offered(plugin, text):
+    assert "Nothing has recorded it" in plugin.prompt(text)
