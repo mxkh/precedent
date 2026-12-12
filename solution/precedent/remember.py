@@ -1,7 +1,7 @@
 import datetime
 import re
 
-from precedent import bans, derive, detect, ending, said, subjects, topics
+from precedent import bans, derive, detect, ending, said, subjects, topics, words
 from precedent.privacy import person
 from precedent.store import Refused, Rule, flat
 
@@ -38,6 +38,19 @@ def refusal(call, line):
     return subjects.refusal(call, parse_line(line))
 
 
+UNTIL_TAIL = re.compile(r"[\s.]*\b(?:until|till)\s*:[^.]*\.?\s*$", re.IGNORECASE)
+NAMES_AN_END = re.compile(r"\b(?:until|till)\b", re.IGNORECASE)
+
+
+def echoes_reason(until, reasons):
+    wanted = ending.event_stems(until)
+    return bool(wanted) and any(
+        NAMES_AN_END.search(reason) and wanted <= words.stems(reason)
+        for reason in reasons
+        if reason
+    )
+
+
 def build(call, line):
     parts = parse_line(line)
     text = parts["text"]
@@ -56,6 +69,10 @@ def build(call, line):
         derive.end(item, until, today) for item, until in ((text, parts["until"]), (spoken, ""))
     ]
     until, until_date = next((item for item in found if item[0]), ("", ""))
+    reasons = [parts["why"], derive.split_reason(sentence)[1]]
+    if until and echoes_reason(until, reasons):
+        until, until_date = "", ""
+        text = UNTIL_TAIL.sub("", text)
     scope = derive.paths(text, parts["where"], call.root)
     reason = parts["why"] or derive.reason(sentence)
     return Rule(

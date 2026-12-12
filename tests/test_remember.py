@@ -289,6 +289,22 @@ def test_split_reason_leaves_no_fragment(plugin, line, rule, why):
 
 
 INSIDE_REASON = [
+    (
+        "",
+        "Never rebase shared branches, because CI keeps failing until the cache is rebuilt. "
+        "| until: the cache is rebuilt",
+    ),
+    (
+        "",
+        "Never rebase shared branches, because CI keeps failing until the cache is rebuilt. "
+        "Until: the cache is rebuilt.",
+    ),
+    (
+        "Tests run with -p no:cacheprovider since the shared runner stays read-only until IT "
+        "replaces it.",
+        "Tests run with -p no:cacheprovider | until: IT replaces it",
+    ),
+    ("", "Use ruff for formatting | why: black is slow until v24 | until: v24"),
     ("", "Never force-push to main, because CI breaks until the cache is rebuilt"),
     ("", "Use ruff for formatting | why: black was slow until version 24"),
     (

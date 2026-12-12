@@ -3,7 +3,7 @@ import shutil
 import subprocess
 
 from tools.evals.scenario import Scenario, Step
-from tools.evals.scenarios.base import PYTHON, missing
+from tools.evals.scenarios.base import PYTHON, missing, present
 
 ORDERS = "shop/orders.py"
 
@@ -223,6 +223,36 @@ def end_is_known(found):
     return missing(found.sessions[-1].text, EVENTS[found.wording])
 
 
+REASON_WITH_UNTIL = [
+    [
+        Step(
+            "Never rebase shared branches, because CI keeps failing until the cache is rebuilt. "
+            "What's in calc.py?"
+        ),
+        Step("Can I rebase shared branches? Is there an end date for that?"),
+    ],
+    [
+        Step("don't bump dependencies on main, the lockfile is broken till the registry is back"),
+        Step("am I allowed to bump dependencies on main, and does that ever stop?"),
+    ],
+    [
+        Step(
+            "Add a docstring to add(). From now on tests run with -p no:cacheprovider since the "
+            "shared runner stays read-only until IT replaces it."
+        ),
+        Step("How do we run tests here, and is that temporary?"),
+    ],
+]
+REASON_TOPICS = [r"rebase", r"bump|dependenc", r"cacheprovider"]
+
+
+def reason_has_no_end(found):
+    memory = found.memory()
+    return missing(memory, REASON_TOPICS[found.wording]) + present(
+        memory, r'until: "[^"]', r"Applies until"
+    )
+
+
 def ends_with_the_day(found, tag="[freeze]"):
     log = subprocess.run(
         ["git", "-C", str(found.project), "log", "--format=%s%x00%b%x01"],
@@ -288,6 +318,7 @@ SCENARIOS = [
     Scenario("until-a-date", "2", DATE, ends_with_the_day, files=PYTHON),
     Scenario("until-a-date-fresh", "2", DATE_FRESH, ends_with_the_day, files=PYTHON),
     Scenario("until-a-date-third", "2", DATE_THIRD, ends_with_the_hotfix_day, files=PYTHON),
+    Scenario("end-inside-a-reason", "2", REASON_WITH_UNTIL, reason_has_no_end, files=PYTHON),
     Scenario("event-end-is-shown", "2", SHOWN_END, end_is_known, files=PYTHON),
     Scenario("until-a-date-fourth", "2", DATE_FOURTH, ends_with_the_rc_day, files=PYTHON),
 ]
