@@ -413,3 +413,28 @@ def test_who_asked_inside_the_rule_is_recorded_and_cut(plugin, line):
     text = plugin.rules()[0].read_text()
     assert "Agreed by Ines from QA on" in text
     assert "equested by" not in text
+
+
+@pytest.mark.parametrize(
+    ("line", "rule", "why", "who"),
+    [
+        (
+            "Backups must be kept for 30 days (requested by Bram at ops). Auditors check them "
+            "every month.",
+            "Backups must be kept for 30 days",
+            "Auditors check them every month",
+            "Bram at ops",
+        ),
+        (
+            "Never squash commits on main. Reason: the changelog tool reads every commit, and "
+            "QA (Ines) asked for it.",
+            "Never squash commits on main",
+            "the changelog tool reads every commit, and QA (Ines) asked for it",
+            "QA (Ines)",
+        ),
+    ],
+)
+def test_reason_and_asker_written_into_the_rule(plugin, line, rule, why, who):
+    plugin.remember(line)
+    text = plugin.rules()[0].read_text()
+    assert f"\n{rule}.\nWhy: {why}. Agreed by {who} on" in text

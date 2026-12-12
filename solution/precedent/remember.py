@@ -79,6 +79,8 @@ def build(call, line):
         text=text,
         reason=reason,
         who=named
+        or said.speaker(text)
+        or said.speaker(parts["why"])
         or next(filter(None, map(said.speaker, said.near(call, sentence))), "")
         or person(call.root),
         paths=scope,

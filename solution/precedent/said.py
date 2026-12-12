@@ -107,7 +107,7 @@ def mentions(call, text):
 
 GROUP = r"[Tt]he\s+[\w-]+\s+(?:team|squad|group|guild|leads|owners)"
 NAME = (
-    rf"(?:{GROUP}|[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)"
+    rf"(?:{GROUP}|[A-Z]{{2,}}\s+\([A-Z][a-z]+\)|[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)"
     r"(?:\s+(?:from|at|of|on)\s+(?:the\s+)?[A-Za-z][\w-]*(?:\s+team)?)?"
 )
 SPEAKER = (
@@ -128,7 +128,7 @@ NOT_A_NAME = set(
 
 
 ATTRIBUTION = re.compile(
-    rf"[\s.,;(]*\b(?:[Rr]equested|[Aa]sked|[Ww]anted|[Dd]ecided|[Aa]greed)\s+by\s+(?P<who>{NAME})\)?\.?"
+    rf"[\s.,;(]*\b(?:[Rr]equested|[Aa]sked|[Ww]anted|[Dd]ecided|[Aa]greed)\s+by\s+(?P<who>{NAME})\)?"
 )
 
 

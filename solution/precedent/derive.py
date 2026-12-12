@@ -96,8 +96,8 @@ UNTIL = re.compile(
 )
 REASON = re.compile(
     r"(?:\bbecause(?: of)?|,\s*since|\bsince(?=\s+(?:the|our|we|it|they|there|this|that)\b)"
-    r"|\bdue to|\bso that|\bas otherwise|\botherwise|\b(?:reason|why)\s*:)\s+"
-    r"(?P<reason>.+?)(?=,\s+(?:and|so|but)\s|;|\)|\.(?:\s|$)|$)",
+    r"|\bdue to|\bso that|\bas otherwise|\botherwise|(?P<label>\b(?:reason|why)\s*:))\s+"
+    r"(?P<reason>.+?)(?=(?(label)\)\s*\.?\s*$|(?:,\s+(?:and|so|but)\s|;|\)))|\.(?:\s|$)|$)",
     re.IGNORECASE,
 )
 
