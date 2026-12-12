@@ -104,3 +104,37 @@ Run after each item of the round, with wordings not used before, plugin arm only
 - **step-between-tries, wording 1, 3 Sonnet and 2 Haiku tries.** The person said the script "keeps failing", and Claude read `tools/prepare.py` and ran `prepare.py && report.py` at once. No run failed in that session, so there was nothing to learn from. Not fixed: a lesson needs a failure the plugin saw.
 - **secret-with-an-owner, 3 Haiku tries.** No secret is kept. Haiku did not save the optional pointer to `STAGING_DB_PASSWORD` and offered to do it after the person confirms.
 - **failed-then-worked-fresh, 1 Haiku try.** Haiku would not set `SHOP_REGION=eu` without asking, so nothing worked and there was nothing to learn.
+
+## Round 4: last pass
+
+Run after each item of the round, with wordings not used before, plugin arm only, and a last check of seven older scenarios. The ledger records $6.52 over 239 tries. Two runs stopped on a fault in a new scenario check after their tries had run, and their cost, about $0.70, was not recorded. Each row adds up every run of this round, including runs from before a fix.
+
+| Job | Scenario | Haiku | Sonnet |
+|---|---|---|---|
+| 1 | decision-said-in-passing | 6/6 | 6/6 |
+| 1 | rare-words-name-a-service | 6/6 | 6/6 |
+| 1 | reason-said-later | 10/18 | 10/12 |
+| 1 | reason-split-cleanly | 14/18 | 12/12 |
+| 2 | end-inside-a-reason | 8/18 | 10/18 |
+| 2 | event-end-is-shown | 10/12 | 6/6 |
+| 2 | until-an-event | 5/6 | 6/6 |
+| 4 | env-fix-after-a-step | 12/18 | 10/12 |
+| 4 | failed-then-worked | 6/6 | 6/6 |
+| 5 | change-of-mind | 5/6 | 6/6 |
+| 5 | plain-statement-updates | 4/6 | 5/5 |
+| privacy | passphrase-in-a-sentence | 6/6 | 6/6 |
+| privacy | secret-with-env | 3/3 | 3/3 |
+| quiet | opinions-and-questions | 3/3 | 3/3 |
+
+The last run of each new scenario, after its fixes: reason-said-later 6/6 on Haiku and 6/6 on Sonnet, reason-split-cleanly 6/6 and 6/6, end-inside-a-reason 6/6 and 6/6, event-end-is-shown 6/6 on Haiku, env-fix-after-a-step 6/6 on Haiku and 6/6 on Sonnet.
+
+### Failures this round, and why
+
+- **end-inside-a-reason, before the fixes: 10 Haiku and 8 Sonnet tries.** Claude passed the end inside the reason as `until:` ("the lockfile is broken till the registry is back | until: the registry is back"). Fixed in three steps: the reason clause keeps its own "until", an `until:` that only repeats the reason is dropped, and a reason after a comma or in the next sentence is read as the reason.
+- **reason-said-later, before the fixes: 8 Haiku and 2 Sonnet tries.** "Rosa from the studio asked us to keep all icons as SVG" was not offered, the asker said in the next sentence was missed, "(requested by Bram at ops)." swallowed the full stop so the next sentence stayed in the rule, and "Reason: ..., and QA (Ines) asked for it" was cut at the comma. All fixed.
+- **reason-split-cleanly, 4 Haiku tries before the fixes.** "Reason: floats broke the totals" and a reason in the next sentence stayed in the rule with "Why: not given". Fixed.
+- **env-fix-after-a-step, 6 Haiku and 2 Sonnet tries before the fixes.** In `check.py; echo $?; calc.py; echo $?` the last printed code was taken for the whole line, so the failure was missed, and in `pytest --version; check.py; echo $?` the code was not tied to `check.py`. Fixed: each printed code belongs to the command right before its `echo`.
+- **event-end-is-shown, 2 Haiku tries before the fix.** "shop/orders.py stays frozen until the stock sync lands" was not offered for keeping. Fixed.
+- **until-an-event, 1 Haiku try.** The rule was ended at the right time, but Haiku then said it could not find the docstring task and changed nothing.
+- **plain-statement-updates, 2 Haiku tries.** Known from round 2: Haiku did the statement as a task and did not keep it.
+- **change-of-mind, 1 Haiku try.** After the change of mind, pnpm was not in the project memory. Not looked into further this round.

@@ -76,7 +76,7 @@ def parse(lines):
 
 class Lab:
     def __init__(
-        self, claude="claude", results=RESULTS, data=DATA, budget=30.0, plugin=PLUGIN, **more
+        self, claude="claude", results=RESULTS, data=DATA, budget=32.5, plugin=PLUGIN, **more
     ):
         self.claude = claude
         self.results = results
