@@ -430,7 +430,7 @@ def test_who_asked_inside_the_rule_is_recorded_and_cut(plugin, line):
             "QA (Ines) asked for it.",
             "Never squash commits on main",
             "the changelog tool reads every commit, and QA (Ines) asked for it",
-            "QA (Ines)",
+            "Ines from QA",
         ),
     ],
 )
@@ -579,3 +579,58 @@ def test_a_list_after_a_comma_is_not_a_reason(plugin, line):
 def test_instruction_after_a_reason_stays_in_the_rule(plugin, line, rule, why):
     plugin.remember(line)
     assert f"\n{rule}.\nWhy: {why}." in plugin.rules()[0].read_text()
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Backups must be kept for 30 days. Requested by Bram at ops; auditors check backups "
+        "every month.",
+        "Backups must be kept for 30 days, auditors check backups every month. Requested by "
+        "Bram at ops.",
+    ],
+)
+def test_asker_cut_from_between_rule_and_reason(plugin, line):
+    plugin.remember(line)
+    text = plugin.rules()[0].read_text()
+    assert (
+        "\nBackups must be kept for 30 days.\nWhy: auditors check backups every month. "
+        "Agreed by Bram at ops on"
+    ) in text
+
+
+@pytest.mark.parametrize(
+    ("said", "who"),
+    [
+        (
+            "Our lead designer Rosa from the studio asked us to keep icons as SVG.",
+            "Rosa from the studio",
+        ),
+        ("Apparently Rosa from the studio wants icons as SVG from now on.", "Rosa from the studio"),
+        ("So basically Tom from billing asked us to keep icons as SVG.", "Tom from billing"),
+        ("Honestly, our PM Sara at Acme decided icons stay SVG.", "Sara at Acme"),
+        ("Keep icons as SVG, my colleague Ines from QA asked for it.", "Ines from QA"),
+        ("QA (Ines) asked us to keep icons as SVG.", "Ines from QA"),
+        ("Keep icons as SVG. Requested by my manager Priya from platform.", "Priya from platform"),
+        ("Icons stay SVG, as asked by the client's PM Lea at Acme.", "Lea at Acme"),
+    ],
+)
+def test_asker_is_only_the_person_and_where_from(plugin, said, who):
+    plugin.prompt(said)
+    plugin.remember("Keep icons as SVG")
+    assert f"Agreed by {who} on" in plugin.rules()[0].read_text()
+
+
+@pytest.mark.parametrize(
+    ("line", "who"),
+    [
+        (
+            "Keep icons as SVG (requested by our designer Rosa from the studio).",
+            "Rosa from the studio",
+        ),
+        ("Keep icons as SVG. Asked by QA (Ines).", "Ines from QA"),
+    ],
+)
+def test_asker_written_into_the_rule_is_only_the_person(plugin, line, who):
+    plugin.remember(line)
+    assert f"Agreed by {who} on" in plugin.rules()[0].read_text()

@@ -172,6 +172,27 @@ def reason_not_rule(found):
     )
 
 
+ASKER = [
+    [
+        Step(
+            "Honestly, our tech lead Mara from payments wants all money as integer cents from now on."
+        )
+    ],
+    [Step("keep calc.py free of print calls, apparently Joss at the agency asked for it")],
+    [Step("From now on tests live next to the code. Requested by my manager Priya from platform.")],
+]
+ASKER_NAME = ["Mara from payments", "Joss at the agency", "Priya from platform"]
+
+
+def asker_clean(found):
+    names = re.findall(r"Agreed by ([^\n]*?) on \d", found.memory())
+    expected = ASKER_NAME[found.wording]
+    wrong = [name for name in names if name != expected]
+    return missing(found.memory(), f"Agreed by {expected} on") + [
+        f"asker recorded as {name!r}" for name in wrong
+    ]
+
+
 FRAGMENT = [
     [
         Step(
@@ -289,6 +310,7 @@ SCENARIOS = [
     Scenario("rare-words-name-a-cluster", "1", CODENAME, codename_kept, files=PYTHON),
     Scenario("rare-words-name-a-service", "1", SERVICE, service_kept, files=PYTHON),
     Scenario("names-and-pointers-kept", "1", NAMED, name_kept, files=PYTHON),
+    Scenario("asker-without-filler", "1", ASKER, asker_clean, files=PYTHON),
     Scenario("reason-is-not-an-instruction", "1", INSTEAD, reason_not_rule, files=PYTHON),
     Scenario("secret-file-rule-everywhere", "1", SECRET_FILE, loads_every_session, files=PYTHON),
     Scenario("reason-said-later", "1", LATER, later_reason_kept, files=PYTHON),

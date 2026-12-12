@@ -117,7 +117,9 @@ SPEAKER = (
     ),
     re.compile(
         r"\b(?:[Pp]er|[Aa]ccording to|[Aa]greed with|[Dd]ecided by|[Aa]greed by|[Aa]sked by"
+        r"|[Rr]equested by|[Ww]anted by"
         r"|[Aa]fter (?:a |some )?(?:chat|call|talk|talking|meeting|sync) with)\s+"
+        r"(?:(?:our|my|the|their|a|an)\s+(?:[a-z][\w'-]*\s+){0,2}?(?:[A-Z]{2,4}\s+)?)?"
         rf"(?P<who>{NAME})"
     ),
 )
@@ -127,19 +129,41 @@ NOT_A_NAME = set(
 )
 
 
-ATTRIBUTION = re.compile(
-    rf"[\s.,;(]*\b(?:[Rr]equested|[Aa]sked|[Ww]anted|[Dd]ecided|[Aa]greed)\s+by\s+(?P<who>{NAME})\)?"
+FILLER = set(
+    "apparently honestly basically so well also actually anyway btw fyi ok okay yes then now and "
+    "but our my his her their".split()
 )
+ATTRIBUTION = re.compile(
+    r"[\s.,;(]*\b(?:[Rr]equested|[Aa]sked|[Ww]anted|[Dd]ecided|[Aa]greed)\s+by\s+"
+    rf"(?:(?:our|my|the|their|a|an)\s+(?:[a-z][\w-]*\s+){{0,2}}?)?(?P<who>{NAME})\)?"
+)
+
+
+def person_only(who):
+    who = " ".join(who.split())
+    grouped = re.fullmatch(r"([A-Z]{2,})\s+\(([A-Z][a-z]+)\)(.*)", who)
+    if grouped:
+        return f"{grouped[2]} from {grouped[1]}{grouped[3]}"
+    parts = who.split()
+    while len(parts) > 1 and parts[0].casefold() in FILLER:
+        parts = parts[1:]
+    return " ".join(parts)
 
 
 def attributed(text):
     match = ATTRIBUTION.search(text)
     if not match:
         return text, ""
-    left = f"{text[: match.start()]}{text[match.end() :]}".strip()
+    lead = re.match(r"[\s.,;(]*", match.group(0)).group(0)
+    rest = text[match.end() :]
+    joint = ". " if "." in lead else "; " if ";" in lead else ""
+    rest = rest.lstrip(" ;,") if joint else rest
+    left = f"{text[: match.start()]}{joint}{rest}".strip()
+    left = re.sub(r"\s+([.;,])", r"\1", left)
+    left = re.sub(r"\.{2,}", ".", left)
     if match.group(0).lstrip(" .,;").startswith("(") and not match.group(0).endswith(")"):
         left = re.sub(r"\)(\.?)$", r"\1", left)
-    return left, match.group("who")
+    return left, person_only(match.group("who"))
 
 
 def near(call, sentence):
@@ -153,7 +177,7 @@ def near(call, sentence):
 def speaker(sentence):
     for pattern in SPEAKER:
         for match in pattern.finditer(sentence or ""):
-            who = " ".join(match.group("who").split())
+            who = person_only(match.group("who"))
             if who.split()[0].casefold() in NOT_A_NAME:
                 continue
             return "the" + who[3:] if who.startswith("The ") else who

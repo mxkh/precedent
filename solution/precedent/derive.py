@@ -296,7 +296,7 @@ BARE_SUBJECT = re.compile(
     r"[a-z][\w-]*\s+(?:is|are|was|were|has|have|had|can'?t|cannot|won'?t|don'?t|didn'?t|"
     r"broke|break|made|took|ran|went|lost|got|hit|kept|left|caused|\w+ed|overwrite|overwrites"
     r"|clobber|clobbers|reset|resets|drift|drifts|leak|leak?s|fail|fails|crash|crashes)\b"
-    r"|^[A-Za-z][a-z]+s\s+[a-z]+\s+(?:it|them|us|the|our|every|each|all|any|an?)\b",
+    r"|^[A-Za-z][a-z]+s\s+(?!and\b|or\b)[a-z]+\s+[a-z]+\b",
     re.IGNORECASE,
 )
 
