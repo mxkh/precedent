@@ -382,3 +382,14 @@ def test_a_successful_setup_between_does_not_hide_the_changed_environment(plugin
     question = plugin.stop()
     assert "SHOP_REGION=eu python3 tools/check.py" in question
     assert "venv" not in question
+
+
+def test_printed_code_belongs_to_the_command_right_before_it(plugin):
+    plugin.prompt("Run the checks")
+    printed(
+        plugin,
+        'python3 -m pytest --version 2>&1; python3 tools/check.py; echo "exit=$?"',
+        "No module named pytest\nerror: SHOP_REGION must be eu\nexit=1\n",
+    )
+    printed(plugin, 'SHOP_REGION=eu python3 tools/check.py; echo "exit=$?"', "ok\nexit=0\n")
+    assert "SHOP_REGION=eu python3 tools/check.py" in plugin.stop()

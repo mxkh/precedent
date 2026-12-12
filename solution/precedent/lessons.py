@@ -113,7 +113,7 @@ def described(command, folder, exported):
 
 
 def parsed(call):
-    found, exported, folder, edits = [], [], "", False
+    found, exported, folder, edits, slots = [], [], "", False, 0
     for command in simple_commands(call.command):
         if not command.words:
             exported += command.assignments
@@ -124,7 +124,11 @@ def parsed(call):
             exported += [tuple(word.split("=", 1)) for word in command.words[1:] if "=" in word]
         if any(True for _ in written_paths(command, call.cwd, call.root)):
             edits = edits or command.name in ("sed", "gsed", "perl", "git", "patch", "tee", "cat")
-        if command.name not in READ_ONLY:
+        if command.name == "echo" and "$?" in command.source:
+            if found and "slot" not in found[-1]:
+                found[-1]["slot"] = slots
+            slots += 1
+        elif command.name not in READ_ONLY:
             found.append(described(command, folder, exported))
     return found, edits
 
@@ -244,9 +248,10 @@ def after(call):
     if edits:
         call.state["edits"] = call.state.get("edits", 0) + 1
     codes = printed_codes(call)
-    if len(found) > 1 and len(codes) == len(found):
-        for run, code in zip(found, codes, strict=True):
-            record(call, [run], code != "0")
+    coded = [run for run in found if run.get("slot", len(codes)) < len(codes)]
+    if coded and (len(found) > 1 or len(codes) > 1):
+        for run in coded:
+            record(call, [run], codes[run.pop("slot")] != "0")
         return
     if failed is None or not found:
         return
