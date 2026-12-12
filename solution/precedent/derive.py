@@ -274,10 +274,41 @@ def reason(text):
     return match.group("reason").strip() if match else ""
 
 
+IMPERATIVE = re.compile(
+    r"^(?:please\s+)?(?:use|run|keep|never|always|don'?t|do|avoid|prefer|add|put|name|write|make"
+    r"|leave|skip|pin|call|set|start|stop|deploy|ship|test|check|format|lint|commit|push|merge"
+    r"|rebase|squash|tag|install|build|import|export|open|close|ask|tell|let|stay|store|send"
+    r"|read|follow|only|no)\b|\b(?:must|should|always|never|shall)\b",
+    re.IGNORECASE,
+)
+SUBJECT = re.compile(
+    r"^(?:the|our|we|it|they|this|that|its|their|my|your|these|those|[A-Z]{2,}\w*|[A-Z][a-z]+)\b"
+)
+FINITE = re.compile(
+    r"^\S+(?:\s+\S+){0,2}?\s+(?:is|are|was|were|has|have|had|can'?t|cannot|won'?t|doesn'?t"
+    r"|don'?t|didn'?t|keeps?|kept|\w+ed|\w{3,}s)\b",
+    re.IGNORECASE,
+)
+
+
+def later_reason(text):
+    found = re.split(r"(?<=[.!?])\s+", text.strip(), maxsplit=1)
+    if len(found) == 2 and found[1] and not IMPERATIVE.search(found[1]):
+        return found[0].rstrip(".!? "), found[1].rstrip(".!? ")
+    head, mark, rest = text.partition(";")
+    if mark and rest.strip() and not IMPERATIVE.search(rest.strip()):
+        return head.strip(), rest.strip().rstrip(".!? ")
+    for match in re.finditer(r",\s+", text):
+        clause = text[match.end() :].strip()
+        if SUBJECT.match(clause) and FINITE.match(clause) and not IMPERATIVE.search(clause):
+            return text[: match.start()].strip(), clause.rstrip(".!? ")
+    return text, ""
+
+
 def split_reason(text):
     match = REASON.search(text)
     if not match:
-        return text, ""
+        return later_reason(text)
     head = text[: match.start()].rstrip(" ,;:-(")
     while FILLER.search(head):
         head = FILLER.sub("", head).rstrip(" ,;:-")

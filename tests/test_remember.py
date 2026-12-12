@@ -323,3 +323,70 @@ def test_end_inside_the_reason_is_not_the_end_of_the_rule(plugin, said, line):
     assert b'until: ""' in text
     assert b'until_date: ""' in text
     assert b"Applies until" not in text
+
+
+LATER_REASONS = [
+    (
+        "Never force-push to main, our deploy tool rolls back from it",
+        "Never force-push to main",
+        "our deploy tool rolls back from it",
+    ),
+    (
+        "Never rewrite history on main ever. CI depends on linear history.",
+        "Never rewrite history on main ever",
+        "CI depends on linear history",
+    ),
+    (
+        "Don't bump dependencies on main, the lockfile is broken till the registry is back",
+        "Don't bump dependencies on main",
+        "the lockfile is broken till the registry is back",
+    ),
+    (
+        "Keep docs/ in English. The translators are busy until March 3.",
+        "Keep docs/ in English",
+        "The translators are busy until March 3",
+    ),
+    (
+        "Prices in shop/ are integer cents, not floats. Floats broke the totals.",
+        "Prices in shop/ are integer cents, not floats",
+        "Floats broke the totals",
+    ),
+    ("Use pnpm; npm kept corrupting the lockfile", "Use pnpm", "npm kept corrupting the lockfile"),
+]
+
+
+@pytest.mark.parametrize(("line", "rule", "why"), LATER_REASONS)
+def test_reason_after_a_comma_or_in_the_next_sentence_is_the_reason(plugin, line, rule, why):
+    plugin.remember(line)
+    text = b"".join(path.read_bytes() for path in plugin.project.rglob(".claude/**/*.md")).decode()
+    assert f"\n{rule}.\nWhy: {why}. Agreed by" in text
+    assert 'until: ""' in text
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Use ruff, the fastest formatter we tried",
+        "Run make lint, then make test",
+        "Name branches feature/<ticket>, fix/<ticket> or chore/<ticket>",
+        "Use Postgres. Use Redis for queues.",
+    ],
+)
+def test_a_list_or_a_second_rule_is_not_a_reason(plugin, line):
+    plugin.remember(line)
+    text = b"".join(path.read_bytes() for path in plugin.project.rglob(".claude/**/*.md")).decode()
+    assert "Why: not given." in text
+
+
+ASKERS = [
+    ("Rosa from the studio asked us to keep icons as SVG.", "Rosa from the studio"),
+    ("Tom at billing wants icons kept as SVG.", "Tom at billing"),
+    ("Icons stay SVG, as Mei from design requested.", "Mei from design"),
+]
+
+
+@pytest.mark.parametrize(("said", "who"), ASKERS)
+def test_who_asked_for_a_rule_is_recorded(plugin, said, who):
+    plugin.prompt(said)
+    plugin.remember("Keep icons as SVG")
+    assert f"Agreed by {who} on" in plugin.rules()[0].read_text()

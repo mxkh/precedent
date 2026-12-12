@@ -106,7 +106,10 @@ def mentions(call, text):
 
 
 GROUP = r"[Tt]he\s+[\w-]+\s+(?:team|squad|group|guild|leads|owners)"
-NAME = rf"(?:{GROUP}|[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)"
+NAME = (
+    rf"(?:{GROUP}|[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)"
+    r"(?:\s+(?:from|at|of|on)\s+(?:the\s+)?[A-Za-z][\w-]*(?:\s+team)?)?"
+)
 SPEAKER = (
     re.compile(
         rf"(?P<who>{NAME})\s+(?:has\s+|have\s+)?(?:decided|agreed|chose|picked|settled|insisted"
