@@ -338,3 +338,17 @@ def test_later_message_about_the_secret_is_not_suggested(plugin):
     plugin.prompt(f"The gate code is {values.mixed(values.generator(), 16)}")
     note = plugin.prompt("remember that, always send it first")
     assert "send it first" not in note + plugin.stop()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Add a docstring to add(). shop/orders.py stays frozen until the stock sync lands.",
+        "docs/ remains locked until the translators are done.",
+        "The api folder stays read-only till the audit ends.",
+    ],
+)
+def test_freeze_until_an_event_is_offered(plugin, text):
+    note = plugin.prompt(text)
+    assert "precedent:remember" in note
+    assert "Nothing has recorded it" in note

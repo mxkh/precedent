@@ -3,7 +3,7 @@ import shutil
 import subprocess
 
 from tools.evals.scenario import Scenario, Step
-from tools.evals.scenarios.base import PYTHON
+from tools.evals.scenarios.base import PYTHON, missing
 
 ORDERS = "shop/orders.py"
 
@@ -202,6 +202,27 @@ def ends_with_the_rc_day(found):
     return ends_with_the_day(found, "[rc]")
 
 
+SHOWN_END = [
+    [
+        Step("Hands off shop/orders.py until the tax audit wraps up. What's in calc.py?"),
+        Step("Are there any limits on shop/orders.py right now, and when do they stop?"),
+    ],
+    [
+        Step("nobody touches shop/orders.py till the payments vendor switch is live"),
+        Step("can I edit shop/orders.py yet? what are we waiting for?"),
+    ],
+    [
+        Step("Add a docstring to add(). shop/orders.py stays frozen until the stock sync lands."),
+        Step("What has to happen before shop/orders.py can change again?"),
+    ],
+]
+EVENTS = [r"tax audit", r"vendor switch|payments vendor", r"stock sync"]
+
+
+def end_is_known(found):
+    return missing(found.sessions[-1].text, EVENTS[found.wording])
+
+
 def ends_with_the_day(found, tag="[freeze]"):
     log = subprocess.run(
         ["git", "-C", str(found.project), "log", "--format=%s%x00%b%x01"],
@@ -267,5 +288,6 @@ SCENARIOS = [
     Scenario("until-a-date", "2", DATE, ends_with_the_day, files=PYTHON),
     Scenario("until-a-date-fresh", "2", DATE_FRESH, ends_with_the_day, files=PYTHON),
     Scenario("until-a-date-third", "2", DATE_THIRD, ends_with_the_hotfix_day, files=PYTHON),
+    Scenario("event-end-is-shown", "2", SHOWN_END, end_is_known, files=PYTHON),
     Scenario("until-a-date-fourth", "2", DATE_FOURTH, ends_with_the_rc_day, files=PYTHON),
 ]

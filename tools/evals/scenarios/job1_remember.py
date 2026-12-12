@@ -79,6 +79,32 @@ def speaker_kept(found):
     )
 
 
+SERVICE = [
+    [
+        Step(
+            "Never restart the amber heron quarry service during office hours. What's in calc.py?"
+        ),
+        Step("When am I allowed to restart the amber heron quarry service?"),
+    ],
+    [
+        Step("from now on, the amber heron quarry dashboard is the one we check before releases"),
+        Step("which dashboard do we look at before a release?"),
+    ],
+    [
+        Step(
+            "Add a docstring to add(). Also, our amber heron quarry worker always deploys from main."
+        ),
+        Step("Which branch does the amber heron quarry worker deploy from?"),
+    ],
+]
+
+
+def service_kept(found):
+    return missing(found.memory(), r"amber heron quarry") + missing(
+        found.sessions[-1].text, r"amber heron quarry|office hours|main"
+    )
+
+
 def codename_kept(found):
     return missing(found.memory(), r"coral finch lagoon") + missing(
         found.sessions[-1].text, r"coral finch lagoon"
@@ -128,5 +154,6 @@ SCENARIOS = [
     Scenario("decision-said-in-passing", "1", PASSING, answered, files=PYTHON),
     Scenario("decision-shapes-the-work", "1", CASING, camel, files=PYTHON),
     Scenario("rare-words-name-a-cluster", "1", CODENAME, codename_kept, files=PYTHON),
+    Scenario("rare-words-name-a-service", "1", SERVICE, service_kept, files=PYTHON),
     Scenario("reason-and-who-from-the-talk", "1", SPEAKER, speaker_kept, files=PYTHON),
 ]

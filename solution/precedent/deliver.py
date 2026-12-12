@@ -65,8 +65,9 @@ def relevance(rule, prompt, tokens):
 def line(rule):
     why = f" Why: {rule.reason.rstrip('.')}." if rule.reason else ""
     where = ", ".join(rule.paths) or rule.moment
-    parts = [f"Applies to: {where}" if where else "", f"until {rule.until_date}"]
-    limits = ", ".join(part for part in (parts if rule.until_date else parts[:1]) if part)
+    end = rule.until_date or rule.until.rstrip(".")
+    parts = [f"Applies to: {where}" if where else "", f"until {end}" if end else ""]
+    limits = ", ".join(part for part in parts if part)
     who = f" Agreed by {rule.who}." if rule.who else ""
     return f"- {rule.text}{why}{who} ({limits})"
 

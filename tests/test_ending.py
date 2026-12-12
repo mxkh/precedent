@@ -1,4 +1,5 @@
 import datetime
+import re
 import subprocess
 
 import pytest
@@ -169,7 +170,7 @@ def test_merged_branch_is_offered_and_not_acted_on(auth):
 
 def test_unrelated_merge_is_not_offered(auth):
     merge(auth, "billing")
-    assert auth.start(session="three") == ""
+    assert "git history" not in auth.start(session="three")
 
 
 def test_release_that_is_out_is_reported(plugin):
@@ -387,3 +388,25 @@ def test_ended_rule_is_named_without_its_old_command(plugin, rule, command):
     note = plugin.start(session="two")
     assert "ended" in note
     assert command not in note
+
+
+EVENT_RULES = [
+    "Leave src/web alone | until: the redesign is merged",
+    "Don't edit src/web/app.js until the checkout rewrite ships",
+    "Write commit messages in the past tense until the changelog bot is replaced",
+    "Skip the slow e2e suite | until: the new CI runners arrive",
+]
+
+
+@pytest.mark.parametrize("line", EVENT_RULES)
+def test_rule_that_ends_on_an_event_shows_its_end_at_the_start(plugin, line):
+    plugin.remember(line)
+    event = re.split(r"until:? ", line)[-1]
+    assert event in plugin.start(session="two")
+    assert event in plugin.start(source="compact", session="two")
+
+
+def test_rule_given_with_a_prompt_shows_its_event_end(plugin):
+    plugin.remember("Don't edit src/web/app.js until the checkout rewrite ships")
+    plugin.start(session="two")
+    assert "the checkout rewrite ships" in plugin.prompt("Fix the bug in src/web/app.js")

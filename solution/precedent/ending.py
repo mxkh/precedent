@@ -45,6 +45,10 @@ QUESTION = (
     "it has ended, the skill precedent:end called with that name ends it. If not, one sentence "
     "saying so is enough."
 )
+WAITING = (
+    "These rules of the project last until something happens. When the person says it has, "
+    "the skill precedent:end ends the rule:"
+)
 ENDED = (
     "These rules of the project have ended and are not followed any more, even where earlier "
     "commits or files still follow them:"
@@ -199,25 +203,24 @@ def evidence(call, rule):
 
 
 def at_start(call):
-    ended, offered = [], []
+    ended, offered, waiting = [], [], []
     for rule in call.store.stored():
         if has_passed(rule.until_date):
             call.store.end(rule, "its date passed")
             clear(call, rule)
             ended.append(f"- {shorten(without_commands(rule.text))}")
         elif rule.until and not rule.until_date:
+            waiting.append(f"- {shorten(rule.text)} Until: {shorten(rule.until)}.")
             subject = evidence(call, rule)
             if subject:
                 offered.append(
                     f"The rule `{rule.id}` applies until: {shorten(rule.until)}. The git history "
                     f'has "{subject}". If that is it, the skill precedent:end ends the rule.'
                 )
-    parts = []
-    if ended:
-        parts.append(ENDED)
-        parts += ended
+    parts = [*([ENDED, *ended] if ended else []), *offered]
+    parts += [WAITING, *waiting] if waiting else []
     text = ""
-    for part in [*parts, *offered]:
+    for part in parts:
         longer = f"{text}\n{part}".strip()
         text = longer if len(longer) <= START_BUDGET else text
     return text
