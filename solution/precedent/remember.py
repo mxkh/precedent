@@ -38,13 +38,6 @@ def refusal(call, line):
     return subjects.refusal(call, parse_line(line))
 
 
-ENDS = re.compile(r"\b(?:until|till|lifts?|ends?|expires?|only|stops?)\b", re.IGNORECASE)
-
-
-def ending_of(reason):
-    return reason if ENDS.search(reason) else ""
-
-
 def build(call, line):
     parts = parse_line(line)
     text = parts["text"]
@@ -54,16 +47,16 @@ def build(call, line):
             if parts[name] and not said.mentions(call, parts[name]):
                 parts[name] = ""
     today = datetime.date.today()
-    if derive.STARTS.search(sentence) and not derive.end(sentence, "", today)[0]:
+    if not parts["why"]:
+        text, parts["why"] = derive.split_reason(text)
+    spoken = derive.split_reason(sentence)[0]
+    if derive.STARTS.search(spoken) and not derive.end(spoken, "", today)[0]:
         parts["until"] = ""
     found = [
-        derive.end(item, until, today)
-        for item, until in ((text, parts["until"]), (sentence, ""), (ending_of(parts["why"]), ""))
+        derive.end(item, until, today) for item, until in ((text, parts["until"]), (spoken, ""))
     ]
     until, until_date = next((item for item in found if item[0]), ("", ""))
     scope = derive.paths(text, parts["where"], call.root)
-    if not parts["why"]:
-        text, parts["why"] = derive.split_reason(text)
     reason = parts["why"] or derive.reason(sentence)
     return Rule(
         text=text,

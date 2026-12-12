@@ -286,3 +286,24 @@ def test_split_reason_leaves_no_fragment(plugin, line, rule, why):
     plugin.remember(line)
     text = plugin.rules()[0].read_text()
     assert f"\n{rule}.\nWhy: {why}. Agreed by" in text
+
+
+INSIDE_REASON = [
+    ("", "Never force-push to main, because CI breaks until the cache is rebuilt"),
+    ("", "Use ruff for formatting | why: black was slow until version 24"),
+    (
+        "Squash merges only, since the history is messy until the migration ends.",
+        "Squash merges only",
+    ),
+]
+
+
+@pytest.mark.parametrize(("said", "line"), INSIDE_REASON)
+def test_end_inside_the_reason_is_not_the_end_of_the_rule(plugin, said, line):
+    if said:
+        plugin.prompt(said)
+    plugin.remember(line)
+    text = b"".join(path.read_bytes() for path in plugin.project.rglob(".claude/**/*.md"))
+    assert b'until: ""' in text
+    assert b'until_date: ""' in text
+    assert b"Applies until" not in text

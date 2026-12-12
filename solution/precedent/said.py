@@ -92,7 +92,11 @@ def overlap(part, whole):
 
 
 def about(call, text):
-    ranked = [(words.coverage(text, sentence), sentence) for sentence in spoken(call)]
+    bare = re.sub(r"\([^)]*\)|\"[^\"]*\"", " ", text)
+    ranked = [
+        (max(words.coverage(text, sentence), words.coverage(bare, sentence)), sentence)
+        for sentence in spoken(call)
+    ]
     best, sentence = max(ranked, default=(0, ""))
     return sentence if best >= 0.5 else ""
 
