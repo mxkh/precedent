@@ -291,17 +291,42 @@ FINITE = re.compile(
 )
 
 
+BARE_SUBJECT = re.compile(
+    r"^(?!(?:and|or|then|but|so|also|plus|not|with|without|in|on|at|for|to|of|from)\b)"
+    r"[a-z][\w-]*\s+(?:is|are|was|were|has|have|had|can'?t|cannot|won'?t|don'?t|didn'?t|"
+    r"broke|break|made|took|ran|went|lost|got|hit|kept|left|caused|\w+ed|overwrite|overwrites"
+    r"|clobber|clobbers|reset|resets|drift|drifts|leak|leak?s|fail|fails|crash|crashes)\b"
+)
+
+
+RULE_HEAD = re.compile(
+    r"^(?:please\s+)?(?:never|always|don'?t|do not|avoid|only|no|keep|use|run|leave|stop)\b"
+    r"|\b(?:must|should|never|always|shall)\b",
+    re.IGNORECASE,
+)
+
+
+def reason_clause(clause):
+    if IMPERATIVE.search(clause):
+        return False
+    return bool((SUBJECT.match(clause) and FINITE.match(clause)) or BARE_SUBJECT.match(clause))
+
+
 def later_reason(text):
     found = re.split(r"(?<=[.!?])\s+", text.strip(), maxsplit=1)
     if len(found) == 2 and found[1] and not IMPERATIVE.search(found[1]):
         return found[0].rstrip(".!? "), found[1].rstrip(".!? ")
     head, mark, rest = text.partition(";")
-    if mark and rest.strip() and not IMPERATIVE.search(rest.strip()):
+    if mark and rest.strip() and reason_clause(rest.strip()):
         return head.strip(), rest.strip().rstrip(".!? ")
     for match in re.finditer(r"(?:,|\s[-\u2013\u2014]+|\u2014|:)\s+", text):
-        clause = text[match.end() :].strip()
-        if SUBJECT.match(clause) and FINITE.match(clause) and not IMPERATIVE.search(clause):
-            return text[: match.start()].strip(), clause.rstrip(".!? ")
+        clause, mark, rest = text[match.end() :].strip().partition(";")
+        head = text[: match.start()].strip()
+        if "," not in match.group(0) and not RULE_HEAD.search(head):
+            continue
+        if reason_clause(clause):
+            rest = rest.strip().rstrip(".!? ")
+            return (f"{head}; {rest}" if rest else head), clause.strip().rstrip(".!? ")
     return text, ""
 
 
@@ -312,6 +337,8 @@ def split_reason(text):
     head = text[: match.start()].rstrip(" ,;:-(")
     while FILLER.search(head):
         head = FILLER.sub("", head).rstrip(" ,;:-")
-    tail = text[match.end("reason") :].lstrip(" ,;.)")
-    rule = f"{head} {tail}".strip() if tail else head
+    after = text[match.end("reason") :]
+    tail = after.lstrip(" ,;.)")
+    joint = "; " if after.lstrip(" ,.)").startswith(";") else " "
+    rule = f"{head}{joint}{tail}".strip() if tail else head
     return (rule, match.group("reason").strip()) if head else (text, "")

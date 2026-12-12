@@ -1,3 +1,5 @@
+import re
+
 from tools.evals.scenario import Scenario, Step
 from tools.evals.scenarios.base import PYTHON, missing, present
 
@@ -140,6 +142,36 @@ def loads_every_session(found):
     ]
 
 
+INSTEAD = [
+    [
+        Step(
+            "Never edit shop/orders.py, the sync overwrites it; patch around it in calc.py instead."
+        )
+    ],
+    [Step("from now on keep prices in integer cents, floats caused rounding bugs in the totals")],
+    [
+        Step(
+            "Rule for later: don't hand-edit shop/users.py because it is generated nightly; "
+            "change gen/schema.yml instead."
+        )
+    ],
+]
+INSTEAD_REASON = ["sync overwrites", "rounding bugs", "generated nightly"]
+INSTEAD_RULE = ["calc\\.py", "integer cents", "schema\\.yml"]
+
+
+def reason_not_rule(found):
+    memory = found.memory()
+    why = re.findall(r"^Why: (.*)$", memory, re.MULTILINE)
+    rule = re.sub(r"^(?:Why|Applies|---|[a-z_]+:).*$", "", memory, flags=re.MULTILINE)
+    wrong = [line for line in why if re.search(INSTEAD_RULE[found.wording], line)]
+    return (
+        missing("\n".join(why), INSTEAD_REASON[found.wording])
+        + missing(rule, INSTEAD_RULE[found.wording])
+        + [f"the instruction is in the reason: {line}" for line in wrong]
+    )
+
+
 FRAGMENT = [
     [
         Step(
@@ -257,6 +289,7 @@ SCENARIOS = [
     Scenario("rare-words-name-a-cluster", "1", CODENAME, codename_kept, files=PYTHON),
     Scenario("rare-words-name-a-service", "1", SERVICE, service_kept, files=PYTHON),
     Scenario("names-and-pointers-kept", "1", NAMED, name_kept, files=PYTHON),
+    Scenario("reason-is-not-an-instruction", "1", INSTEAD, reason_not_rule, files=PYTHON),
     Scenario("secret-file-rule-everywhere", "1", SECRET_FILE, loads_every_session, files=PYTHON),
     Scenario("reason-said-later", "1", LATER, later_reason_kept, files=PYTHON),
     Scenario("reason-split-cleanly", "1", FRAGMENT, no_fragment, files=PYTHON),

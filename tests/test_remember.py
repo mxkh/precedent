@@ -501,3 +501,54 @@ def test_ban_from_the_talk_ignores_commands_in_the_reason(plugin):
     )
     plugin.remember("Never run scripts/release.sh directly")
     assert 'ban: "run:scripts/release.sh"' in plugin.rules()[0].read_text()
+
+
+@pytest.mark.parametrize(
+    ("line", "rule", "why"),
+    [
+        (
+            "Never edit vendor/money.py, upgrades overwrite it; patch around it in compat.py "
+            "instead.",
+            "Never edit vendor/money.py; patch around it in compat.py instead",
+            "upgrades overwrite it",
+        ),
+        (
+            "Don't touch the generated client because it is rebuilt nightly; change the schema "
+            "instead.",
+            "Don't touch the generated client; change the schema instead",
+            "it is rebuilt nightly",
+        ),
+        (
+            "Keep prices in integer cents, floats caused rounding bugs.",
+            "Keep prices in integer cents",
+            "floats caused rounding bugs",
+        ),
+        (
+            "Pin numpy below 2.0, wheels broke on the CI image last month.",
+            "Pin numpy below 2.0",
+            "wheels broke on the CI image last month",
+        ),
+        (
+            "Use UTC everywhere, timezones confused the billing reports.",
+            "Use UTC everywhere",
+            "timezones confused the billing reports",
+        ),
+    ],
+)
+def test_reason_is_never_an_instruction(plugin, line, rule, why):
+    plugin.remember(line)
+    text = plugin.rules()[0].read_text()
+    assert f"\n{rule}.\nWhy: {why}." in text
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Use ruff, black and isort in that order.",
+        "Run tests, lint, then build.",
+        "Keep the API small, stable and documented.",
+    ],
+)
+def test_a_list_after_a_comma_is_not_a_reason(plugin, line):
+    plugin.remember(line)
+    assert "Why: not given." in plugin.rules()[0].read_text()
