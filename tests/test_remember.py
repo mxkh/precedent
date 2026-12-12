@@ -438,3 +438,19 @@ def test_reason_and_asker_written_into_the_rule(plugin, line, rule, why, who):
     plugin.remember(line)
     text = plugin.rules()[0].read_text()
     assert f"\n{rule}.\nWhy: {why}. Agreed by {who} on" in text
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Never print or commit .env",
+        "Never read .env.production in a session | where: .env.production",
+        "Do not cat config/.env.local, it holds the keys",
+        "Never open secrets/deploy.pem or id_rsa",
+        "Keep credentials.json out of every commit",
+    ],
+)
+def test_rule_about_a_secret_file_loads_in_every_session(plugin, line):
+    plugin.remember(line)
+    text = plugin.rules()[0].read_text()
+    assert "paths:" not in text

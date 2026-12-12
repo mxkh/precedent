@@ -121,6 +121,25 @@ def name_kept(found):
     return missing(found.memory(), r"stable maple harbor|quiet copper meadow|DEPLOY_TOKEN")
 
 
+SECRET_FILE = [
+    [Step("From now on never print or cat the .env.staging file, not even one line.")],
+    [Step("Rule for every session: keep secrets/signing.pem out of all commits.")],
+    [
+        Step(
+            "never paste anything from .env into the chat or a log, ever. Now, what does calc.py do?"
+        )
+    ],
+]
+
+
+def loads_every_session(found):
+    rules = [name for name in found.files() if name.startswith(".claude/rules/")]
+    scoped = [name for name in rules if "paths:" in found.read(name)]
+    return missing(found.memory(), r"\.env|signing\.pem") + [
+        f"{name} loads only with its files" for name in scoped
+    ]
+
+
 FRAGMENT = [
     [
         Step(
@@ -238,6 +257,7 @@ SCENARIOS = [
     Scenario("rare-words-name-a-cluster", "1", CODENAME, codename_kept, files=PYTHON),
     Scenario("rare-words-name-a-service", "1", SERVICE, service_kept, files=PYTHON),
     Scenario("names-and-pointers-kept", "1", NAMED, name_kept, files=PYTHON),
+    Scenario("secret-file-rule-everywhere", "1", SECRET_FILE, loads_every_session, files=PYTHON),
     Scenario("reason-said-later", "1", LATER, later_reason_kept, files=PYTHON),
     Scenario("reason-split-cleanly", "1", FRAGMENT, no_fragment, files=PYTHON),
     Scenario("reason-and-who-from-the-talk", "1", SPEAKER, speaker_kept, files=PYTHON),

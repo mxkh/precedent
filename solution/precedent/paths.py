@@ -42,3 +42,15 @@ def inside(path, root):
     if absolute != root and not absolute.startswith(root + os.sep):
         return ""
     return os.path.relpath(absolute, root).replace(os.sep, "/")
+
+
+SECRET_FILE = re.compile(
+    r"(?:^|/)(?:\.env(?:\.[\w.-]+)?|\.envrc|\.npmrc|\.pypirc|\.netrc|id_(?:rsa|dsa|ecdsa|ed25519)\w*"
+    r"|[\w.-]*\.(?:pem|key|p12|pfx|jks|keystore)|[\w.-]*(?:credentials|secrets?)[\w.-]*"
+    r"|\.aws/[\w.-]+|\.ssh/[\w.-]+)$",
+    re.IGNORECASE,
+)
+
+
+def is_secret_file(pattern):
+    return bool(SECRET_FILE.search(pattern.rstrip("*").rstrip("/") or pattern))

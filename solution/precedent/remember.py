@@ -1,7 +1,7 @@
 import datetime
 import re
 
-from precedent import bans, derive, detect, ending, said, subjects, topics, words
+from precedent import bans, derive, detect, ending, paths, said, subjects, topics, words
 from precedent.privacy import person
 from precedent.store import Refused, Rule, flat
 
@@ -74,6 +74,8 @@ def build(call, line):
         until, until_date = "", ""
         text = UNTIL_TAIL.sub("", text)
     scope = derive.paths(text, parts["where"], call.root)
+    if any(paths.is_secret_file(pattern) for pattern in [*scope, parts["where"]] if pattern):
+        scope, parts["where"] = [], ""
     reason = parts["why"] or derive.reason(sentence)
     return Rule(
         text=text,
