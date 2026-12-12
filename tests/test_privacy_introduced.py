@@ -27,6 +27,10 @@ FRAMES = [
     "The release box opens with {} as its secret.",
     "Use the shared drive, because the login there is {}.",
     "Deploy from main only, since {} is the secret for the release box.",
+    "Always deploy staging from main. Reason: our sign-in there is {}.",
+    "Keep main green; the reason is that our sign in there is {}.",
+    "The log-in for the qa box is {}.",
+    "Its unlock phrase: {}.",
 ]
 
 

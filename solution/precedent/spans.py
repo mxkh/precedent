@@ -295,7 +295,10 @@ def holds_value(text):
     return False
 
 
-INTRODUCING = r"pass(?:word|phrase|code)|phrase|login|credentials?|combo|pin|secret|token|key"
+INTRODUCING = (
+    r"pass(?:word|phrase|code)|phrase|log[ -]?in|sign[ -]?in|credentials?"
+    r"|combo|pin|secret|token|key"
+)
 NAMING = r"pass(?:word|phrase|code)s?|phrase|words|logins?|combo|pin|secret"
 GLUE = set(
     "a an the our my your their its this that these those and or of for to in on at by with from "
@@ -320,7 +323,8 @@ AFTER_NOUN = re.compile(
     re.IGNORECASE,
 )
 LINKED_VALUE = re.compile(
-    rf"\b(?:{INTRODUCING})(?:\s+(?:here|there|for\s+(?:the\s+)?[\w-]+))?\s*"
+    rf"\b(?:{INTRODUCING})"
+    r"(?:\s+(?:here|there|(?:for|on|to|of)\s+(?:the\s+|our\s+)?[\w-]+(?:\s+[\w-]+){0,2}?))?\s*"
     r"(?:\bis\b|\bare\b|\bwas\b|\bwere\b|:|=|\s-\s)\s*(?P<tail>[^.;!?]*)",
     re.IGNORECASE,
 )
