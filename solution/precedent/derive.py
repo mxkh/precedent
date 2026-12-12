@@ -296,6 +296,8 @@ BARE_SUBJECT = re.compile(
     r"[a-z][\w-]*\s+(?:is|are|was|were|has|have|had|can'?t|cannot|won'?t|don'?t|didn'?t|"
     r"broke|break|made|took|ran|went|lost|got|hit|kept|left|caused|\w+ed|overwrite|overwrites"
     r"|clobber|clobbers|reset|resets|drift|drifts|leak|leak?s|fail|fails|crash|crashes)\b"
+    r"|^[A-Za-z][a-z]+s\s+[a-z]+\s+(?:it|them|us|the|our|every|each|all|any|an?)\b",
+    re.IGNORECASE,
 )
 
 
@@ -313,9 +315,19 @@ def reason_clause(clause):
 
 
 def later_reason(text):
-    found = re.split(r"(?<=[.!?])\s+", text.strip(), maxsplit=1)
-    if len(found) == 2 and found[1] and not IMPERATIVE.search(found[1]):
-        return found[0].rstrip(".!? "), found[1].rstrip(".!? ")
+    found = re.split(r"(?<=[.!?])\s+", text.strip())
+    for at, sentence in enumerate(found[1:], 1):
+        if reason_clause(sentence):
+            rule = " ".join([*found[:at], *found[at + 1 :]])
+            return rule.rstrip(".!? "), sentence.rstrip(".!? ")
+    if len(found) > 1:
+        head, why = one_reason(found[0])
+        rest = " ".join(found[1:]).rstrip(".!? ")
+        return (f"{head.rstrip('.!? ')}. {rest}", why) if why else (text, "")
+    return one_reason(text)
+
+
+def one_reason(text):
     head, mark, rest = text.partition(";")
     if mark and rest.strip() and reason_clause(rest.strip()):
         return head.strip(), rest.strip().rstrip(".!? ")

@@ -136,7 +136,10 @@ def attributed(text):
     match = ATTRIBUTION.search(text)
     if not match:
         return text, ""
-    return f"{text[: match.start()]}{text[match.end() :]}".strip(), match.group("who")
+    left = f"{text[: match.start()]}{text[match.end() :]}".strip()
+    if match.group(0).lstrip(" .,;").startswith("(") and not match.group(0).endswith(")"):
+        left = re.sub(r"\)(\.?)$", r"\1", left)
+    return left, match.group("who")
 
 
 def near(call, sentence):

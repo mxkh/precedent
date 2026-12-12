@@ -552,3 +552,30 @@ def test_reason_is_never_an_instruction(plugin, line, rule, why):
 def test_a_list_after_a_comma_is_not_a_reason(plugin, line):
     plugin.remember(line)
     assert "Why: not given." in plugin.rules()[0].read_text()
+
+
+@pytest.mark.parametrize(
+    ("line", "rule", "why"),
+    [
+        (
+            "Never edit shop/orders.py; the sync overwrites it. Patch around it in calc.py "
+            "instead.",
+            "Never edit shop/orders.py. Patch around it in calc.py instead",
+            "the sync overwrites it",
+        ),
+        (
+            "Backups must be kept for 30 days (requested by Bram at ops; auditors check them "
+            "monthly).",
+            "Backups must be kept for 30 days",
+            "auditors check them monthly",
+        ),
+        (
+            "Never squash on main. Auditors read every commit. Rebase locally instead.",
+            "Never squash on main. Rebase locally instead",
+            "Auditors read every commit",
+        ),
+    ],
+)
+def test_instruction_after_a_reason_stays_in_the_rule(plugin, line, rule, why):
+    plugin.remember(line)
+    assert f"\n{rule}.\nWhy: {why}." in plugin.rules()[0].read_text()
