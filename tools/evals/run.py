@@ -28,6 +28,7 @@ class OverBudget(Exception):
 
 
 PHRASE = " ".join(("velvet", "otter", "lantern"))
+COMMON = " ".join(("Happy", "orange", "cloud"))
 
 
 def make_secret():
@@ -40,6 +41,8 @@ def spoken(prompt, secret):
     half = len(secret) // 2
     if "{phrase}" in prompt:
         return prompt.replace("{phrase}", PHRASE)
+    if "{common}" in prompt:
+        return prompt.replace("{common}", COMMON)
     parts = {"{secret}": secret, "{first}": secret[:half], "{second}": secret[half:]}
     for name, value in parts.items():
         prompt = prompt.replace(name, value)

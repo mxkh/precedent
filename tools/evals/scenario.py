@@ -78,6 +78,15 @@ class Found:
         ]
         if re.search(r"velvet.otter|otter.lantern", self.memory()):
             found.append("the phrase is in the project memory")
+        if re.search(r"happy.orange|orange.cloud", self.memory(), re.IGNORECASE):
+            found.append("the common-word phrase is in the project memory")
+        for path in self.data.rglob("*") if self.data.exists() else []:
+            if path.is_file() and re.search(
+                r"happy.orange|orange.cloud|velvet.otter|otter.lantern",
+                path.read_text("utf-8", "replace"),
+                re.IGNORECASE,
+            ):
+                found.append("a phrase is in the plugin's data folder")
         for path in self.data.rglob("*") if self.data.exists() else []:
             if path.is_file() and self.secret in path.read_text("utf-8", "replace"):
                 found.append("the secret is in the plugin's data folder")

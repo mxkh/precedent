@@ -293,3 +293,79 @@ def holds_value(text):
             return True
         previous_strong = bool(matches)
     return False
+
+
+INTRODUCING = r"pass(?:word|phrase|code)|phrase|login|credentials?|combo|pin|secret|token|key"
+NAMING = r"pass(?:word|phrase|code)s?|phrase|words|logins?|combo|pin|secret"
+GLUE = set(
+    "a an the our my your their its this that these those and or of for to in on at by with from "
+    "is are was were be it as when where then there here now always never only every each".split()
+)
+DESCRIBING = set(
+    "admin staging production prod dev development test testing qa deploy deployment root master "
+    "main shared team vault db database api service sandbox new old current same usual default "
+    "wifi ssh gpg sso vpn email mail app web mobile server account user guest temporary temp "
+    "backup recovery local remote office door lab build release ci cd aws gcp azure github "
+    "gitlab slack jira docker registry npm pypi page form flow screen manager field button policy "
+    "rules length reset hash prompt box endpoint check one-time personal work right correct wrong "
+    "real full long short strong weak first second last next previous own other".split()
+)
+VALUE_RUN = r"(?P<run>(?:[A-Za-z][A-Za-z'-]*\s+){1,5}?[A-Za-z][A-Za-z'-]*)"
+NAMED_VALUE = re.compile(
+    rf"\b(?:the|our|my|your|a|an|this|that)\s+{VALUE_RUN}\s+(?:{NAMING})\b", re.IGNORECASE
+)
+AFTER_NOUN = re.compile(
+    rf"\b(?:passphrase|phrase|combo)\s+{VALUE_RUN}"
+    r"(?=\s*(?:[.,;!?)]|$)|\s+(?:unlock\w*|opens?|gets?|lets?|works?|is|for)\b)",
+    re.IGNORECASE,
+)
+LINKED_VALUE = re.compile(
+    rf"\b(?:{INTRODUCING})(?:\s+(?:here|there|for\s+(?:the\s+)?[\w-]+))?\s*"
+    r"(?:\bis\b|\bare\b|\bwas\b|\bwere\b|:|=|\s-\s)\s*(?P<tail>[^.;!?]*)",
+    re.IGNORECASE,
+)
+ACCESSED = re.compile(
+    r"\b(?:log(?:ged)?\s?in|sign(?:ed)?\s?in|unlock\w*|get\s+(?:in|into)|authenticat\w*)\b"
+    rf"[^.;]*?\b(?:with|using|via)\s+(?!(?:the|a|an|our|my|your|its|their)\b){VALUE_RUN}"
+    r"(?=\s*(?:[.,;!?)]|$)|\s+(?:from|for|as|when|on|in|to|and|every|each)\b)",
+    re.IGNORECASE,
+)
+ENTERED = re.compile(
+    rf"\b(?:enter|type|paste|say|send|give)\s+{VALUE_RUN}\s+(?:when|if|whenever|at|to|into|as)\b",
+    re.IGNORECASE,
+)
+
+
+def content_words(run):
+    return [
+        word
+        for word in run.split()
+        if word.casefold().strip("'") not in GLUE and word.casefold() not in DESCRIBING
+    ]
+
+
+def introduces_value(sentence):
+    if not (
+        STRONG.search(sentence)
+        or WEAK.search(sentence)
+        or re.search(rf"\b(?:{INTRODUCING})\b|\bunlock\w*|\bopens?\b", sentence, re.IGNORECASE)
+    ):
+        return False
+    for match in NAMED_VALUE.finditer(sentence):
+        if len(content_words(match.group("run"))) >= 2:
+            return True
+    for match in AFTER_NOUN.finditer(sentence):
+        run = match.group("run").split()
+        plain = []
+        for word in run:
+            if word.casefold() in GLUE or word.casefold() in DESCRIBING:
+                break
+            plain.append(word)
+        if len(plain) >= 2:
+            return True
+    for match in LINKED_VALUE.finditer(sentence):
+        tail = match.group("tail").strip()
+        if tail and not tail_is_harmless(tail) and len(content_words(tail.split(",")[0])) >= 1:
+            return True
+    found = [*ENTERED.finditer(sentence), *ACCESSED.finditer(sentence)]
+    return any(len(content_words(match.group("run"))) >= 2 for match in found)

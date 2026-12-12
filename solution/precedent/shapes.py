@@ -120,11 +120,16 @@ def is_random_chunk(chunk, known=frozenset()):
     if chunk.isalpha():
         if count >= 5 and size / count < 2.6 and not worded:
             return True
+        if size >= 18 and not worded and not is_made_of_words(chunk.casefold()):
+            return True
         return letters_look_random(chunk) or (
             size >= 18 and rarity(chunk) >= 3.5 and not worded and not is_made_of_words(chunk)
         )
     if chunk.isdigit():
         return False
+    numbers = [piece for piece in pieces if piece.isdigit()]
+    if size >= 16 and len(numbers) >= 2 and count - len(numbers) >= 2:
+        return True
     if size >= 16 and not worded:
         return True
     if (count >= 5 and size / count < 2.6) or (size >= 16 and count >= 7):

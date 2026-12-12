@@ -283,6 +283,8 @@ class Gate:
             return SECRET_SHAPE
         if self.holds_a_part(text):
             return SECRET_SHAPE
+        if any(spans.introduces_value(sentence) for sentence in spans.sentences(text)):
+            return CREDENTIAL_VALUE
         return self.near_credential(text)
 
     def check_stored(self, text):

@@ -165,3 +165,16 @@ def test_same_words_as_a_passphrase_are_refused(tmp_path, frame):
         words = rng.sample(values.NOUNS, 3)
         for joined in (" ".join(words), "-".join(words), "".join(w.title() for w in words)):
             assert gate.check(frame.format(joined)), (seed, joined)
+
+
+@pytest.mark.parametrize(
+    "parts",
+    [
+        ("rryfun", "tindiou", "zifouto"),
+        ("vxiNim", "eabLenp", "EseNeSl"),
+        ("828alc", "ollidro", "7596co8"),
+        ("bpefra", "miciapl", "ylupprt"),
+    ],
+)
+def test_pronounceable_random_token_is_refused(tmp_path, parts):
+    assert Gate(str(tmp_path)).check(f"Use {''.join(parts)} here")
