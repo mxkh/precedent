@@ -298,7 +298,7 @@ def later_reason(text):
     head, mark, rest = text.partition(";")
     if mark and rest.strip() and not IMPERATIVE.search(rest.strip()):
         return head.strip(), rest.strip().rstrip(".!? ")
-    for match in re.finditer(r",\s+", text):
+    for match in re.finditer(r"(?:,|\s[-\u2013\u2014]+|\u2014|:)\s+", text):
         clause = text[match.end() :].strip()
         if SUBJECT.match(clause) and FINITE.match(clause) and not IMPERATIVE.search(clause):
             return text[: match.start()].strip(), clause.rstrip(".!? ")

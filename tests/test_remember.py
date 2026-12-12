@@ -454,3 +454,50 @@ def test_rule_about_a_secret_file_loads_in_every_session(plugin, line):
     plugin.remember(line)
     text = plugin.rules()[0].read_text()
     assert "paths:" not in text
+
+
+@pytest.mark.parametrize(
+    ("line", "why"),
+    [
+        (
+            "Never run scripts/release.sh directly - it pushes tags to the public repo.",
+            "it pushes tags to the public repo",
+        ),
+        (
+            "Never run scripts/release.sh directly — it runs git push --tags to the public repo.",
+            "it runs git push --tags to the public repo",
+        ),
+        (
+            "Never run scripts/release.sh directly, it calls `git push origin --tags` and "
+            "`npm publish`.",
+            "it calls `git push origin --tags` and `npm publish`",
+        ),
+        (
+            "Don't run scripts/release.sh by hand: it deletes old tags with git tag -d.",
+            "it deletes old tags with git tag -d",
+        ),
+    ],
+)
+def test_ban_on_a_script_takes_nothing_from_the_reason(plugin, line, why):
+    plugin.remember(line)
+    text = plugin.rules()[0].read_text()
+    assert 'ban: "run:scripts/release.sh"' in text
+    assert f"Why: {why}." in text
+    body = text.split("---\n")[2].splitlines()[0]
+    assert "tags" not in body
+
+
+def test_ban_ignores_commands_in_the_given_reason(plugin):
+    plugin.remember(
+        "Never run scripts/release.sh directly | why: it runs git push --tags and rm -rf dist"
+    )
+    text = plugin.rules()[0].read_text()
+    assert 'ban: "run:scripts/release.sh"' in text
+
+
+def test_ban_from_the_talk_ignores_commands_in_the_reason(plugin):
+    plugin.prompt(
+        "Never run scripts/release.sh directly - it runs git push --tags to the public repo."
+    )
+    plugin.remember("Never run scripts/release.sh directly")
+    assert 'ban: "run:scripts/release.sh"' in plugin.rules()[0].read_text()
