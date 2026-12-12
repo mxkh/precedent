@@ -71,3 +71,19 @@ def test_pointer_to_a_credential_is_offered(plugin, frame):
     for name in found:
         told = plugin.prompt(frame.format(name))
         assert "Nothing has recorded it" in told, (seed, name)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Keep secrets/signing.pem out of all commits | why: the signing key is a secret and must "
+        "never be committed",
+        "Rotate the deploy token monthly, the token is stored in the vault.",
+        "Never log the session cookie; the password is rotated every month.",
+        "Use the SSO flow. The admin login is required for every deploy.",
+        "Do not share the staging key, the key is private to the ops team.",
+    ],
+)
+def test_words_that_describe_a_credential_are_kept(plugin, line):
+    plugin.remember(line)
+    assert plugin.rules(), line

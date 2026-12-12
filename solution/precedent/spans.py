@@ -40,7 +40,9 @@ FOLLOWS = set(
     "mustn't hasn't haven't".split()
 )
 DESCRIBES = set(
-    "about absent after also always at available because before built by checked cached "
+    "daily weekly monthly yearly nightly hourly quarterly annually regularly often once twice "
+    "soon later first about absent after also always at available because before built by "
+    "checked cached "
     "confidential defined different empty encrypted expired fetched for from generated hashed "
     "held here hidden hashed if in injected inside invalid kept loaded logged long managed "
     "mandatory masked missing needed never not obtained on only optional out outside passed "
@@ -195,6 +197,8 @@ def tail_is_harmless(tail):
     first = bare(words[0]).casefold()
     if is_pointer(words[0]) or first in DESCRIBES or first in COMPOUND:
         return True
+    if first in ARTICLES and len(words) > 1 and bare(words[1]).casefold() in DESCRIBES:
+        return True
     if TOOLS.match(words[0]):
         return first not in ARTICLES or bool(PLACES.search(tail))
     if words[0][0] in "\"'`":
@@ -204,7 +208,16 @@ def tail_is_harmless(tail):
     return False
 
 
+DESCRIBED = re.compile(
+    r"(?:the|our|my|your|its|this|that)\s+(?:[\w-]+\s+){0,2}[\w-]+", re.IGNORECASE
+)
+
+
 def object_is_harmless(value):
+    clause = re.split(r"[|;:]", value)[-1].strip()
+    described = DESCRIBED.fullmatch(clause)
+    if described and (STRONG.search(clause) or WEAK.search(clause)):
+        return True
     value = value.strip()
     return bool(TOOLS.match(value)) or is_pointer(value) or bare(value).casefold() in SUBJECTS
 
@@ -346,6 +359,20 @@ ENTERED = re.compile(
 )
 
 
+DESCRIPTION = GLUE | set(
+    "not never no required stored kept needed rotated set managed shared used missing expired "
+    "changed empty optional mandatory secret private public sensitive valid invalid read loaded "
+    "injected provided given available issued generated encrypted hashed held saved checked "
+    "handled owned scoped revoked short long weak strong unique per must should can will may "
+    "only also still".split()
+)
+
+
+def states_a_value(tail):
+    first = re.findall(r"[\w'-]+", tail)
+    return bool(first) and first[0].casefold() not in DESCRIPTION and not tail_is_harmless(tail)
+
+
 def content_words(run):
     return [
         word
@@ -362,6 +389,9 @@ def introduces_value(sentence):
     ):
         return False
     for match in NAMED_VALUE.finditer(sentence):
+        run = match.group("run").split()
+        if any(word.casefold() in GLUE for word in run):
+            continue
         if len(content_words(match.group("run"))) >= 2:
             return True
     for match in AFTER_NOUN.finditer(sentence):
@@ -375,7 +405,7 @@ def introduces_value(sentence):
             return True
     for match in LINKED_VALUE.finditer(sentence):
         tail = match.group("tail").strip()
-        if tail and not tail_is_harmless(tail) and len(content_words(tail.split(",")[0])) >= 1:
+        if states_a_value(tail) and len(content_words(tail.split(",")[0])) >= 1:
             return True
     found = [*ENTERED.finditer(sentence), *ACCESSED.finditer(sentence), *RENAMED.finditer(sentence)]
     return any(len(content_words(match.group("run"))) >= 2 for match in found)
