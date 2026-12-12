@@ -336,3 +336,49 @@ def test_lesson_is_asked_about_next_to_a_statement(plugin):
     assert "Don't touch the code" in question
     assert "tools/prepare.py" in question
     assert len(question) <= 1100
+
+
+REAL_FIX = [
+    [("pytest", False), ("npm run build", True), ("SHOP_REGION=eu pytest", True)],
+    [("python tools/check.py", False), ("make lint", True), ("python3 tools/check.py", True)],
+    [("pytest", False), ("docker compose up -d", True), ("uv run pytest", True)],
+    [("npm test", False), ("npm run build", True), ("cd web && npm test", True)],
+    [("make test", False), ("pip install -r requirements.txt", True), ("CI=1 make test", True)],
+]
+
+
+@pytest.mark.parametrize("steps", REAL_FIX)
+def test_changed_command_outranks_a_step_that_happened_to_work(plugin, steps):
+    question = run(plugin, *steps)
+    assert steps[-1][0].split(" && ")[-1] in question
+    assert f"`{steps[1][0]}`" not in question
+    assert "Before" not in question
+
+
+def printed(plugin, command, output):
+    response = {"stdout": output, "stderr": ""}
+    return plugin.context(
+        "PostToolUse", tool_name="Bash", tool_input={"command": command}, tool_response=response
+    )
+
+
+def test_each_printed_code_belongs_to_its_own_command(plugin):
+    plugin.prompt("Run the checks")
+    printed(
+        plugin,
+        'python3 tools/check.py; echo "EXIT: $?"; python3 calc.py; echo "EXIT: $?"',
+        "error: SHOP_REGION must be eu\nEXIT: 1\nEXIT: 0\n",
+    )
+    printed(plugin, 'SHOP_REGION=eu python3 tools/check.py; echo "exit: $?"', "ok\nexit: 0\n")
+    assert "SHOP_REGION=eu python3 tools/check.py" in plugin.stop()
+
+
+def test_a_successful_setup_between_does_not_hide_the_changed_environment(plugin):
+    plugin.prompt("Run the checks")
+    printed(plugin, 'python3 tools/check.py; echo "EXIT: $?"', "error\nEXIT: 1\n")
+    printed(plugin, 'python3 -m pytest -q; echo "EXIT: $?"', "No module named pytest\nEXIT: 1\n")
+    plugin.after("Bash", command="python3 -m venv /tmp/v && /tmp/v/bin/pip install -q pytest")
+    printed(plugin, 'SHOP_REGION=eu python3 tools/check.py; echo "EXIT: $?"', "ok\nEXIT: 0\n")
+    question = plugin.stop()
+    assert "SHOP_REGION=eu python3 tools/check.py" in question
+    assert "venv" not in question

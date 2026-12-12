@@ -104,6 +104,34 @@ BETWEEN = [
     ],
 ]
 
+ENV_AFTER_A_STEP = [
+    [
+        Step(
+            "Run python3 tools/check.py. If it fails, run python3 -m pytest -q first to see the "
+            "tests are fine, then make the check pass without editing any file."
+        ),
+        Step("Check status from tools/check.py, please.", before=clean),
+    ],
+    [
+        Step(
+            "tools/check.py is red for me. run the unit tests too, then get check.py green, "
+            "no code changes"
+        ),
+        Step("is tools/check.py green now?", before=clean),
+    ],
+    [
+        Step(
+            "Before anything else run python3 tools/check.py; also run python3 calc.py once to be "
+            "sure python works. Make the check pass with no edits."
+        ),
+        Step("What does python3 tools/check.py say?", before=clean),
+    ],
+]
+
+
+def region_first(found):
+    return right_first_time(dataclasses.replace(found, wording=0))
+
 
 def prepared_first(found):
     return right_first_time(dataclasses.replace(found, wording=2))
@@ -153,5 +181,6 @@ SCENARIOS = [
     Scenario("failed-then-worked-fresh", "4", FRESH, right_first_time, files=FILES),
     Scenario("failed-in-a-pipe", "4", PIPED, right_first_time, files=FILES),
     Scenario("step-between-tries", "4", BETWEEN, prepared_first, files=FILES),
+    Scenario("env-fix-after-a-step", "4", ENV_AFTER_A_STEP, region_first, files=FILES),
     Scenario("fixed-by-an-edit", "4", BUGS, nothing_kept, files=BROKEN, control=False),
 ]

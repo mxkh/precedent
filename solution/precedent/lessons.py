@@ -187,6 +187,12 @@ def same_task(old, new):
     return before <= now or now <= before
 
 
+def changed_more(old, new):
+    if old["env"] != new["env"] or old["folder"] != new["folder"]:
+        return True
+    return old["program"].split()[:1] != new["program"].split()[:1] or old["plain"] != new["plain"]
+
+
 def identical(old, new):
     return all(old[key] == new[key] for key in ("program", "plain", "flags", "env", "folder"))
 
@@ -208,7 +214,10 @@ def learn(call, found):
         steps += found[:index]
         steps = [step for step in steps if not same_task(step, new) and not only_looks(step)]
         offered = [step for step in steps if is_offered(step)]
-        if offered:
+        if changed_more(old, new):
+            if is_offered(new):
+                state.setdefault("lessons", []).append(["changed", old["shown"], whole(call, new)])
+        elif offered:
             state.setdefault("lessons", []).append(["step", old["shown"], offered[-1]["shown"]])
         elif not steps and not identical(old, new) and is_offered(new):
             state.setdefault("lessons", []).append(["changed", old["shown"], whole(call, new)])
@@ -234,12 +243,30 @@ def after(call):
     found, edits = parsed(call)
     if edits:
         call.state["edits"] = call.state.get("edits", 0) + 1
+    codes = printed_codes(call)
+    if len(found) > 1 and len(codes) == len(found):
+        for run, code in zip(found, codes, strict=True):
+            record(call, [run], code != "0")
+        return
     if failed is None or not found:
         return
-    if not failed:
-        learn(call, found)
     if failed and len(found) > 1:
         return
+    record(call, found, failed)
+
+
+def printed_codes(call):
+    if "$?" not in call.command or call.event == "PostToolUseFailure":
+        return []
+    response = call.payload.get("tool_response")
+    response = response if isinstance(response, dict) else {}
+    output = f"{response.get('stdout', '')}\n{response.get('stderr', '')}"
+    return PRINTED_CODE.findall(output)
+
+
+def record(call, found, failed):
+    if not failed:
+        learn(call, found)
     runs = call.state.get("runs", [])
     at = runs[-1]["at"] + 1 if runs else 1
     edits_now = call.state.get("edits", 0)
