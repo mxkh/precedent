@@ -96,8 +96,8 @@ UNTIL = re.compile(
 )
 REASON = re.compile(
     r"(?:\bbecause(?: of)?|,\s*since|\bsince(?=\s+(?:the|our|we|it|they|there|this|that)\b)"
-    r"|\bdue to|\bso that|\bas otherwise|\botherwise)\s+"
-    r"(?P<reason>.+?)(?=,\s+(?:and|so|but)\s|;|\.(?:\s|$)|\s+until\s|$)",
+    r"|\bdue to|\bso that|\bas otherwise|\botherwise|\b(?:reason|why)\s*:)\s+"
+    r"(?P<reason>.+?)(?=,\s+(?:and|so|but)\s|;|\)|\.(?:\s|$)|\s+until\s|$)",
     re.IGNORECASE,
 )
 
@@ -262,6 +262,13 @@ def end(text, until, today):
     return clause, date.isoformat() if date else ""
 
 
+FILLER = re.compile(
+    r"(?:(?<=[.,;:])\s*|\s+)(?:(?:this|that|it|which)(?:'s|\s+is|\s+was)?|we\s+do\s+(?:this|that|it)"
+    r"|mainly|mostly|just|partly|simply|all|only|largely)$",
+    re.IGNORECASE,
+)
+
+
 def reason(text):
     match = REASON.search(text)
     return match.group("reason").strip() if match else ""
@@ -271,7 +278,9 @@ def split_reason(text):
     match = REASON.search(text)
     if not match:
         return text, ""
-    head = text[: match.start()].rstrip(" ,;:-")
-    tail = text[match.end("reason") :].lstrip(" ,;.")
+    head = text[: match.start()].rstrip(" ,;:-(")
+    while FILLER.search(head):
+        head = FILLER.sub("", head).rstrip(" ,;:-")
+    tail = text[match.end("reason") :].lstrip(" ,;.)")
     rule = f"{head} {tail}".strip() if tail else head
     return (rule, match.group("reason").strip()) if head else (text, "")

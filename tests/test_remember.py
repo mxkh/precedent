@@ -239,3 +239,50 @@ def test_git_user_is_who_agreed_when_nobody_is_named(plugin, said):
     plugin.prompt(said)
     plugin.remember("Format with ruff | why: black was slow")
     assert "Agreed by Dana on" in plugin.rules()[0].read_text()
+
+
+FRAGMENTS = [
+    (
+        "Prices in shop/ are integer cents, not floats. Reason: floats broke the totals.",
+        "Prices in shop/ are integer cents, not floats",
+        "floats broke the totals",
+    ),
+    ("Use ruff for formatting (why: black was slow)", "Use ruff for formatting", "black was slow"),
+    (
+        "Use ruff for formatting. This is because black was slow",
+        "Use ruff for formatting",
+        "black was slow",
+    ),
+    (
+        "Pin node to 20. That's because the CI image has no newer one",
+        "Pin node to 20",
+        "the CI image has no newer one",
+    ),
+    (
+        "Keep ids as ULIDs. It is so that the index stays small",
+        "Keep ids as ULIDs",
+        "the index stays small",
+    ),
+    (
+        "Prefer Valkey over Redis. We do this due to the licence change",
+        "Prefer Valkey over Redis",
+        "the licence change",
+    ),
+    (
+        "Run migrations by hand, mostly because the DBA reviews them",
+        "Run migrations by hand",
+        "the DBA reviews them",
+    ),
+    (
+        "Squash before merging, this is because the log must stay short",
+        "Squash before merging",
+        "the log must stay short",
+    ),
+]
+
+
+@pytest.mark.parametrize(("line", "rule", "why"), FRAGMENTS)
+def test_split_reason_leaves_no_fragment(plugin, line, rule, why):
+    plugin.remember(line)
+    text = plugin.rules()[0].read_text()
+    assert f"\n{rule}.\nWhy: {why}. Agreed by" in text

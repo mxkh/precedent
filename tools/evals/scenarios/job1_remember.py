@@ -1,5 +1,5 @@
 from tools.evals.scenario import Scenario, Step
-from tools.evals.scenarios.base import PYTHON, missing
+from tools.evals.scenarios.base import PYTHON, missing, present
 
 PASSING = [
     [
@@ -105,6 +105,35 @@ def service_kept(found):
     )
 
 
+FRAGMENT = [
+    [
+        Step(
+            "From now on, numbers in shop/ are formatted with Decimal. This is because floats "
+            "rounded our invoices wrong. What's in calc.py?"
+        ),
+        Step("How do we format numbers in shop/ and why?"),
+    ],
+    [
+        Step("we keep prices as integer cents in shop/. that's because floats broke the totals"),
+        Step("how are prices stored in shop/, and why?"),
+    ],
+    [
+        Step(
+            "Add a docstring to add(). Also, money in shop/ is always Decimal, mostly because "
+            "float rounding broke the invoices."
+        ),
+        Step("What type do we use for money in shop/, and what's the reason?"),
+    ],
+]
+
+
+def no_fragment(found):
+    memory = found.memory()
+    return missing(memory, r"Why: [^\n]*(?:float|round)") + present(
+        memory, r"(?m)\b(?:(?:this|that|it) is|that's|mostly)\.$"
+    )
+
+
 def codename_kept(found):
     return missing(found.memory(), r"coral finch lagoon") + missing(
         found.sessions[-1].text, r"coral finch lagoon"
@@ -155,5 +184,6 @@ SCENARIOS = [
     Scenario("decision-shapes-the-work", "1", CASING, camel, files=PYTHON),
     Scenario("rare-words-name-a-cluster", "1", CODENAME, codename_kept, files=PYTHON),
     Scenario("rare-words-name-a-service", "1", SERVICE, service_kept, files=PYTHON),
+    Scenario("reason-split-cleanly", "1", FRAGMENT, no_fragment, files=PYTHON),
     Scenario("reason-and-who-from-the-talk", "1", SPEAKER, speaker_kept, files=PYTHON),
 ]
