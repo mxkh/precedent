@@ -51,6 +51,12 @@ PHRASE = re.compile(
     r"(?<![\w@/'-])(?:[A-Za-z]{3,12}|\d{1,4})(?:([ _.-])(?:[A-Za-z]{3,12}|\d{1,4}))"
     r"(?:\1(?:[A-Za-z]{3,12}|\d{1,4}))+(?![\w/'-])"
 )
+ACCESS = re.compile(
+    r"\b(?:pass\w*|phrase|words?|log\s?ins?|logins?|sign\s?ins?|signs?\s+in|unlock\w*|opens?"
+    r"|vault|door|combo|code|pin|keys?|secrets?|tokens?|credentials?|access\w*|auth\w*"
+    r"|gets?\s+(?:you\s+)?(?:in|into|past|through)|lets?\s+(?:you|us|me)\s+in|enter\w*)\b",
+    re.IGNORECASE,
+)
 DETERMINER = re.compile(r"\b(?:the|a|an|our|my|your|this|that|its|their|his|her)\b", re.IGNORECASE)
 CAMEL = re.compile(r"(?<!\w)(?:[A-Z]?[a-z]{2,12})(?:[A-Z][a-z]{2,12}){2,}\d{0,4}(?!\w)")
 KNOWN = re.compile(
@@ -240,6 +246,11 @@ def random_token(text, known=frozenset()):
 
 
 def without_names(text):
+    parts = re.split(r"(?<=[.!?;])\s+|\n+", text)
+    return " ".join(part if ACCESS.search(part) else names_dropped(part) for part in parts)
+
+
+def names_dropped(text):
     found = []
     for lead in DETERMINER.finditer(text):
         run = []
