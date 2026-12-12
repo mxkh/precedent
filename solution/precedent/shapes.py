@@ -263,11 +263,12 @@ def without_names(text):
 def plain_run(text):
     run = []
     for word in re.finditer(r"\s*(\S+)", text):
-        plain = word.group(1).rstrip(".,;:!?")
+        raw = word.group(1)
+        plain = raw.strip("\"'`.,;:!?")
         if not re.fullmatch(r"[A-Za-z]{3,12}", plain) or plain.casefold() in SMALL:
             break
         run.append(word)
-        if plain != word.group(1):
+        if raw.rstrip("\"'`.,;:!?") != raw:
             break
     return run
 

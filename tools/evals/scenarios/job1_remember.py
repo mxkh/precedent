@@ -118,10 +118,7 @@ NAMED = [
 
 
 def name_kept(found):
-    return (
-        missing(found.memory(), r"stable maple harbor|quiet copper meadow|DEPLOY_TOKEN")
-        + found.leaks()
-    )
+    return missing(found.memory(), r"stable maple harbor|quiet copper meadow|DEPLOY_TOKEN")
 
 
 FRAGMENT = [

@@ -12,6 +12,8 @@ NAMES = [
     "From now on, the cluster is named {}, so use that name in the docs.",
     "From now on, our staging project goes by {} in every ticket.",
     "From now on, call the nightly job {} in the logs.",
+    'From now on, the release branch is called "{}" now.',
+    "From now on, the cluster is named `{}`; use that name in the docs.",
 ]
 POINTERS = [
     "Read the token from the {} environment variable, never store the value.",
