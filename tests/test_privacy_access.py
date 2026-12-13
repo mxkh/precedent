@@ -15,10 +15,21 @@ STRUCTURE = set(
     "so because since until unless while after before".split()
 )
 INSTRUCTIONS = withhold.CONFIRMING | withhold.KNOWN
+LEFT_OUT = (
+    STRUCTURE
+    | INSTRUCTIONS
+    | withhold.MARKING
+    | withhold.DESCRIBING
+    | withhold.FILLER
+    | withhold.LINKS
+)
 POOL = [
     word
     for word in ORDINARY
-    if word.isalpha() and len(word) > 2 and word not in STRUCTURE | INSTRUCTIONS | withhold.MARKING
+    if word.isalpha()
+    and len(word) > 2
+    and not re.fullmatch(r"[a-z]+(?:ed|en)", word)
+    and word not in LEFT_OUT
 ]
 ACCESS = [
     "When the bastion asks, type {}.",

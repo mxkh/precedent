@@ -291,6 +291,20 @@ class Gate:
             return CREDENTIAL_VALUE
         return self.near_credential(text)
 
+    def scrub(self, text):
+        text = withhold.redact(text)
+        if not text or not self.check(text):
+            return text
+        for found in sorted(set(withhold.LITERAL.finditer(text)), key=lambda m: m.start()):
+            inside = found.group("code") or found.group("quoted") or ""
+            if inside and self.check(inside):
+                text = text.replace(inside, withhold.PLACEHOLDER)
+        for word in re.findall(r"\S+", text):
+            core = word.strip("\"'`.,;:!?()[]{}<>")
+            if core and withhold.PLACEHOLDER not in core and self.known(core):
+                text = re.sub(rf"(?<!\S){re.escape(core)}", withhold.PLACEHOLDER, text)
+        return text
+
     def check_stored(self, text):
         if self.said_parts & set(shapes.WORD.findall(text)):
             return SECRET_SHAPE

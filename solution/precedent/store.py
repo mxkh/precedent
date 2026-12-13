@@ -204,8 +204,10 @@ class Store:
     def add(self, rule):
         for name in (*FIELDS, "text", "reason"):
             setattr(rule, name, flat(getattr(rule, name)))
-        for name in ("who", "moment", "until", "topic", "text", "reason"):
+        for name in ("who", "moment", "topic"):
             setattr(rule, name, withhold.redact(getattr(rule, name)))
+        for name in ("until", "text", "reason"):
+            setattr(rule, name, self.gate.scrub(getattr(rule, name)))
         rule.text = sentence(rule.text)
         if not rule.who or "@" in rule.who or self.gate.check(rule.who):
             rule.who = NOBODY

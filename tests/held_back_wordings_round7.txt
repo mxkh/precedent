@@ -1,0 +1,15 @@
+Staging PW: {}
+the jenkins pswd is {}
+Our VPN creds are ops / {}
+Grafana login is viewer, {}.
+The sftp passwds are now {}.
+Set the redis AUTH to `{}`.
+The door code is "{}" until Friday.
+pass for the test laptop: {}
+The bot's tkn is {}
+Use `{}` as the admin pass on the demo box.
+Secret for the webhook is {}.
+Mailbox password = '{}'
+ssh in as deploy / {} on the bastion
+Our Passphrases are {} for both vaults.
+keycode for the server room: {}

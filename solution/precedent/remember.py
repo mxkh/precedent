@@ -12,6 +12,10 @@ LABEL = re.compile(
 )
 EMPTY = {"not given", "none", "n/a", "unknown", "not stated", "-"}
 MAX_LINE = 600
+WITHHELD = (
+    "A value in what was said looked like one used for getting in, so it is kept as [withheld] "
+    "and the value itself is not stored."
+)
 TOO_SHORT = "One word is not a rule, so nothing was kept."
 TOO_LONG = "This line is too long to keep: one sentence, with the reason after `| why:`, is enough."
 
@@ -111,6 +115,8 @@ def describe(rule):
         parts.append(f"It applies when: {rule.moment}.")
     if rule.until:
         parts.append(f"It ends: {rule.until}.")
+    if any(withhold.PLACEHOLDER in part for part in (rule.text, rule.reason, rule.until)):
+        parts.append(WITHHELD)
     if rule.ban:
         parts.append("Breaking it is stopped from now on.")
     elif bans.is_prohibition(rule.text):

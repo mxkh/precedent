@@ -15,7 +15,8 @@ KNOWN = set(
     "certificates cert certs magic link links otp phone sms badge card fingerprint face id "
     "account accounts credentials sso saml oauth oidc okta google github gitlab microsoft azure "
     "apple ldap kerberos passkey "
-    "passkeys yubikey 1password bitwarden vault keychain mfa 2fa totp biometrics".split()
+    "passkeys yubikey 1password bitwarden vault keychain mfa 2fa totp biometrics jwt jwts bearer "
+    "basic hmac rsa ed25519 ecdsa pat pats api".split()
 )
 
 PREPOSITION = "to|into|onto|at|in|on|from|for|with|by|inside|through|past|over|under|via"
@@ -35,11 +36,11 @@ VALUE = r"(?P<value>" + TOKEN + r"(?:[ \t]+" + TOKEN + r")*?)"
 GOING = r"(?!to\s+(?:get|reach|open|unlock|start|verify|sign|log|enter|access|prove|confirm)\b)"
 OPEN_RUN = r"(?!(?:" + PREPOSITION + r")\s+(?:" + DETERMINER + r")\b)" + GOING + VALUE
 RUN = (
-    r"(?!(?:(?:"
+    r"(?:(?=(?-i:[A-Z0-9]{2,})\b)|(?!(?:(?:"
     + PREPOSITION
     + r")\s+)?(?:"
     + DETERMINER
-    + r"|what|how|who|where|which)\b)"
+    + r"|what|how|who|where|which)\b))"
     + GOING
     + VALUE
 )
@@ -82,7 +83,7 @@ SPOKEN = re.compile(
     re.IGNORECASE,
 )
 GIVEN = re.compile(
-    r"\b(?:(?:keep(?:s|ing)?|kept)(?![^.,;:!?]*?\b(?:out\s+of|away\s+from|outside|off|in\s+mind)\b)"
+    r"\b(?:(?:keep(?:s|ing)?|kept)(?![^.,;:!?]*?\b(?-i:out\s+of|away\s+from|outside|off|in\s+mind)\b)"
     r"|accept(?:s|ed|ing)?|write[sd]?|writing"
     r"|(?:tell|tells|told|give|gives|giving|gave|show|shows)\s+" + HOLDER + r"(?:\s+(?:that|as))?"
     r")\s+(?:(?:the\s+)?(?:words?|phrase)\s+)?" + RUN + END,
@@ -118,6 +119,161 @@ LEADING = re.compile(
 )
 
 
+CREDENTIAL = (
+    r"(?:pass(?:words?|wds?|wrds?|phrases?|codes?|keys?)|pw(?:ds?|s)?|pswds?|creds?"
+    r"|credentials?|secrets?|tokens?|toks?|tkns?|api[\s_-]?keys?|access[\s_-]?keys?|keycodes?"
+    r"|(?:door|gate|kiosk|alarm|lock|locker|safe|entry|access|wifi|wi-fi|pin|unlock|login"
+    r"|sign-?in|otp|mfa|2fa|security)\s+codes?|logins?|log-?ins?|sign-?ins?|logons?"
+    r"|auth(?:\s+(?:strings?|tokens?|keys?|codes?|headers?|values?))?|otps?|(?-i:PINs?)"
+    r"|pins?\s+(?:codes?|numbers?)|(?:the|our|my|your|admin|root|user|wifi|vpn|db|ssh|its|their"
+    r"|shared|demo)\s+pass|pass(?=\s+for\s))"
+)
+POINTING = (
+    r"(?!(?:in|inside|from|under|via|at|on|behind)\s+(?:the|a|an|our|your|their|its|my)\b)"
+    r"(?!(?:see|check|ask|look\s+(?:in|at|up)|read|get|fetch|pull|find)\s+(?:the|our|your|their|it|in|at|from|under)\b)"
+    r"(?!(?:comes?|lives?|sits?|is\s+kept)\s+(?:in|from|under|at)\b)"
+    r"(?![A-Z][A-Z0-9]*_[A-Z0-9_]+\b)(?!\$)"
+)
+DESCRIBING = set(
+    "kept managed set read loaded provided available stored held saved injected rotated required "
+    "optional needed missing empty unset blank different secret private handled done hashed "
+    "encrypted salted generated expired revoked changed reset updated configured defined "
+    "documented mounted fetched pulled synced scoped masked redacted hidden protected locked "
+    "disabled enabled valid invalid wrong weak strong long short broken given written taken known "
+    "unknown used unused ignored checked validated verified logged printed committed leaked "
+    "compromised out correct sensitive temporary per only every each monthly weekly daily hourly "
+    "yearly nightly quarterly by in on at from with via and or a an the our your their its this "
+    "that elsewhere somewhere there here separately automatically manually case none same not "
+    "never no variable variables env environment item items entry entries path paths manager "
+    "store vault vaults file files field fields folder secrets service services ssm parameter "
+    "parameters setting settings config configuration actions ci pipeline runner runners keyring "
+    "keychain team shared under named called".split()
+)
+QUALIFIER = (
+    r"(?:\s+(?:for|on|of|to|at)\s+(?:(?:the|our|a|an|your|my)\s+)?[\w.-]+(?:\s+[\w.-]+){0,2}?)?"
+)
+LINKER = (
+    r"\s*(?:[:=]|\b(?:is|are|was|were)(?:\s+(?:now|still|just|always|currently))?"
+    r"|\bset\s+to)\s*"
+)
+PAIR = r"[\w.@-]+\s*(?:/|,)\s*"
+NAMED_CREDENTIAL = re.compile(
+    r"\b"
+    + CREDENTIAL
+    + QUALIFIER
+    + LINKER
+    + POINTING
+    + r"(?P<value>(?:"
+    + PAIR
+    + r")?"
+    + TOKEN
+    + r"(?:[ \t]+"
+    + TOKEN
+    + r")*?)"
+    + END,
+    re.IGNORECASE,
+)
+USED_CREDENTIAL = re.compile(
+    r"\b(?:use|using|with|enter|type|try)\s+(?:the\s+)?"
+    r"(?:pass(?:words?|wds?|phrases?|codes?)?|pw(?:ds?|s)?|pswds?|creds?|toks?|tkns?|(?-i:PINs?))\s+"
+    + POINTING
+    + r"(?P<value>"
+    + TOKEN
+    + r"(?:[ \t]+"
+    + TOKEN
+    + r")*?)"
+    + END,
+    re.IGNORECASE,
+)
+ACCOUNT_PAIR = re.compile(
+    r"\b(?:as\s+[\w.@-]+|root|admin|administrator|deploy|deployer|ops|viewer|guest|user|test"
+    r"|demo|ubuntu|postgres|sa|service|bot)\s+/\s+"
+    + POINTING
+    + r"(?P<value>"
+    + TOKEN
+    + r"(?:[ \t]+"
+    + TOKEN
+    + r")*?)"
+    + END,
+    re.IGNORECASE,
+)
+LITERAL = re.compile(
+    r"`(?P<code>[^`\n]{1,80})`|(?<![\w`])[\"\u201c'\u2018](?P<quoted>[^\"\u201d'\u2019`\n]{1,80}?)"
+    r"[\"\u201d'\u2019](?!\w)"
+)
+ACCESS_WORD = re.compile(
+    r"\b(?:" + CREDENTIAL + r"|log\s*in|sign\s*in|ssh|unlock\w*|admin|account|vpn|wifi"
+    r"|wi-fi|door|gate|kiosk)\b",
+    re.IGNORECASE,
+)
+COMMAND = re.compile(
+    r"^(?:git|gh|make|npm|npx|yarn|pnpm|docker|kubectl|aws|gcloud|az|ssh|scp|curl|python3?|pip"
+    r"|poetry|uv|go|cargo|terraform|helm|vault|op|bw|bash|sh|sudo)\s"
+)
+NOT_SECRET = re.compile(
+    r"^(?:[A-Z][A-Z0-9]*_[A-Z0-9_]+|\$\w+|[\w.-]*/[\w./-]*|[\w-]+\.\w{1,5}|-\S+.*"
+    r"|(?:\S+\s+)+--?\S+.*)$"
+)
+
+
+IDENTIFIER_PART = re.compile(r"(?i:token|key|secret|auth|pass|password|login|cred|credential)s?")
+
+
+def is_identifier(text):
+    pieces = re.findall(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+", text)
+    single = re.fullmatch(r"[A-Za-z][\w]*", text) and len(pieces) >= 2
+    return bool(single) and any(IDENTIFIER_PART.fullmatch(piece) for piece in pieces)
+
+
+def literal_near_access(sentence, match):
+    inside = match.group("code") or match.group("quoted") or ""
+    if is_identifier(inside.strip()):
+        return False
+    if not is_value(inside) and not re.search(r"\d", inside):
+        return False
+    bare = LITERAL.sub(lambda found: " " * len(found.group(0)), sentence)
+    before = re.findall(r"\S+", bare[: match.start()])[-6:]
+    after = re.findall(r"\S+", bare[match.end() :])[:6]
+    linked = re.search(r"(?::|=|\b(?:is|are|was|were|to))\s*$", bare[: match.start()])
+    used_as = re.match(
+        rf"\s*as\s+(?:[\w-]+\s+){{0,3}}?{CREDENTIAL}\b", bare[match.end() :], re.IGNORECASE
+    )
+    if NOT_SECRET.match(inside.strip()):
+        return False
+    if COMMAND.match(inside.strip()) and not (
+        used_as or (linked and re.search(rf"\b{CREDENTIAL}\b", " ".join(before), re.IGNORECASE))
+    ):
+        return False
+    return bool(ACCESS_WORD.search(" ".join(before)) or ACCESS_WORD.search(" ".join(after)))
+
+
+LINKS = set(
+    "every each by in on with via at from to into as monthly weekly daily hourly yearly nightly "
+    "once per automatically manually separately through before after when for".split()
+)
+
+
+LOCATED = re.compile(r"\b(?:under|item|entry|folder|vault|path)\s+(?:the\s+)?$", re.IGNORECASE)
+
+
+def describes(run):
+    words = re.findall(r"\$?[\w-]+", run)
+    if len(words) == 1 and re.fullmatch(r"[a-z]+(?:ed|en)", words[0].casefold()):
+        return True
+    if len(words) > 1 and words[1].casefold() in LINKS:
+        first = words[0].casefold()
+        if first in DESCRIBING or re.fullmatch(r"[a-z]+(?:ed|en)", first):
+            return True
+    return bool(words) and all(described(word) for word in words)
+
+
+def described(word):
+    if re.fullmatch(r"[A-Z][A-Z0-9]*_[A-Z0-9_]+|\$\w+", word):
+        return True
+    plain = word.casefold().strip("-")
+    return plain in DESCRIBING or plain.rstrip("0123456789") in KNOWN or plain in FILLER
+
+
 LABELS = r"(?<=[.!?])\s+|\n+|\s*\|\s*(?:(?:why|until|where|who)\s*:\s*)?"
 
 
@@ -131,14 +287,14 @@ def gives_access(sentence):
 
 def is_value(run):
     words = run.split()
-    if not re.search(r"[A-Za-z0-9]", run) or re.search(r"[/\\]", run) or PLACEHOLDER in run:
+    if not re.search(r"[A-Za-z0-9]", run) or re.search(r"\S/\S|\\", run) or PLACEHOLDER in run:
         return False
     if len(words) == 1 and words[0].casefold() in CONFIRMING | {"it", "withheld"}:
         return False
     plain = [word.casefold() for word in words if word.casefold() not in FILLER]
     if plain and all(word in MARKING for word in plain):
         return False
-    return not plain or not all(word in KNOWN for word in plain)
+    return not plain or not all(word.rstrip("0123456789") in KNOWN for word in plain)
 
 
 LINKING = set(
@@ -165,8 +321,19 @@ def spans(sentence):
         if is_value(match.group("value"))
         and (gives_access(sentence) or credential_before(named, match.start()))
     ]
+    for match in LITERAL.finditer(sentence):
+        if literal_near_access(named, match):
+            group = "code" if match.group("code") is not None else "quoted"
+            found.append(match.span(group))
+    for pattern in (NAMED_CREDENTIAL, USED_CREDENTIAL, ACCOUNT_PAIR):
+        for match in pattern.finditer(named):
+            run = match.group("value")
+            if pattern is ACCOUNT_PAIR and LOCATED.search(named[: match.start()]):
+                continue
+            if is_value(run) and not describes(run):
+                found.append(match.span("value"))
     if not gives_access(sentence):
-        return found
+        return sorted(found)
     for pattern in (SPOKEN, GIVEN, LINKED, NAMED_LINKED, LEADING):
         for match in pattern.finditer(sentence):
             if is_value(match.group("value")):

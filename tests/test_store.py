@@ -76,12 +76,21 @@ def test_text_cannot_break_the_file(store, root, text):
 
 def test_refused_text_leaves_nothing(store, root):
     secret = values.shapes(values.generator())["github"]
-    for field in ("text", "reason", "until", "topic", "moment", "ban"):
+    for field in ("topic", "moment", "ban"):
         with pytest.raises(Refused) as refused:
             store.add(rule(**{field: f"Use {secret} always"}))
         assert secret not in str(refused.value)
     assert files(root) == []
     assert not (root / ".claude").exists()
+
+
+def test_a_value_in_the_rule_reason_or_end_is_replaced_before_writing(store, root):
+    secret = values.shapes(values.generator())["github"]
+    for field in ("text", "reason", "until"):
+        store.add(rule(**{field: f"Use {secret} always"}))
+    kept = [path.read_text() for path in root.rglob("*.md")]
+    assert len(kept) == 3
+    assert all(secret not in text and "[withheld]" in text for text in kept)
 
 
 def test_two_rules_with_the_same_words_get_two_files(store, root):
