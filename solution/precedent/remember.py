@@ -50,6 +50,11 @@ def refusal(call, line):
     return subjects.refusal(call, parse_line(line))
 
 
+OWN_END = re.compile(
+    r"^(?:it\s+)?(?:only\s+|just\s+)?(?:applies|is\s+valid|holds|lasts|is\s+in\s+force"
+    r"|stays\s+in\s+force)?\s*(?:only\s+)?(?:until|till)\s+(?P<end>[^,;]+)(?:[,;]\s*(?P<rest>.*))?$",
+    re.IGNORECASE,
+)
 UNTIL_TAIL = re.compile(r"[\s.]*\b(?:until|till)\s*:[^.]*\.?\s*$", re.IGNORECASE)
 NAMES_AN_END = re.compile(r"\b(?:until|till)\b", re.IGNORECASE)
 
@@ -73,6 +78,10 @@ def build(call, line):
             if parts[name] and not said.mentions(call, parts[name]):
                 parts[name] = ""
     today = datetime.date.today()
+    own_end = OWN_END.match(parts["why"])
+    if own_end and not parts["until"]:
+        parts["until"] = own_end.group("end").strip(" .")
+        parts["why"] = (own_end.group("rest") or "").strip(" .")
     if not parts["why"]:
         text, parts["why"] = derive.split_reason(text)
     spoken = derive.split_reason(sentence)[0]
