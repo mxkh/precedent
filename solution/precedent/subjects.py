@@ -83,8 +83,10 @@ def replaced(call, parts):
 
 
 def line_refusal(call, text):
+    chosen = [name.casefold() for name in topics.CHOSEN.findall(text)][:1]
     for name, line in written_lines(call):
-        if topics.same_meaning(line, text):
+        agrees = chosen and chosen[0] in line.casefold() and topics.same_subject(line, text)
+        if agrees or topics.same_meaning(line, text):
             return f'This is already written in {name}: "{shorten(line)}". Nothing more is needed.'
         sure = topics.certain(line, text)
         if sure or (topics.similar(line, text) and not asked_before(call, instructions.mark(line))):

@@ -150,3 +150,23 @@ def test_relative_clause_is_not_a_cut_reason(plugin, line, rule):
     plugin.remember(line)
     text = plugin.rules()[0].read_text()
     assert f"\n{rule}\n" in text
+
+
+def test_rule_already_in_claude_md_is_not_saved_again(plugin):
+    (plugin.project / "CLAUDE.md").write_text(
+        "# Shop\n\n- Dates: use dayjs for every date, always in UTC (moment is dropped).\n"
+    )
+    told = plugin.remember(
+        "Dates go through dayjs from now on (replacing moment, which is being dropped)."
+    )
+    assert plugin.rules() == []
+    assert "already written in" in told
+
+
+def test_rule_that_changes_claude_md_asks_for_the_edit(plugin):
+    (plugin.project / "CLAUDE.md").write_text(
+        "# Shop\n\n- Dates: use moment for every date, always in UTC.\n"
+    )
+    told = plugin.remember("Dates go through dayjs from now on (replacing moment).")
+    assert plugin.rules() == []
+    assert "Replacing that line with an Edit" in told
