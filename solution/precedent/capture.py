@@ -86,10 +86,10 @@ def akin(one, two):
     return one == two or (size >= 4 and one[:size] == two[:size])
 
 
-def new_detail(rule, sentence):
-    known = words.stems(rule.text) | words.stems(" ".join(SAME))
+def new_detail(text, sentence):
+    known = words.stems(text) | words.stems(" ".join(SAME))
     added = [stem for stem in words.stems(sentence) if not any(akin(stem, old) for old in known)]
-    numbers = set(NUMBER.findall(sentence)) - set(NUMBER.findall(rule.text))
+    numbers = set(NUMBER.findall(sentence)) - set(NUMBER.findall(text))
     return bool(added or numbers)
 
 
@@ -106,14 +106,22 @@ def kept_rule(call, sentence):
     return max(found, key=lambda item: item[0], default=(0, None))[1]
 
 
+def already_written(call, sentence):
+    marks = said.marks(sentence)
+    return any(
+        said.overlap(said.marks(line), marks) >= 0.8 and not new_detail(line, sentence)
+        for _, line in subjects.written_lines(call)
+    )
+
+
 def already_kept(call, sentence):
     rule = kept_rule(call, sentence)
-    return bool(rule) and not new_detail(rule, sentence)
+    return already_written(call, sentence) or (bool(rule) and not new_detail(rule.text, sentence))
 
 
 def extends(call, sentence):
     rule = kept_rule(call, sentence)
-    if rule and new_detail(rule, sentence):
+    if rule and new_detail(rule.text, sentence):
         return subjects.UPDATES.format(subjects.shorten(rule.text), rule.id)
     return ""
 
