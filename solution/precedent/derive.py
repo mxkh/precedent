@@ -249,7 +249,7 @@ SIDE_REMARK = re.compile(
 
 
 def end(text, until, today):
-    source = STARTS.sub(" ", until or SIDE_REMARK.sub(" ", text))
+    source = STARTS.sub(" ", SIDE_REMARK.sub(" ", until or text))
     if TODAY.search(source):
         return "the end of today", today.isoformat()
     if WEEK.search(source):
@@ -347,6 +347,8 @@ def one_reason(text):
     for match in re.finditer(r"(?:,|\s[-\u2013\u2014]+|\u2014|:)\s+", text):
         clause, mark, rest = text[match.end() :].strip().partition(";")
         head = text[: match.start()].strip()
+        if head.count("(") > head.count(")"):
+            continue
         if "," not in match.group(0) and not RULE_HEAD.search(head):
             continue
         if reason_clause(clause):

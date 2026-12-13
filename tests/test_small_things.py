@@ -119,3 +119,34 @@ def test_same_rule_in_other_words_is_saved_once(plugin, lines):
 def test_end_given_in_parentheses_is_still_an_end(plugin, line):
     plugin.remember(line)
     assert 'until: "the 3.0 release' in plugin.rules()[0].read_text()
+
+
+def test_side_remark_inside_a_given_end_is_dropped(plugin):
+    plugin.prompt("Never rebase shared branches, CI keeps failing until the cache is rebuilt.")
+    plugin.remember(
+        "Never rebase shared branches. Until: the cache is rebuilt (CI keeps failing until then)."
+    )
+    text = plugin.rules()[0].read_text()
+    assert "then)" not in text
+    assert 'until: ""' in text
+
+
+@pytest.mark.parametrize(
+    ("line", "rule"),
+    [
+        (
+            "Dates go through dayjs from now on (replacing moment, which is being dropped). "
+            "Keep UTC.",
+            "Dates go through dayjs from now on (replacing moment, which is being dropped). "
+            "Keep UTC.",
+        ),
+        (
+            "Use pnpm, which is faster.",
+            "Use pnpm.",
+        ),
+    ],
+)
+def test_relative_clause_is_not_a_cut_reason(plugin, line, rule):
+    plugin.remember(line)
+    text = plugin.rules()[0].read_text()
+    assert f"\n{rule}\n" in text
