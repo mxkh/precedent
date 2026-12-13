@@ -8,6 +8,8 @@ RARE = (
     "sparrow tundra basalt orchid fennel quartz larch summit"
 ).split()
 NAMES = [
+    'From now on, the release branch is now called "{}" (previously it was different).',
+    'From now on, the release branch is named "{}" (a branch name, not a credential).',
     "From now on, {} worker always deploys from main.",
     "From now on, the release branch is called {}.",
     "From now on, the cluster is named {}, so use that name in the docs.",

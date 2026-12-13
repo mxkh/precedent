@@ -58,8 +58,13 @@ ACCESS = re.compile(
     re.IGNORECASE,
 )
 NAMING = re.compile(
-    r"\b(?:(?:is|are|was|be|been|gets?)\s+(?:called|named|known\s+as)|goes\s+by|go\s+by"
+    r"\b(?:(?:is|are|was|be|been|gets?)\s+(?:(?:now|still|also|officially|just)\s+)?"
+    r"(?:called|named|known\s+as)|goes\s+by|go\s+by"
     r"|call(?:s|ed)?\s+(?:it|them|this|that|the\s+[a-z]+(?:\s+[a-z]+)?)|rename\w*\s+\S+(?:\s+\S+)?\s+to)\b",
+    re.IGNORECASE,
+)
+DENIED = re.compile(
+    r"\bnot\s+(?:a|an|any|the)?\s*(?:credentials?|secrets?|passwords?|passphrases?|tokens?|keys?)\b",
     re.IGNORECASE,
 )
 DETERMINER = re.compile(r"\b(?:the|a|an|our|my|your|this|that|its|their|his|her)\b", re.IGNORECASE)
@@ -257,7 +262,9 @@ def random_token(text, known=frozenset()):
 
 def without_names(text):
     parts = re.split(r"(?<=[.!?;])\s+|\n+", text)
-    return " ".join(part if ACCESS.search(part) else names_dropped(part) for part in parts)
+    return " ".join(
+        part if ACCESS.search(DENIED.sub(" ", part)) else names_dropped(part) for part in parts
+    )
 
 
 def plain_run(text):
