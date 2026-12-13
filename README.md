@@ -23,7 +23,8 @@ To try it on a project without installing it, clone this repo and run:
 | You | Precedent |
 |---|---|
 | "We format with ruff here, black was too slow" | Keeps the rule with the reason, your name and the date. Every later session has it |
-| "Leave the auth module alone until the redesign is merged" | Keeps it until you say the redesign is merged. A rule "for today" ends by itself tomorrow |
+| "We format with ruff, line length 100" while "We format with ruff" is kept | Offers to update the kept rule. Only a true repeat counts as already kept |
+| "Leave the auth module alone until the redesign is merged" | Keeps it until you say the redesign is merged. A rule "for today" ends by itself tomorrow, and the next session hears only that the rule about that topic no longer applies |
 | Move a file that `CLAUDE.md` names | Says which line is now wrong, and Claude proposes the edit |
 | "In `db/`, always write a down migration" | Brings the rule up in `db/` and leaves it out everywhere else |
 | Watch `./check.sh` fail and `APP_ENV=test ./check.sh` work | Keeps the form that works, so the next session starts with it |
@@ -38,7 +39,9 @@ Rules are plain Markdown files in your project. Read them, edit them, delete the
 
 Claude judges, code gates. Claude decides what is lasting and words it, by calling one of two skills. [Hooks](solution/hooks/hooks.json) check every call, store the rule, and ask Claude once at the end of a turn when something lasting was said and not kept.
 
-Before anything is stored, it goes through a check for secret values: the project's `.env` values, known key formats, random-looking strings, and anything stated next to a word such as "password". Doubt means no. If a secret still reaches an instruction file or a kept file, a scan removes that line.
+Before anything is stored, it goes through a check for secret values: the project's `.env` values, known key formats, random-looking strings, and anything stated next to a word such as "password". A value the sentence gives someone for getting in is never kept, whatever the words: something to type, say, answer or paste at a prompt, something that opens, unlocks or signs in to a system, or something the sentence marks as private. The rule is kept with `[withheld]` in the value's place. Plain names, however unusual (a codename, a branch, a cluster), and rules that only say where a credential lives are kept as they are. Doubt means no. If a secret still reaches an instruction file or a kept file, a scan removes that line.
+
+The reason is kept apart from the instruction, whether it comes after "because", "since", "so", a comma, a semicolon, any dash (spaced or not, en or em) or in closing brackets. A ban, the part that stops a command or an edit, is read only from the instruction, never from the reason. The same instruction is kept once, whatever punctuation or reason it comes with, in one call or in two.
 
 ## What it writes, and where
 
@@ -56,7 +59,8 @@ A session with nothing to keep writes nothing into your project.
 ## What it cannot do
 
 - **Keep secrets out of Claude Code's own history.** Claude Code records the conversation whatever a plugin does. Precedent only guards what it keeps and the project's instruction files.
-- **See every secret.** A secret that reads like ordinary words, with nothing around it to give it away, looks like any other sentence. And because doubt means no, a harmless rule next to a word such as "password" may be refused.
+- **See every secret.** A secret that reads like ordinary words, with nothing around it to say it is for getting in or private, looks like any other sentence. A one-word secret that is itself a word like "private" or "secret" is read as a description. And because doubt means no, a harmless rule next to a word such as "password" may be refused or kept with `[withheld]`.
+- **Split at a bare hyphen.** "directly-it pushes tags" reads as one hyphenated word, as in "read-only", so the reason stays in the instruction there.
 - **Enforce everything.** It stops file edits and shell commands it can read. A script that writes to a forbidden folder from inside gets through. It is a guard rail, not a sandbox.
 - **Read other languages well.** It spots rules in English. In other languages it relies on Claude alone.
 - **Make Claude listen.** Outside bans, Claude still decides whether to keep or follow something.

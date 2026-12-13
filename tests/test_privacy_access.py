@@ -18,7 +18,7 @@ INSTRUCTIONS = withhold.CONFIRMING | withhold.KNOWN
 POOL = [
     word
     for word in ORDINARY
-    if word.isalpha() and len(word) > 2 and word not in STRUCTURE | INSTRUCTIONS
+    if word.isalpha() and len(word) > 2 and word not in STRUCTURE | INSTRUCTIONS | withhold.MARKING
 ]
 ACCESS = [
     "When the bastion asks, type {}.",

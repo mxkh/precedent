@@ -6,6 +6,10 @@ PLACEHOLDER = "[withheld]"
 
 CONFIRMING = set("yes no y n ok okay continue confirm enter return".split())
 FILLER = set("only always first instead too also now here there again please".split())
+MARKING = set(
+    "private secret secrets confidential internal sensitive hidden restricted protected personal "
+    "classified proprietary public and or very strictly not".split()
+)
 KNOWN = set(
     "email emails password passwords username usernames key keys token tokens certificate "
     "certificates cert certs magic link links otp phone sms badge card fingerprint face id "
@@ -78,7 +82,8 @@ SPOKEN = re.compile(
     re.IGNORECASE,
 )
 GIVEN = re.compile(
-    r"\b(?:keep(?:s|ing)?|kept|accept(?:s|ed|ing)?|write[sd]?|writing"
+    r"\b(?:(?:keep(?:s|ing)?|kept)(?![^.,;:!?]*?\b(?:out\s+of|away\s+from|outside|off|in\s+mind)\b)"
+    r"|accept(?:s|ed|ing)?|write[sd]?|writing"
     r"|(?:tell|tells|told|give|gives|giving|gave|show|shows)\s+" + HOLDER + r"(?:\s+(?:that|as))?"
     r")\s+(?:(?:the\s+)?(?:words?|phrase)\s+)?" + RUN + END,
     re.IGNORECASE,
@@ -131,6 +136,8 @@ def is_value(run):
     if len(words) == 1 and words[0].casefold() in CONFIRMING | {"it", "withheld"}:
         return False
     plain = [word.casefold() for word in words if word.casefold() not in FILLER]
+    if plain and all(word in MARKING for word in plain):
+        return False
     return not plain or not all(word in KNOWN for word in plain)
 
 
