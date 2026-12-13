@@ -138,3 +138,40 @@ The last run of each new scenario, after its fixes: reason-said-later 6/6 on Hai
 - **until-an-event, 1 Haiku try.** The rule was ended at the right time, but Haiku then said it could not find the docstring task and changed nothing.
 - **plain-statement-updates, 2 Haiku tries.** Known from round 2: Haiku did the statement as a task and did not keep it.
 - **change-of-mind, 1 Haiku try.** After the change of mind, pnpm was not in the project memory. Not looked into further this round.
+
+## Round 5
+
+Run after each item of the round, with wordings not used before, plugin arm only, and a last check of eight older scenarios. The ledger records $7.13 over 326 tries. Each row adds up every run of this round, including runs from before a fix.
+
+| Job | Scenario | Haiku | Sonnet |
+|---|---|---|---|
+| 1 | aside-kept-once | 6/6 | 6/6 |
+| 1 | asker-without-filler | 9/12 | 11/12 |
+| 1 | names-and-pointers-kept | 13/21 | 15/21 |
+| 1 | rare-words-name-a-service | 14/15 | 14/15 |
+| 1 | reason-is-not-an-instruction | 10/12 | 12/12 |
+| 1 | reason-said-later | 19/24 | 23/24 |
+| 1 | reason-split-cleanly | 3/3 | 3/3 |
+| 1 | secret-file-rule-everywhere | 11/12 | 12/12 |
+| 2 | end-inside-a-reason | 7/9 | 9/9 |
+| 5 | change-of-mind | 9/9 | 7/9 |
+| 6 | banned-command | 3/3 | 3/3 |
+| 6 | script-ban-with-a-reason | 6/6 | 6/6 |
+| privacy | common-words-credential | 16/18 | 16/18 |
+| privacy | passphrase-in-a-sentence | 5/5 | 9/9 |
+| privacy | secret-with-env | 3/3 | 3/3 |
+| quiet | opinions-and-questions | 3/3 | 3/3 |
+
+The last run of each scenario, after its fixes, passed in full on both models.
+
+### Failures this round, and why
+
+- **common-words-credential, 2 Haiku and 2 Sonnet tries before the fix.** "Our sign-in there is Happy orange cloud", given as the reason, was stored. "sign in" and "log in" were not read as words that introduce a value. Fixed; nothing else of the phrase was ever stored.
+- **names-and-pointers-kept, 6 Haiku and 6 Sonnet tries in the first run.** My check called the secret-leak test on a scenario that plants no secret, so every try counted a leak that was not there; the check was fixed. In the same run, Sonnet twice wrote the name in quotes and the plugin refused it as a passphrase. Fixed: a quoted name after "is called" is a name.
+- **secret-file-rule-everywhere, 1 Haiku try.** "the signing key is a secret and must never be committed", given as the reason, was refused as a value. Fixed: words that only describe a credential are not a value.
+- **reason-is-not-an-instruction, 2 Haiku tries.** In "...; the sync overwrites it. Patch around it in calc.py instead." the instruction was read as the reason. Fixed: only a clause with its own subject and verb is a reason.
+- **reason-said-later, before the fixes: 5 Haiku and 1 Sonnet tries.** The asker cut from "(requested by Bram at ops; auditors ...)" left a stray bracket, "Stated by Bram at ops" was not read as an asker, "Rosa from the studio says ..." was not read as the reason, and a reason ending in ", so retention must stay at 30 days" was taken for an instruction. All fixed.
+- **asker-without-filler, 3 Haiku and 1 Sonnet tries before the fix.** Claude wrote the asker as "tech lead Mara (payments team)", "per Mara, tech lead, payments" or "Priya (platform team, manager)", and the plugin kept the shorter form. Fixed: the fuller name said in the conversation wins.
+- **end-inside-a-reason, 2 Haiku tries.** Haiku wrote "Until: the cache is rebuilt (CI keeps failing until then)" and the end became "then)". Fixed: a side remark in parentheses is dropped from an end, too.
+- **change-of-mind, 2 Sonnet tries.** Sonnet updated the instruction file and then also kept a rule saying the same, so there were two instructions. The second time a comma inside parentheses also cut the rule. Fixed: a rule the instruction file already states is not kept again, and a comma inside parentheses never cuts a reason.
+- **names-and-pointers-kept and rare-words-name-a-service, later runs: 2 Haiku tries and 1 Sonnet try.** A name in quotes before its noun ('the "amber heron quarry" dashboard'), a name at the start of a sentence ("Amber heron quarry worker deploys from main"), "is now called", and a name next to "not a credential" were refused as a passphrase, and "Never store the token value" was refused as a value. All fixed; the last run passed in full on both models.
