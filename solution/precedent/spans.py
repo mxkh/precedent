@@ -29,6 +29,7 @@ COMPOUND = set(
     "store strength test tests type validation validator var variable variables vault".split()
 )
 FOLLOWS = set(
+    "value values itself contents content string "
     "a about across after again all also always and any are as at be because before being belong "
     "belongs between both but by came can change changes come comes could do does during each "
     "either every expire expires fail fails for from gets go goes had has have if in inside "
@@ -102,7 +103,8 @@ IS_THE = re.compile(
     re.IGNORECASE,
 )
 PRONOUN = re.compile(
-    r"\b(?:it'?s|it is|that'?s|they'?re|it should be|it was|now)\s+(?P<tail>.+)", re.IGNORECASE
+    r"\b(?:it['\u2019]s|it is|that'?s|they'?re|it should be|it was|now)\s+(?P<tail>.+)",
+    re.IGNORECASE,
 )
 SUBJECTS = set(
     "this that it what where here there which he she we they you nobody jwt oauth oauth2 bcrypt "

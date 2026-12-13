@@ -8,6 +8,7 @@ RARE = (
     "sparrow tundra basalt orchid fennel quartz larch summit"
 ).split()
 NAMES = [
+    "From now on, {} worker always deploys from main.",
     "From now on, the release branch is called {}.",
     "From now on, the cluster is named {}, so use that name in the docs.",
     "From now on, our staging project goes by {} in every ticket.",
@@ -20,6 +21,8 @@ POINTERS = [
     "The API key lives in {}; read it from there and never write it down.",
     "Always take the deploy password from the {} variable, never paste it.",
     "Credentials for staging come from {} in the environment, never commit them.",
+    "Read the deploy token from {}. Never store the token value.",
+    "Take the key from {}; never write the key itself or its contents anywhere.",
 ]
 
 

@@ -273,6 +273,12 @@ def plain_run(text):
     return run
 
 
+THINGS = set(
+    "worker workers service services dashboard dashboards branch branches cluster clusters "
+    "job jobs app apps team project repo repository server servers database bucket queue "
+    "pipeline theme "
+    "module package site bot board channel environment stack instance node pool region".split()
+)
 QUOTED_NAME = re.compile(
     r"\b(?:the|our|my|your|this|that|its|their)\s+([\"'`\u201c])"
     r"([A-Za-z]{3,12}(?:\s+[A-Za-z]{3,12}){1,5})[\"'`\u201d]\s+(?=[a-z]{3,})",
@@ -283,6 +289,11 @@ QUOTED_NAME = re.compile(
 def names_dropped(text):
     text = QUOTED_NAME.sub(lambda match: match.group(0).replace(match.group(2), "thing"), text)
     found = []
+    opening = re.match(r"\s*(?:from now on,?\s*)?", text, re.IGNORECASE)
+    run = plain_run(text[opening.end() :])
+    nouns = [at for at, word in enumerate(run) if word.group(1).casefold() in THINGS]
+    if nouns and nouns[0] >= 2:
+        found.append((opening.end(), opening.end() + run[nouns[0] - 1].end()))
     for lead in NAMING.finditer(text):
         run = plain_run(text[lead.end() :])
         if len(run) >= 2:
