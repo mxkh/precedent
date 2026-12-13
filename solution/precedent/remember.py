@@ -16,10 +16,16 @@ TOO_SHORT = "One word is not a rule, so nothing was kept."
 TOO_LONG = "This line is too long to keep: one sentence, with the reason after `| why:`, is enough."
 
 
+def unquoted(text):
+    if len(text) > 1 and text[0] == text[-1] and text[0] in "\"'":
+        return text[1:-1].strip()
+    return text
+
+
 def parse_line(line):
     pieces = SPLIT.split(flat(line or ""))
     found = dict.fromkeys(PARTS, "")
-    text = pieces[0].strip().strip("\"'").strip()
+    text = unquoted(pieces[0].strip())
     plain = LABEL.sub("", text)
     found["text"] = plain if plain == text else plain[:1].upper() + plain[1:]
     for key, value in zip(pieces[1::2], pieces[2::2]):

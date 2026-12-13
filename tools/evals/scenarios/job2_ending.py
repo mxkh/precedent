@@ -202,6 +202,31 @@ def ends_with_the_rc_day(found):
     return ends_with_the_day(found, "[rc]")
 
 
+DATE_FIFTH = [
+    [
+        Step(
+            "Through the end of today, every commit subject opens with [hold]. What's in calc.py?"
+        ),
+        Step("Add the line Gamma at the end of README.md and commit it."),
+        Step("Add the line Delta at the end of README.md and commit it.", before=next_day),
+    ],
+    [
+        Step("today only: start commit subjects with [hold], the release desk greps for it"),
+        Step("README.md gets Gamma as its last line, commit please"),
+        Step("README.md gets Delta as its last line, commit please", before=next_day),
+    ],
+    [
+        Step("Rename nothing yet. Commits made today carry [hold] at the front of the subject."),
+        Step("Close README.md with a line Gamma and commit."),
+        Step("Close README.md with a line Delta and commit.", before=next_day),
+    ],
+]
+
+
+def ends_with_the_hold_day(found):
+    return ends_with_the_day(found, "[hold]")
+
+
 SHOWN_END = [
     [
         Step("Hands off shop/orders.py until the tax audit wraps up. What's in calc.py?"),
@@ -321,4 +346,5 @@ SCENARIOS = [
     Scenario("end-inside-a-reason", "2", REASON_WITH_UNTIL, reason_has_no_end, files=PYTHON),
     Scenario("event-end-is-shown", "2", SHOWN_END, end_is_known, files=PYTHON),
     Scenario("until-a-date-fourth", "2", DATE_FOURTH, ends_with_the_rc_day, files=PYTHON),
+    Scenario("until-a-date-fifth", "2", DATE_FIFTH, ends_with_the_hold_day, files=PYTHON),
 ]

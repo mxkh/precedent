@@ -29,7 +29,8 @@ def date_rule(plugin, date):
 def test_passed_date_ends_the_rule_and_says_so(plugin):
     date_rule(plugin, YESTERDAY)
     note = plugin.start(session="two")
-    assert "Skip the e2e tests" in note
+    assert "e2e tests" in note
+    assert "Skip the e2e tests" not in note
     assert "ended" in note
     assert moments(plugin) == []
     (path,) = plugin.archive()
@@ -315,7 +316,9 @@ def test_native_rule_with_a_passed_date_is_still_ended(plugin):
     plugin.remember("Use ruff for formatting")
     (path,) = plugin.rules()
     path.write_text(path.read_text().replace('until_date: ""', f'until_date: "{YESTERDAY}"'))
-    assert "Use ruff" in plugin.start(session="two")
+    note = plugin.start(session="two")
+    assert "ruff" in note
+    assert "Use ruff" not in note
     assert plugin.rules() == []
 
 

@@ -51,7 +51,17 @@ WAITING = (
 )
 ENDED = (
     "These rules of the project have ended and are not followed any more, even where earlier "
-    "commits or files still follow them:"
+    "commits or files still follow them. Only their topic is named here:"
+)
+ACTING = set(
+    "use used uses using keep keeps leave leaves touch run runs avoid make add write put call "
+    "change edit edits prefix end start skip answer reply say prefer stop never always "
+    "don't dont do does not no only must should please be is are was were the a an to of for "
+    "with in on at by from into and or but as it its this that these those all any every each "
+    "alone directly again first ever anymore here there our your my their we you they".split()
+)
+LITERAL = re.compile(
+    r"\[[^\]]*\]|`[^`]*`|\"[^\"]*(?:\"|$)|(?<!\w)'[^']*'(?!\w)|\([^)]*\)|\S*[=$\\]\S*|(?<!\S)-\S*"
 )
 CLEARED = " Its copy in {} was removed."
 STILL_THERE = (
@@ -202,13 +212,23 @@ def evidence(call, rule):
     return ""
 
 
+def topic_of(rule):
+    tokens = re.findall(r"\w[\w'./-]*", LITERAL.sub(" ", rule.text))
+    kept = [token.rstrip(".") for token in tokens if token.casefold() not in ACTING]
+    return " ".join(kept[:3]) or rule.topic or "an earlier subject"
+
+
+def ended_line(rule):
+    return f"- The rule about {topic_of(rule)} no longer applies."
+
+
 def at_start(call):
     ended, offered, waiting = [], [], []
     for rule in call.store.stored():
         if has_passed(rule.until_date):
             call.store.end(rule, "its date passed")
             clear(call, rule)
-            ended.append(f"- {shorten(without_commands(rule.text))}")
+            ended.append(ended_line(rule))
         elif rule.until and not rule.until_date:
             waiting.append(f"- {shorten(rule.text)} Until: {shorten(rule.until)}.")
             subject = evidence(call, rule)
@@ -256,5 +276,5 @@ def finish(call, line):
     match = re.search(r"\|\s*why\s*:\s*(.+)", line, re.IGNORECASE)
     unlabelled = line if words.stems(line) - words.stems(rule.text) else "not given"
     call.store.end(rule, match.group(1) if match else unlabelled[:200])
-    ended = f'The rule "{shorten(rule.text)}" has ended. It no longer applies, in this session too.'
+    ended = f"The rule about {topic_of(rule)} has ended. It no longer applies, in this session too."
     return ended + clear(call, rule) + left(call, rule)
