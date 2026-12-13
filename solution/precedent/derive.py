@@ -98,9 +98,39 @@ UNTIL = re.compile(
 REASON = re.compile(
     r"(?:\bbecause(?: of)?|,\s*since|\bsince(?=\s+(?:the|our|we|it|they|there|this|that)\b)"
     r"|\bdue to|\bso that|\bas otherwise|\botherwise|(?P<label>\b(?:reason|why)\s*:))\s+"
-    r"(?P<reason>.+?)(?=(?(label)\)\s*\.?\s*$|(?:,\s+(?:and|so|but)\s|;|\)))|\.(?:\s|$)|$)",
+    r"(?P<reason>.+)",
     re.IGNORECASE,
 )
+SENTENCE_END = re.compile(r"\.(?:\s|$)")
+STOP_AFTER = re.compile(r",\s+(?:and|so|but)\s|;|\.(?:\s|$)")
+QUOTES = {'"': '"', "\u201c": "\u201d", "`": "`"}
+
+
+def reason_end(text, start, labelled=False):
+    depth, closing = 0, ""
+    for at in range(start, len(text)):
+        char = text[at]
+        if closing:
+            closing = "" if char == closing else closing
+        elif char in QUOTES and not text[at - 1 : at].isalnum():
+            closing = QUOTES[char]
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            if depth == 0:
+                return at
+            depth -= 1
+        elif depth == 0 and (SENTENCE_END if labelled else STOP_AFTER).match(text, at):
+            return at
+    return len(text)
+
+
+def found_reason(text):
+    match = REASON.search(text)
+    if not match:
+        return None
+    end = reason_end(text, match.start("reason"), bool(match.group("label")))
+    return match.start(), end, text[match.start("reason") : end].strip()
 
 
 def folders(root):
@@ -276,8 +306,8 @@ FILLER = re.compile(
 
 
 def reason(text):
-    match = REASON.search(text)
-    return match.group("reason").strip() if match else ""
+    found = found_reason(text)
+    return found[2] if found else ""
 
 
 IMPERATIVE = re.compile(
@@ -292,7 +322,7 @@ SUBJECT = re.compile(
 )
 FINITE = re.compile(
     r"^\S+(?:\s+\S+){0,2}?\s+(?:is|are|was|were|has|have|had|can'?t|cannot|won'?t|doesn'?t"
-    r"|don'?t|didn'?t|keeps?|kept|\w+ed|\w{3,}s)\b",
+    r"|don'?t|didn'?t|keeps?|kept|\w+ed|\w{3,}s|said|told|wrote|made|ran|knew|gave|took)\b",
     re.IGNORECASE,
 )
 
@@ -376,14 +406,15 @@ def one_reason(text):
 
 
 def split_reason(text):
-    match = REASON.search(text)
-    if not match:
+    found = found_reason(text)
+    if not found:
         return later_reason(text)
-    head = text[: match.start()].rstrip(" ,;:-(")
+    start, end, why = found
+    head = text[:start].rstrip(" ,;:-(")
     while FILLER.search(head):
         head = FILLER.sub("", head).rstrip(" ,;:-")
-    after = text[match.end("reason") :]
+    after = text[end:]
     tail = after.lstrip(" ,;.)")
     joint = "; " if after.lstrip(" ,.)").startswith(";") else " "
     rule = f"{head}{joint}{tail}".strip() if tail else head
-    return (rule, match.group("reason").strip()) if head else (text, "")
+    return (rule, why) if head else (text, "")

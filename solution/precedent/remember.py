@@ -34,7 +34,7 @@ def parse_line(line):
     pathlike = re.match(r"\S*[/._`]", plain)
     found["text"] = plain if plain == text or pathlike else plain[:1].upper() + plain[1:]
     for key, value in zip(pieces[1::2], pieces[2::2]):
-        given = value.strip().strip("\"'").strip()
+        given = unquoted(value.strip())
         found[key.lower()] = "" if given.casefold() in EMPTY else given
     return found
 
