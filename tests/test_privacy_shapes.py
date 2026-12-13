@@ -178,3 +178,42 @@ def test_same_words_as_a_passphrase_are_refused(tmp_path, frame):
 )
 def test_pronounceable_random_token_is_refused(tmp_path, parts):
     assert Gate(str(tmp_path)).check(f"Use {''.join(parts)} here")
+
+
+def test_tokens_that_flip_letter_case_often_are_refused(tmp_path):
+    gate = Gate(str(tmp_path))
+    rng = random.Random(7)
+    for _ in range(200):
+        value = "".join(
+            rng.choice(rng.choice((str.upper, str.lower))(rng.choice("abcdefghijklmnopqrstuvwxyz")))
+            if rng.random() > 0.15
+            else rng.choice("_-0123456789")
+            for _ in range(20)
+        )
+        if (
+            sum(
+                a.islower() != b.islower()
+                for a, b in zip(value, value[1:])
+                if a.isalpha() and b.isalpha()
+            )
+            >= 6
+        ):
+            assert gate.check(f"Use {value} here"), value
+    for value in (
+        "ZstrirtztHre_KNzm_gC",
+        "iDZ0-upopBhtceNDYSHA",
+        "ntVT_CuSwapThYOtavZs",
+        "EAWpiAkiThuFSiVIAxEd",
+    ):
+        assert gate.check(f"Use {value} here"), value
+
+
+def test_camel_case_names_made_of_words_are_kept(tmp_path):
+    gate = Gate(str(tmp_path))
+    for name in (
+        "getUserByIdAndName",
+        "loadConfigFromDisk",
+        "parseHtmlToMarkdown",
+        "OrderLineItemFactory",
+    ):
+        assert not gate.check(f"Use {name} here"), name

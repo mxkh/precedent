@@ -247,6 +247,14 @@ def phrases(text, known=frozenset()):
             yield pieces, match.group(0)
 
 
+def flips_case(text, known=frozenset()):
+    letters = re.sub(r"[^A-Za-z]", "", text)
+    flips = sum(a.islower() != b.islower() for a, b in zip(letters, letters[1:]))
+    pieces = [piece for piece in PIECE.findall(text) if len(piece) >= 3 and piece.isalpha()]
+    plain = sum(len(piece) for piece in pieces if is_ordinary(piece, known))
+    return flips >= 5 and flips / max(len(letters), 1) >= 0.25 and plain * 2 < len(letters)
+
+
 def random_token(text, known=frozenset()):
     plain = NUMBERS.search(text) or UUID.search(text)
     if plain:
@@ -259,6 +267,9 @@ def random_token(text, known=frozenset()):
             return match.group(0)
     for match in JOINED.finditer(text):
         if is_random_join(match.group(0), known):
+            return match.group(0)
+    for match in JOINED.finditer(text):
+        if flips_case(match.group(0), known):
             return match.group(0)
     for token in text.split():
         if is_random_symbols(token):
