@@ -73,6 +73,15 @@ def kept(sentence):
     return {"mark": said.mark(sentence), "words": said.marks(sentence)}
 
 
+def already_kept(call, sentence):
+    marks = said.marks(sentence)
+    return any(
+        max(said.overlap(said.marks(rule.text), marks), said.overlap(marks, said.marks(rule.text)))
+        >= 0.5
+        for rule in call.store.active()
+    )
+
+
 def note(call, prompt):
     first = not call.state.get("started")
     found = detect.statements(prompt)
@@ -80,7 +89,11 @@ def note(call, prompt):
     pasted = said.without_notices(prompt)
     held = any(map(call.gate.check, [*mine, "\n".join(mine)])) or bool(call.gate.sure(pasted))
     call.state["held"] = held or call.state.get("held", False)
-    safe = [(sentence, strong) for sentence, strong in found if not call.gate.check(sentence)]
+    safe = [
+        (sentence, strong)
+        for sentence, strong in found
+        if not call.gate.check(sentence) and not already_kept(call, sentence)
+    ]
     if call.state["held"]:
         safe = [item for item in safe if not REFERS.search(item[0])]
     strong_count = sum(strong for _, strong in found)

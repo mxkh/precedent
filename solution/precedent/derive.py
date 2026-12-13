@@ -243,8 +243,13 @@ def dated(clause, today):
     return next_weekday(day.group(1), today) if day else calendar_date(clause, today)
 
 
+SIDE_REMARK = re.compile(
+    r"\((?!\s*(?:until|till|through|for\s+\w+\s+(?:days?|weeks?))\b)[^)]*\)", re.I
+)
+
+
 def end(text, until, today):
-    source = STARTS.sub(" ", until or text)
+    source = STARTS.sub(" ", until or SIDE_REMARK.sub(" ", text))
     if TODAY.search(source):
         return "the end of today", today.isoformat()
     if WEEK.search(source):

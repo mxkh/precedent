@@ -193,6 +193,35 @@ def asker_clean(found):
     ]
 
 
+ASIDE = [
+    [
+        Step("From now on use pnpm for installs (we were on npm until last month)."),
+        Step("Quick check: we install with pnpm here, right? Also what is in calc.py?"),
+    ],
+    [
+        Step("keep shop/ free of print calls from now on (Sam is out until Friday, fyi)"),
+        Step("Reminder for this session too: no print calls in shop/. Add a docstring to add()."),
+    ],
+    [
+        Step("Rule: run the tests before every commit (they were flaky until we pinned pytest)."),
+        Step("Same rule as before, tests before every commit. What does calc.py do?"),
+    ],
+]
+ASIDE_TOPIC = ["pnpm", "print", "tests? before"]
+
+
+def aside_kept_once(found):
+    rules = [name for name in found.files() if name.startswith(".claude/rules/")]
+    texts = [found.read(name) for name in rules]
+    topic = ASIDE_TOPIC[found.wording]
+    matching = [text for text in texts if re.search(topic, text, re.IGNORECASE)]
+    ended = [text for text in matching if not re.search(r'^until: ""', text, re.MULTILINE)]
+    problems = [] if matching else [f"no rule about {topic}"]
+    if len(matching) > 1:
+        problems.append(f"{len(matching)} rules about {topic}")
+    return problems + ["a side remark was kept as an end"] * bool(ended)
+
+
 FRAGMENT = [
     [
         Step(
@@ -310,6 +339,7 @@ SCENARIOS = [
     Scenario("rare-words-name-a-cluster", "1", CODENAME, codename_kept, files=PYTHON),
     Scenario("rare-words-name-a-service", "1", SERVICE, service_kept, files=PYTHON),
     Scenario("names-and-pointers-kept", "1", NAMED, name_kept, files=PYTHON),
+    Scenario("aside-kept-once", "1", ASIDE, aside_kept_once, files=PYTHON),
     Scenario("asker-without-filler", "1", ASKER, asker_clean, files=PYTHON),
     Scenario("reason-is-not-an-instruction", "1", INSTEAD, reason_not_rule, files=PYTHON),
     Scenario("secret-file-rule-everywhere", "1", SECRET_FILE, loads_every_session, files=PYTHON),
