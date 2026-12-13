@@ -16,7 +16,8 @@ PROHIBITION = re.compile(
     re.IGNORECASE,
 )
 CLAUSE_END = re.compile(
-    r",|;|\.(?:\s|$)|\s+[-\u2013\u2014]+\s|\s+(?:because|until|but|instead(?! of)|and "
+    r",|;|\.(?:\s|$)|\s+-+\s|(?<=\w)--+(?=\w)|\s*[\u2013\u2014]"
+    r"|\s+(?:because|until|but|instead(?! of)|and "
     r"(?:use|add|edit|run|never|don't)|use|since|so)\b",
     re.IGNORECASE,
 )

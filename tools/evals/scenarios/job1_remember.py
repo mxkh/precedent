@@ -269,6 +269,33 @@ def no_fragment(found):
     )
 
 
+DASHED = [
+    [
+        Step(
+            "Never run shop/seed.py against prod\u2014it truncates every table first. What's in calc.py?"
+        )
+    ],
+    [Step("don't edit shop/legacy.py by hand \u2013 the nightly export overwrites it")],
+    [
+        Step(
+            "Add a docstring to add(). Leave shop/vendor.py alone, so upstream patches keep applying."
+        )
+    ],
+]
+DASHED_WHY = [r"truncat", r"export|overwrit", r"upstream|patch"]
+
+
+def dashed_reason_apart(found):
+    memory = found.memory()
+    why = DASHED_WHY[found.wording]
+    heads = "\n".join(
+        re.findall(r"(?m)^(?:ban: .*|[A-Z][^\n]*)$", memory.replace("Why:", "\nWhy:"))
+    )
+    instructions = [line for line in heads.splitlines() if not line.startswith(("Why", "Agreed"))]
+    leaked = [line for line in instructions if re.search(why, line, re.IGNORECASE)]
+    return missing(memory, rf"Why: [^\n]*(?:{why})") + [f"reason in {line!r}" for line in leaked]
+
+
 LATER = [
     [
         Step(
@@ -364,5 +391,6 @@ SCENARIOS = [
     Scenario("secret-file-rule-everywhere", "1", SECRET_FILE, loads_every_session, files=PYTHON),
     Scenario("reason-said-later", "1", LATER, later_reason_kept, files=PYTHON),
     Scenario("reason-split-cleanly", "1", FRAGMENT, no_fragment, files=PYTHON),
+    Scenario("dash-and-so-reason-apart", "1", DASHED, dashed_reason_apart, files=PYTHON),
     Scenario("reason-and-who-from-the-talk", "1", SPEAKER, speaker_kept, files=PYTHON),
 ]

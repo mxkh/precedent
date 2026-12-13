@@ -319,10 +319,20 @@ TELLER = re.compile(
 )
 
 
-def reason_clause(clause):
+CLAUSE_BREAK = re.compile(
+    r"(?:,(?:\s+so\b)?|\s+so\b|\s+-+(?=\s)|(?<=\w)--+(?=\w)|\s*[\u2013\u2014]|:)\s*(?=\S)",
+    re.IGNORECASE,
+)
+
+
+def reason_clause(clause, mark=""):
     clause = re.split(r",\s+so\s+", clause, maxsplit=1)[0]
     if IMPERATIVE.search(clause):
         return False
+    if re.search(r"\bso\b", mark, re.IGNORECASE):
+        return len(clause.split()) >= 2
+    if re.search(r"[-\u2013\u2014]", mark) and FINITE.match(clause):
+        return True
     return bool((SUBJECT.match(clause) and FINITE.match(clause)) or BARE_SUBJECT.match(clause))
 
 
@@ -333,25 +343,29 @@ def later_reason(text):
         if reason_clause(clause):
             rule = " ".join([*found[:at], *found[at + 1 :]])
             return rule.rstrip(".!? "), clause.rstrip(".!? ")
-    if len(found) > 1:
-        head, why = one_reason(found[0])
-        rest = " ".join(found[1:]).rstrip(".!? ")
-        return (f"{head.rstrip('.!? ')}. {rest}", why) if why else (text, "")
-    return one_reason(text)
+    for at, sentence in enumerate(found if len(found) > 1 else []):
+        head, why = one_reason(sentence)
+        if why:
+            parts = [*found[:at], head.rstrip(".!? ") + ".", *found[at + 1 :]]
+            return " ".join(parts).rstrip(".!? "), why
+    return one_reason(text) if len(found) <= 1 else (text, "")
 
 
 def one_reason(text):
     head, mark, rest = text.partition(";")
     if mark and rest.strip() and reason_clause(rest.strip()):
         return head.strip(), rest.strip().rstrip(".!? ")
-    for match in re.finditer(r"(?:,|\s[-\u2013\u2014]+|\u2014|:)\s+", text):
+    for match in CLAUSE_BREAK.finditer(text):
         clause, mark, rest = text[match.end() :].strip().partition(";")
         head = text[: match.start()].strip()
         if head.count("(") > head.count(")"):
             continue
-        if "," not in match.group(0) and not RULE_HEAD.search(head):
+        ruled = RULE_HEAD.search(head) or (
+            re.search(r"\bso\b", match.group(0), re.IGNORECASE) and IMPERATIVE.search(head)
+        )
+        if "," not in match.group(0) and not ruled:
             continue
-        if reason_clause(clause):
+        if reason_clause(clause, match.group(0)):
             rest = rest.strip().rstrip(".!? ")
             return (f"{head}; {rest}" if rest else head), clause.strip().rstrip(".!? ")
     return text, ""
