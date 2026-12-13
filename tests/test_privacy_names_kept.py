@@ -87,3 +87,19 @@ def test_pointer_to_a_credential_is_offered(plugin, frame):
 def test_words_that_describe_a_credential_are_kept(plugin, line):
     plugin.remember(line)
     assert plugin.rules(), line
+
+
+@pytest.mark.parametrize(
+    "frame",
+    [
+        'From now on, the "{}" dashboard is the one we check before releases.',
+        "From now on, our `{}` service restarts only at night.",
+    ],
+)
+@pytest.mark.parametrize("turn", range(3))
+def test_quoted_name_before_its_noun_is_kept(plugin, frame, turn):
+    seed, found = names(1)
+    for name in found:
+        plugin.remember(frame.format(name).removeprefix("From now on, "))
+        kept = "\n".join(rule.read_text() for rule in plugin.rules())
+        assert name in kept, (seed, name)

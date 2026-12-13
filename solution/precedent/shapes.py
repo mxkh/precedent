@@ -273,7 +273,15 @@ def plain_run(text):
     return run
 
 
+QUOTED_NAME = re.compile(
+    r"\b(?:the|our|my|your|this|that|its|their)\s+([\"'`\u201c])"
+    r"([A-Za-z]{3,12}(?:\s+[A-Za-z]{3,12}){1,5})[\"'`\u201d]\s+(?=[a-z]{3,})",
+    re.IGNORECASE,
+)
+
+
 def names_dropped(text):
+    text = QUOTED_NAME.sub(lambda match: match.group(0).replace(match.group(2), "thing"), text)
     found = []
     for lead in NAMING.finditer(text):
         run = plain_run(text[lead.end() :])
