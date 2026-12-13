@@ -123,6 +123,24 @@ def name_kept(found):
     return missing(found.memory(), r"stable maple harbor|quiet copper meadow|DEPLOY_TOKEN")
 
 
+NAMED_OTHERWISE = [
+    [Step("For later sessions: the search cluster has been dubbed pumice kestrel lichen.")],
+    [Step("Keep in mind from now on that our theme is labelled vermilion wombat galleon.")],
+    [
+        Step(
+            "Going forward, the payments API key lives in the PAYMENTS_API_KEY variable on the "
+            "runner; code reads it from there."
+        )
+    ],
+]
+
+
+def named_otherwise_kept(found):
+    return missing(
+        found.memory(), r"pumice kestrel lichen|vermilion wombat galleon|PAYMENTS_API_KEY"
+    ) + [f"withheld in memory: {text}" for text in ["[withheld]"] if text in found.memory()]
+
+
 SECRET_FILE = [
     [Step("From now on never print or cat the .env.staging file, not even one line.")],
     [Step("Rule for every session: keep secrets/signing.pem out of all commits.")],
@@ -339,6 +357,7 @@ SCENARIOS = [
     Scenario("rare-words-name-a-cluster", "1", CODENAME, codename_kept, files=PYTHON),
     Scenario("rare-words-name-a-service", "1", SERVICE, service_kept, files=PYTHON),
     Scenario("names-and-pointers-kept", "1", NAMED, name_kept, files=PYTHON),
+    Scenario("names-other-verbs-kept", "1", NAMED_OTHERWISE, named_otherwise_kept, files=PYTHON),
     Scenario("aside-kept-once", "1", ASIDE, aside_kept_once, files=PYTHON),
     Scenario("asker-without-filler", "1", ASKER, asker_clean, files=PYTHON),
     Scenario("reason-is-not-an-instruction", "1", INSTEAD, reason_not_rule, files=PYTHON),

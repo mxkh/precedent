@@ -1,7 +1,7 @@
 import datetime
 import re
 
-from precedent import derive, detect, said, subjects
+from precedent import derive, detect, said, subjects, words
 
 NOTE = (
     "Project memory: a convention, decision or limit the person states for this project, even in "
@@ -57,6 +57,7 @@ def with_end(sentence):
 def with_context(call, sentence):
     return (
         subjects.written_against(call, sentence)
+        or extends(call, sentence)
         or subjects.updates(call, sentence)
         or with_end(sentence)
     )
@@ -73,13 +74,48 @@ def kept(sentence):
     return {"mark": said.mark(sentence), "words": said.marks(sentence)}
 
 
-def already_kept(call, sentence):
+SAME = set(
+    "keep keeps kept using use used uses still always remember please again continue stay stick "
+    "from now on make sure we our let us just also".split()
+)
+NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+
+
+def akin(one, two):
+    size = min(len(one), len(two)) - 1
+    return one == two or (size >= 4 and one[:size] == two[:size])
+
+
+def new_detail(rule, sentence):
+    known = words.stems(rule.text) | words.stems(" ".join(SAME))
+    added = [stem for stem in words.stems(sentence) if not any(akin(stem, old) for old in known)]
+    numbers = set(NUMBER.findall(sentence)) - set(NUMBER.findall(rule.text))
+    return bool(added or numbers)
+
+
+def kept_rule(call, sentence):
     marks = said.marks(sentence)
-    return any(
-        max(said.overlap(said.marks(rule.text), marks), said.overlap(marks, said.marks(rule.text)))
-        >= 0.5
+    found = [
+        (said.overlap(said.marks(rule.text), marks), rule)
         for rule in call.store.active()
-    )
+        if max(
+            said.overlap(said.marks(rule.text), marks), said.overlap(marks, said.marks(rule.text))
+        )
+        >= 0.5
+    ]
+    return max(found, key=lambda item: item[0], default=(0, None))[1]
+
+
+def already_kept(call, sentence):
+    rule = kept_rule(call, sentence)
+    return bool(rule) and not new_detail(rule, sentence)
+
+
+def extends(call, sentence):
+    rule = kept_rule(call, sentence)
+    if rule and new_detail(rule, sentence):
+        return subjects.UPDATES.format(subjects.shorten(rule.text), rule.id)
+    return ""
 
 
 def note(call, prompt):
