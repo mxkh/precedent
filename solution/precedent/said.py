@@ -113,7 +113,7 @@ NAME = (
 SPEAKER = (
     re.compile(
         rf"(?P<who>{NAME})\s+(?:has\s+|have\s+)?(?:decided|agreed|chose|picked|settled|insisted"
-        r"|asked|wants|said|prefers|signed off|ruled|requested)\b"
+        r"|asked|wants|said|says|notes|explained|prefers|signed off|ruled|requested)\b"
     ),
     re.compile(
         r"\b(?:[Pp]er|[Aa]ccording to|[Aa]greed with|[Dd]ecided by|[Aa]greed by|[Aa]sked by"
@@ -134,8 +134,10 @@ FILLER = set(
     "but our my his her their".split()
 )
 ATTRIBUTION = re.compile(
-    r"[\s.,;(]*\b(?:[Rr]equested|[Aa]sked|[Ww]anted|[Dd]ecided|[Aa]greed)\s+by\s+"
-    rf"(?:(?:our|my|the|their|a|an)\s+(?:[a-z][\w-]*\s+){{0,2}}?)?(?P<who>{NAME})\)?"
+    r"[\s.,;(]*\b(?:[Rr]equested|[Aa]sked|[Ww]anted|[Dd]ecided|[Aa]greed|[Ss]tated|[Ss]aid"
+    r"|[Ss]uggested|[Pp]roposed|[Rr]equired)\s+by\s+"
+    rf"(?:(?:our|my|the|their|a|an)\s+(?:[a-z][\w-]*\s+){{0,2}}?)?(?P<who>{NAME})"
+    r"(?:\s*\([^)]*\))?\)?"
 )
 
 
@@ -164,6 +166,25 @@ def attributed(text):
     if match.group(0).lstrip(" .,;").startswith("(") and not match.group(0).endswith(")"):
         left = re.sub(r"\)(\.?)$", r"\1", left)
     return left, person_only(match.group("who"))
+
+
+def fuller(talk, rule):
+    if not talk:
+        return rule
+    if not rule or rule in talk or talk.split()[0] == rule.split()[0]:
+        return talk
+    return rule
+
+
+SAYS = re.compile(
+    rf"^(?P<who>{NAME})\s+(?:says|said|notes|noted|explains|explained|mentioned|points out)"
+    r"(?:\s+that)?\s+(?P<clause>.+)$"
+)
+
+
+def without_teller(sentence):
+    match = SAYS.match(sentence.strip())
+    return match.group("clause") if match else sentence
 
 
 def near(call, sentence):

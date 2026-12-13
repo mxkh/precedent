@@ -54,6 +54,7 @@ def echoes_reason(until, reasons):
 def build(call, line):
     parts = parse_line(line)
     text, named = said.attributed(parts["text"])
+    written = text
     sentence = said.about(call, text)
     if sentence and detect.strength(sentence) is not None:
         for name in ("why", "where", "until"):
@@ -80,10 +81,10 @@ def build(call, line):
     return Rule(
         text=text,
         reason=reason,
-        who=named
-        or said.speaker(text)
-        or said.speaker(parts["why"])
-        or next(filter(None, map(said.speaker, said.near(call, sentence))), "")
+        who=said.fuller(
+            next(filter(None, map(said.speaker, said.near(call, sentence))), ""),
+            named or said.speaker(written) or said.speaker(parts["why"]),
+        )
         or person(call.root),
         paths=scope,
         moment=derive.moment(text, parts["where"], scope),

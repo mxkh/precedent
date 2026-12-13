@@ -634,3 +634,58 @@ def test_asker_is_only_the_person_and_where_from(plugin, said, who):
 def test_asker_written_into_the_rule_is_only_the_person(plugin, line, who):
     plugin.remember(line)
     assert f"Agreed by {who} on" in plugin.rules()[0].read_text()
+
+
+@pytest.mark.parametrize(
+    ("line", "rule", "why", "who"),
+    [
+        (
+            "Keep all icons as SVG. Rosa from the studio says the print shop rejects PNGs.",
+            "Keep all icons as SVG",
+            "the print shop rejects PNGs",
+            "Rosa from the studio",
+        ),
+        (
+            "Backups must be kept for 30 days (requested by Bram at ops). Auditors check backups "
+            "every month, so retention must stay at 30 days.",
+            "Backups must be kept for 30 days",
+            "Auditors check backups every month, so retention must stay at 30 days",
+            "Bram at ops",
+        ),
+        (
+            "Backups must be kept for 30 days. Stated by Bram at ops; auditors check backups "
+            "monthly.",
+            "Backups must be kept for 30 days",
+            "auditors check backups monthly",
+            "Bram at ops",
+        ),
+        (
+            "Tests live next to the code. Requested by Priya (platform team, manager).",
+            "Tests live next to the code",
+            "not given",
+            "Priya",
+        ),
+    ],
+)
+def test_asker_and_reason_in_more_shapes(plugin, line, rule, why, who):
+    plugin.remember(line)
+    assert f"\n{rule}.\nWhy: {why}. Agreed by {who} on" in plugin.rules()[0].read_text()
+
+
+@pytest.mark.parametrize(
+    ("said", "line"),
+    [
+        (
+            "Honestly, our tech lead Mara from payments wants all money as integer cents.",
+            "All money is integer cents (per Mara, tech lead, payments).",
+        ),
+        (
+            "Honestly, our tech lead Mara from payments wants all money as integer cents.",
+            "Payments convention, from tech lead Mara (payments team): all money is integer cents.",
+        ),
+    ],
+)
+def test_asker_from_the_talk_wins_over_a_shorter_name(plugin, said, line):
+    plugin.prompt(said)
+    plugin.remember(line)
+    assert "Agreed by Mara from payments on" in plugin.rules()[0].read_text()

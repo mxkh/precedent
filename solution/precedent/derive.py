@@ -308,7 +308,14 @@ RULE_HEAD = re.compile(
 )
 
 
+TELLER = re.compile(
+    r"^(?:[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?(?:\s+(?:from|at|of|on)\s+(?:the\s+)?[A-Za-z][\w-]*)?)\s+"
+    r"(?:says|said|notes|noted|explains|explained|mentioned|points out)(?:\s+that)?\s+"
+)
+
+
 def reason_clause(clause):
+    clause = re.split(r",\s+so\s+", clause, maxsplit=1)[0]
     if IMPERATIVE.search(clause):
         return False
     return bool((SUBJECT.match(clause) and FINITE.match(clause)) or BARE_SUBJECT.match(clause))
@@ -317,9 +324,10 @@ def reason_clause(clause):
 def later_reason(text):
     found = re.split(r"(?<=[.!?])\s+", text.strip())
     for at, sentence in enumerate(found[1:], 1):
-        if reason_clause(sentence):
+        clause = TELLER.sub("", sentence)
+        if reason_clause(clause):
             rule = " ".join([*found[:at], *found[at + 1 :]])
-            return rule.rstrip(".!? "), sentence.rstrip(".!? ")
+            return rule.rstrip(".!? "), clause.rstrip(".!? ")
     if len(found) > 1:
         head, why = one_reason(found[0])
         rest = " ".join(found[1:]).rstrip(".!? ")
