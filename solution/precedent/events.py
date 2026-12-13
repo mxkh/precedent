@@ -16,20 +16,46 @@ START_BUDGET = 790
 STOP_BUDGET = 1100
 
 
+REMOVED = (
+    "Precedent removed {} because it seemed to hold a secret value. That is no longer kept "
+    "anywhere and no longer applies. If it was a lasting rule, the skill precedent:remember keeps "
+    "it again without the value."
+)
+
+
 def run_scan(call):
     return scan(call.root, call.data, call.gate, call.state)
+
+
+def removed_note(call):
+    kept = call.store.state()
+    purges = kept.get("purges", [])
+    told = kept.get("purges_told", 0)
+    if len(purges) <= told:
+        return ""
+    kept["purges_told"] = len(purges)
+    call.store.save_state(kept)
+    fresh = purges[told:]
+    lines = sum(purge.get("code") == "instruction-line" for purge in fresh)
+    files = len(fresh) - lines
+    named = [
+        *([f"{files} kept rule{'s' if files > 1 else ''}"] if files else []),
+        *([f"{lines} line{'s' if lines > 1 else ''} of an instruction file"] if lines else []),
+    ]
+    return REMOVED.format(" and ".join(named))
 
 
 def session_start(call):
     session.sweep(call.data)
     call.state.pop("seen", None)
     run_scan(call)
+    removed = removed_note(call)
     call.store.name_people()
     ended = ending.at_start(call)
     dated = deliver.after_compaction(call)
     ended = "\n".join(part for part in (dated, ended) if part)
     outdated = stale.note(call, START_BUDGET - len(ended))
-    return call.context("\n".join(part for part in (ended, outdated) if part))
+    return call.context("\n".join(part for part in (removed, ended, outdated) if part))
 
 
 def prompt(call):
@@ -39,6 +65,7 @@ def prompt(call):
     enforce.note_overrides(call, text)
     done = skills.typed(call, text)
     parts = [
+        removed_note(call),
         ending.with_prompt(call, text),
         deliver.with_prompt(call, text),
         done or capture.note(call, text),

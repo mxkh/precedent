@@ -190,6 +190,10 @@ def command_holds_value(command):
     return any(is_value_like(part) for part in parts)
 
 
+LOOKUP = set("see check ask look read fetch pull find get".split())
+PLACE_WORDS = set("in at from under it".split())
+
+
 def tail_is_harmless(tail):
     words = re.findall(r"\S+", tail)
     while words and bare(words[0]).casefold() in ADVERBS:
@@ -198,6 +202,8 @@ def tail_is_harmless(tail):
         return True
     first = bare(words[0]).casefold()
     if is_pointer(words[0]) or first in DESCRIBES or first in COMPOUND:
+        return True
+    if first in LOOKUP and len(words) > 1 and bare(words[1]).casefold() in ARTICLES | PLACE_WORDS:
         return True
     if first in ARTICLES and len(words) > 1 and bare(words[1]).casefold() in DESCRIBES:
         return True
