@@ -100,3 +100,17 @@ def test_reason_in_a_later_sentence_is_split_off(plugin):
     text = plugin.rules()[0].read_text()
     assert body(text) == "Don't touch shop/vendor.py. Leave it alone."
     assert "Why: upstream patches keep applying." in text
+
+
+def test_reason_in_closing_brackets_is_split_off(plugin):
+    plugin.remember("Never run scripts/release.sh directly (it pushes tags to the public repo).")
+    text = plugin.rules()[0].read_text()
+    assert body(text) == "Never run scripts/release.sh directly."
+    assert "Why: it pushes tags to the public repo." in text
+
+
+def test_example_in_closing_brackets_stays(plugin):
+    plugin.remember("Prefix commit messages with [hotfix] (e.g. [hotfix] Fix login).")
+    (path,) = [*plugin.rules(), *(plugin.project / ".claude/precedent/moments").glob("*.md")]
+    text = path.read_text()
+    assert "(e.g. [hotfix] Fix login)" in body(text)

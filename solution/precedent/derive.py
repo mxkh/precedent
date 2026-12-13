@@ -298,7 +298,7 @@ FINITE = re.compile(
 
 BARE_SUBJECT = re.compile(
     r"^(?!(?:and|or|then|but|so|also|plus|not|with|without|in|on|at|for|to|of|from)\b)"
-    r"[a-z][\w-]*\s+(?:is|are|was|were|has|have|had|can'?t|cannot|won'?t|don'?t|didn'?t|"
+    r"[a-z][\w./-]*\s+(?:is|are|was|were|has|have|had|can'?t|cannot|won'?t|don'?t|didn'?t|"
     r"broke|break|made|took|ran|went|lost|got|hit|kept|left|caused|\w+ed|overwrite|overwrites"
     r"|clobber|clobbers|reset|resets|drift|drifts|leak|leak?s|fail|fails|crash|crashes)\b"
     r"|^[A-Za-z][a-z]+s\s+(?!and\b|or\b)[a-z]+\s+[a-z]+\b",
@@ -352,6 +352,9 @@ def later_reason(text):
 
 
 def one_reason(text):
+    bracket = re.fullmatch(r"(?P<head>.*\S)\s*\((?P<why>[^()]+)\)\s*[.!?]?\s*", text, re.DOTALL)
+    if bracket and RULE_HEAD.search(bracket["head"]) and reason_clause(bracket["why"].strip()):
+        return bracket["head"].strip(), bracket["why"].strip().rstrip(".!? ")
     head, mark, rest = text.partition(";")
     if mark and rest.strip() and reason_clause(rest.strip()):
         return head.strip(), rest.strip().rstrip(".!? ")

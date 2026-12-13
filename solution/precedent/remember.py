@@ -27,7 +27,8 @@ def parse_line(line):
     found = dict.fromkeys(PARTS, "")
     text = unquoted(pieces[0].strip())
     plain = LABEL.sub("", text)
-    found["text"] = plain if plain == text else plain[:1].upper() + plain[1:]
+    pathlike = re.match(r"\S*[/._`]", plain)
+    found["text"] = plain if plain == text or pathlike else plain[:1].upper() + plain[1:]
     for key, value in zip(pieces[1::2], pieces[2::2]):
         given = value.strip().strip("\"'").strip()
         found[key.lower()] = "" if given.casefold() in EMPTY else given
@@ -127,6 +128,27 @@ def inherit(rule, old, parts):
         rule.until, rule.until_date = old.until, old.until_date
 
 
+KEPT_ALREADY = 'This is already kept, as the rule `{}`: "{}" Nothing new was added.'
+
+
+FILLER_WORDS = re.compile(
+    r"\b(?:must|should|shall|always|please|really|just|from now on|going forward|here|we|you"
+    r"|our|convention|rule|project|again|ok|okay)\b",
+    re.IGNORECASE,
+)
+
+
+def same_instruction(old, new):
+    return topics.same_meaning(FILLER_WORDS.sub(" ", old), FILLER_WORDS.sub(" ", new))
+
+
+def adds_to(rule, old):
+    return any(
+        getattr(rule, name) and getattr(rule, name) != getattr(old, name)
+        for name in ("reason", "until", "moment")
+    ) or bool(set(rule.paths) - set(old.paths))
+
+
 def keep(call, line):
     line = withhold.redact(line)
     if not parse_line(line)["text"]:
@@ -134,6 +156,18 @@ def keep(call, line):
     try:
         built = build(call, line)
         replaced = subjects.replaced(call, parse_line(line))
+        twin = next(
+            (
+                rule
+                for rule in call.store.active()
+                if same_instruction(rule.text, built.text)
+                and rule.id not in {old.id for old in replaced}
+            ),
+            None,
+        )
+        if twin and not adds_to(built, twin):
+            return KEPT_ALREADY.format(twin.id, twin.text)
+        replaced = [twin, *replaced] if twin else replaced
         if len(replaced) == 1:
             inherit(built, replaced[0], parse_line(line))
         rule = call.store.add(built)
