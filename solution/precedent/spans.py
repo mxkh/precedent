@@ -29,7 +29,7 @@ COMPOUND = set(
     "store strength test tests type validation validator var variable variables vault".split()
 )
 FOLLOWS = set(
-    "value values itself contents content string "
+    "value values itself contents content string sit sits sat "
     "a about across after again all also always and any are as at be because before being belong "
     "belongs between both but by came can change changes come comes could do does during each "
     "either every expire expires fail fails for from gets go goes had has have if in inside "
@@ -246,6 +246,10 @@ def strong_matches(sentence):
 
 
 def holds_value_near(sentence, match):
+    if re.fullmatch(IDENTIFIER, match.group(0)) and re.search(
+        r"\b(?:as|in|from|under|via|named|called|variable)\s+$", sentence[: match.start()], re.I
+    ):
+        return False
     lead = re.match(r"(?:the|our|my|your|an?)\s+", match.group(0), re.IGNORECASE)
     noun = match.start() + (lead.end() if lead else 0)
     before, after = sentence[:noun], sentence[match.end() :]

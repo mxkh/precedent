@@ -60,7 +60,13 @@ ACCESS = re.compile(
 NAMING = re.compile(
     r"\b(?:(?:is|are|was|be|been|gets?)\s+(?:(?:now|still|also|officially|just)\s+)?"
     r"(?:called|named|known\s+as)|goes\s+by|go\s+by"
-    r"|call(?:s|ed)?\s+(?:it|them|this|that|the\s+[a-z]+(?:\s+[a-z]+)?)|rename\w*\s+\S+(?:\s+\S+)?\s+to)\b",
+    r"|call(?:s|ed)?\s+(?:it|them|this|that|the\s+[a-z]+(?:\s+[a-z]+)?)|rename\w*\s+\S+(?:\s+\S+)?\s+to"
+    r"|(?:dubbed|nicknamed|labell?ed|christened|retitled|renamed|titled|codenamed)"
+    r"(?:\s+(?:the|our|this|that)\s+[a-z]+(?:\s+[a-z]+){0,3}?)?"
+    r"|(?:nickname|name|rename|dub|label|title|christen)\s+(?:it|them|this|that|the\s+[a-z]+(?:\s+[a-z]+)?)"
+    r"|(?:referred\s+to|tagged|branded|labell?ed|listed|filed)\s+as"
+    r"|(?:carries|has|bears|got|gets|took|takes)\s+the\s+(?:code\s*)?name"
+    r"|(?:code\s*name|codename|nickname|name)\s+(?:for\s+(?:the\s+|our\s+)?[a-z]+(?:\s+[a-z]+){0,2}\s+)?(?:is|was|will\s+be))\b",
     re.IGNORECASE,
 )
 DENIED = re.compile(
@@ -316,7 +322,13 @@ def names_dropped(text):
                 break
         if len(run) >= 4:
             found.append((lead.end(), lead.end() + run[-1].end()))
-    for start, end in reversed(found):
+    joined = []
+    for start, end in sorted(found):
+        if joined and start <= joined[-1][1]:
+            joined[-1] = (joined[-1][0], max(end, joined[-1][1]))
+        else:
+            joined.append((start, end))
+    for start, end in reversed(joined):
         text = f"{text[:start]} thing{text[end:]}"
     return text
 
