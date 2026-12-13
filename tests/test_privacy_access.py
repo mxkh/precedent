@@ -91,7 +91,10 @@ def says(told, value, wording):
     before, _, after = wording.partition("{}")
     pairs = [f"{before.split()[-1]} {value}" if before.split() else ""]
     pairs.append(f"{value} {after.split()[0]}" if after.split() else "")
-    return any(pair and pair.casefold() in told.casefold() for pair in pairs)
+    return any(
+        pair and re.search(rf"(?<!\w){re.escape(pair)}(?!\w)", told, re.IGNORECASE)
+        for pair in pairs
+    )
 
 
 def held(plugin, value, wording):

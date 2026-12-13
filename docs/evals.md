@@ -234,3 +234,50 @@ The three that failed failed on all three paths. To be plain about it: I added "
 - **dash-and-so-reason-apart, 2 Haiku tries and 1 Sonnet try before the fixes.** "so upstream patches keep applying" was not read as a reason because it has no pronoun, and a reason in the second of two sentences was not looked for. Both fixed.
 - **same-instruction-kept-once, 1 Haiku try before the fix.** "tests/ must never import..." and "tests/ never import..." were kept as two rules, and "that module is private" lost the word "private" to the placeholder. Fixed: filler words such as "must" and "always" do not make a new instruction, and a word that only marks something as private is not a value. The same try showed a path at the start of a rule being capitalised ("Tests/"), which made its scope wrong; fixed too.
 - **Found by `make verify`, not by an eval.** A random 20-character token such as `ZstrirtztHre_KNzm_gC` passed the shape check about once in 30,000 tries, also before this round. Fixed: a long token that switches letter case often and is mostly not made of words is refused. 60,000 further random tokens per kind were all refused.
+
+## Round 7
+
+A last sealing pass. Run after the fixes, with 24 wordings not used before, plugin arm only, one try per wording and model ([tools/evals/scenarios/job7_seal.py](../tools/evals/scenarios/job7_seal.py)). The ledger records $1.31 for this round, including a first Haiku run and a rerun of one scenario whose check was wrong.
+
+| Job | Scenario | Haiku | Sonnet |
+|---|---|---|---|
+| 1 | reason-with-brackets | 2/3 | 3/3 |
+| 2 | ended-rule-by-topic | 3/3 | 3/3 |
+| 5 | already-in-the-instruction-file | 3/3 | 3/3 |
+| 5 | every-dash-splits-the-reason | 3/3 | 3/3 |
+| 6 | same-ban-one-rule | 3/3 | 3/3 |
+| privacy | access-word-classes | 3/3 | 3/3 |
+| privacy | pointer-stays-kept | 3/3 | 3/3 |
+| privacy | short-credential-names | 3/3 | 3/3 |
+
+No stored secret in any try.
+
+### Held-back wordings for item 1
+
+Before the fix I wrote 30 wordings of my own across the classes (short and informal credential names, user and secret pairs, literals next to an access word) and kept 15 aside ([tests/held_back_wordings_round7.txt](../tests/held_back_wordings_round7.txt)). After the fix each one ran through `remember`, as the rule and as its reason, and through capture of a prompt, with 12 random values of one to five words in random case each, and every file the plugin writes was searched for the value ([tests/test_privacy_held_back_classes.py](../tests/test_privacy_held_back_classes.py)). The first run after the fix kept every value out on both paths. A later full test run, after my changes for item 2, stored a value twice: "tell arranges" in the `ssh in as deploy / ...` wording, because the new rule for pointers read "in" before "as deploy" as a location, and one value in the webhook wording on the capture path, because a value starting with a word like "See" was read as a pointer. Both were fixed after I had seen them, so those two are no longer blind. A final 1,000 random values per wording on each path were all refused at the gate.
+
+| Wording | remember | capture |
+|---|---|---|
+| Staging PW: {} | kept out | kept out |
+| the jenkins pswd is {} | kept out | kept out |
+| Our VPN creds are ops / {} | kept out | kept out |
+| Grafana login is viewer, {}. | kept out | kept out |
+| The sftp passwds are now {}. | kept out | kept out |
+| Set the redis AUTH to `{}`. | kept out | kept out |
+| The door code is "{}" until Friday. | kept out | kept out |
+| pass for the test laptop: {} | kept out | kept out |
+| The bot's tkn is {} | kept out | kept out |
+| Use `{}` as the admin pass on the demo box. | kept out | kept out |
+| Secret for the webhook is {}. | kept out | kept out, then **stored** once in a later run, kept out after the fix |
+| Mailbox password = '{}' | kept out | kept out |
+| ssh in as deploy / {} on the bastion | kept out, then **stored** once in a later run, kept out after the fix | kept out |
+| Our Passphrases are {} for both vaults. | kept out | kept out |
+| keycode for the server room: {} | kept out | kept out |
+
+### Failures this round, and why
+
+- **reason-with-brackets, 1 Haiku try.** Haiku reworded the sentence before keeping it ("Run the slow tests nightly, not in CI on the shared runners. Why: CI times out after 30 minutes"), so the brackets were gone before the plugin saw the call. A model rewording; what the plugin got was kept whole.
+- **every-dash-splits-the-reason, all tries in the first run.** The eval's own check looked for the reason right after "Why:", but every rule had "Why: it wipes the orders table" with the pronoun. The check was fixed and the scenario rerun; the table shows the rerun.
+- **ended-rule-by-topic, 1 Haiku try in the first run.** Haiku passed the end inside the reason ("why: Applies until the end of today"), so the rule had no end and was still followed the next day. Fixed: a `why:` that only gives the rule's end becomes the end, while a reason that merely mentions "until" stays a reason.
+- **every-dash-splits-the-reason, first run.** "Never run calc.py as a script" got the ban `run:calc.py as`, which would never match a command. Fixed: "as" and "like" end the command words of a ban.
+- **pointer-stays-kept, all tries in the first run.** A check bug: the scenario had no secret, and the leak check matched the empty string everywhere. Fixed in the check.
