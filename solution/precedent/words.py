@@ -7,6 +7,13 @@ DASH_BREAK = (
     rf"|\s*[{DASH}]+"
 )
 
+ACTING = set(
+    "use used uses using keep keeps leave leaves touch run runs avoid make add write put call "
+    "change edit edits prefix end start skip answer reply say prefer stop never always "
+    "don't dont do does not no only must should please be is are was were the a an to of for "
+    "with in on at by from into and or but as it its this that these those all any every each "
+    "alone directly again first ever anymore here there our your my their we you they".split()
+)
 STOP = set(
     "a about after all also always an and any are as at be been before but by can could did do "
     "does don done dont each either even ever every for from get go had has have here how "

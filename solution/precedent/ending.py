@@ -53,16 +53,8 @@ ENDED = (
     "These rules of the project have ended and are not followed any more, even where earlier "
     "commits or files still follow them. Only their topic is named here:"
 )
-ACTING = set(
-    "use used uses using keep keeps leave leaves touch run runs avoid make add write put call "
-    "change edit edits prefix end start skip answer reply say prefer stop never always "
-    "don't dont do does not no only must should please be is are was were the a an to of for "
-    "with in on at by from into and or but as it its this that these those all any every each "
-    "alone directly again first ever anymore here there our your my their we you they".split()
-)
-LITERAL = re.compile(
-    r"\[[^\]]*\]|`[^`]*`|\"[^\"]*(?:\"|$)|(?<!\w)'[^']*'(?!\w)|\([^)]*\)|\S*[=$\\]\S*|(?<!\S)-\S*"
-)
+ACTING = words.ACTING
+LITERAL = topics.QUOTED
 CLEARED = " Its copy in {} was removed."
 STILL_THERE = (
     ' {} still says "{}" Removing that line with an Edit ends it there too: Claude Code asks the '
@@ -213,9 +205,7 @@ def evidence(call, rule):
 
 
 def topic_of(rule):
-    tokens = re.findall(r"\w[\w'./-]*", LITERAL.sub(" ", rule.text))
-    kept = [token.rstrip(".") for token in tokens if token.casefold() not in ACTING]
-    return " ".join(kept[:3]) or rule.topic or "an earlier subject"
+    return rule.topic or topics.subject(rule.text) or "an earlier subject"
 
 
 def ended_line(rule):

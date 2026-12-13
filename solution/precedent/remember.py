@@ -102,9 +102,14 @@ def build(call, line):
         moment=derive.moment(text, parts["where"], scope),
         until=until,
         until_date=until_date,
-        topic=", ".join(sorted(topics.topics(text))),
+        topic=plain_topic(call, text),
         ban=bans.dump(bans.compiled(text, call.root)),
     )
+
+
+def plain_topic(call, text):
+    topic = topics.subject(text)
+    return "" if call.gate.check(topic) else topic
 
 
 def describe(rule):

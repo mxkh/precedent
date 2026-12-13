@@ -68,7 +68,13 @@ def derived(text):
         and f" {found.group(1).replace('-', ' ')} "
         in f" {plain.replace(found.group(1).replace('-', ' '), '', 1)} "
     ):
-        return text.replace(found.group(0), 'id: ""', 1)
+        text = text.replace(found.group(0), 'id: ""', 1)
+    topic = re.search(r'^topic: "([^"\n]*)"$', text, re.MULTILINE)
+    body = text.split("\n---\n", 1)[-1]
+    if topic and set(re.findall(r"[a-z0-9]+", topic.group(1).casefold())) <= set(
+        re.findall(r"[a-z0-9]+", body.casefold())
+    ):
+        text = text.replace(topic.group(0), 'topic: ""', 1)
     return text
 
 

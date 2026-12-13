@@ -88,6 +88,23 @@ def topics(text):
     return found
 
 
+QUOTED = re.compile(
+    r"\[[^\]]*\]|`[^`]*`|\"[^\"]*(?:\"|$)|(?<!\w)'[^']*'(?!\w)|\([^)]*\)|\S*[=$\\]\S*|(?<!\S)-\S*"
+)
+
+
+def subject(text):
+    found = sorted(topics(text))
+    if found:
+        return " and ".join(found)
+    where = sorted(places(QUOTED.sub(" ", text)))
+    if where:
+        return " and ".join(where[:2])
+    plain = re.findall(r"[A-Za-z][A-Za-z0-9-]*", QUOTED.sub(" ", text))
+    kept = [word for word in plain if word.casefold() not in words.ACTING | words.STOP]
+    return " ".join(kept[:3])
+
+
 def is_plain_choice(text):
     return bool(PLAIN.search(text))
 

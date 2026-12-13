@@ -317,7 +317,7 @@ def test_native_rule_with_a_passed_date_is_still_ended(plugin):
     (path,) = plugin.rules()
     path.write_text(path.read_text().replace('until_date: ""', f'until_date: "{YESTERDAY}"'))
     note = plugin.start(session="two")
-    assert "ruff" in note
+    assert "formatter" in note
     assert "Use ruff" not in note
     assert plugin.rules() == []
 

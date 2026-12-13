@@ -17,10 +17,10 @@ def expire(plugin):
 @pytest.mark.parametrize(
     ("line", "instruction", "topic"),
     [
-        ("Use ruff for formatting", "Use ruff", "ruff"),
+        ("Use ruff for formatting", "Use ruff", "formatter"),
         ("End commit messages with [freeze] | until: end of today", "[freeze]", "commit"),
         ("Never run scripts/release.sh directly", "Never run", "scripts/release.sh"),
-        ("Don't edit vendor/ | until: end of today", "Don't edit", "vendor/"),
+        ("Don't edit vendor/ | until: end of today", "Don't edit", "vendor"),
         ("Always answer in Ukrainian", "Always answer", "Ukrainian"),
     ],
 )
@@ -37,7 +37,7 @@ def test_ended_rule_is_named_by_topic_only(plugin, line, instruction, topic):
     ("line", "instruction", "topic"),
     [
         ("Leave the auth module alone", "Leave the auth", "auth module"),
-        ("Prefix commit messages with [hotfix]", "[hotfix]", "commit messages"),
+        ("Prefix commit messages with [hotfix]", "[hotfix]", "commit style"),
     ],
 )
 def test_ending_a_rule_names_only_its_topic(plugin, line, instruction, topic):
