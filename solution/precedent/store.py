@@ -4,6 +4,8 @@ import os
 import re
 from dataclasses import dataclass, field
 
+from precedent import withhold
+
 RULES = ".claude/rules/precedent"
 MOMENTS = ".claude/precedent/moments"
 ARCHIVE = ".claude/precedent/archive"
@@ -202,6 +204,8 @@ class Store:
     def add(self, rule):
         for name in (*FIELDS, "text", "reason"):
             setattr(rule, name, flat(getattr(rule, name)))
+        for name in ("who", "moment", "until", "topic", "text", "reason"):
+            setattr(rule, name, withhold.redact(getattr(rule, name)))
         rule.text = sentence(rule.text)
         if not rule.who or "@" in rule.who or self.gate.check(rule.who):
             rule.who = NOBODY

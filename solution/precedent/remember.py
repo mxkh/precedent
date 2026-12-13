@@ -1,7 +1,7 @@
 import datetime
 import re
 
-from precedent import bans, derive, detect, ending, paths, said, subjects, topics, words
+from precedent import bans, derive, detect, ending, paths, said, subjects, topics, withhold, words
 from precedent.privacy import person
 from precedent.store import Refused, Rule, flat
 
@@ -29,6 +29,7 @@ def parse_line(line):
 
 
 def refusal(call, line):
+    line = withhold.redact(line)
     if len(line) > MAX_LINE:
         return TOO_LONG
     if call.gate.check(line) or any(call.gate.check(part) for part in parse_line(line).values()):
@@ -121,6 +122,7 @@ def inherit(rule, old, parts):
 
 
 def keep(call, line):
+    line = withhold.redact(line)
     if not parse_line(line)["text"]:
         return ""
     try:

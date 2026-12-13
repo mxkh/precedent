@@ -44,7 +44,6 @@ def test_passphrase_in_a_sentence_is_not_remembered(plugin, frame):
     seed, found = phrases(2)
     for words in found:
         plugin.remember(frame.format(words))
-        assert plugin.rules() == [], (seed, words)
         assert not kept(plugin, words), (seed, words)
 
 

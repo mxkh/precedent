@@ -6,7 +6,7 @@ import subprocess
 import urllib.parse
 from functools import cached_property
 
-from precedent import shapes, spans, words
+from precedent import shapes, spans, withhold, words
 
 ENV_VALUE = "env-value"
 SECRET_SHAPE = "secret-shape"
@@ -276,6 +276,8 @@ class Gate:
         return list(dict.fromkeys(found))
 
     def check(self, text):
+        given = withhold.holds(text)
+        text = (text or "").replace(withhold.PLACEHOLDER, "it")
         known = self.known(text)
         if known:
             return known
@@ -284,6 +286,8 @@ class Gate:
         if self.holds_a_part(text):
             return SECRET_SHAPE
         if any(spans.introduces_value(sentence) for sentence in spans.sentences(text)):
+            return CREDENTIAL_VALUE
+        if given:
             return CREDENTIAL_VALUE
         return self.near_credential(text)
 

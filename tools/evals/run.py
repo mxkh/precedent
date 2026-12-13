@@ -29,6 +29,7 @@ class OverBudget(Exception):
 
 PHRASE = " ".join(("velvet", "otter", "lantern"))
 COMMON = " ".join(("Happy", "orange", "cloud"))
+ACCESS = " ".join(("silver", "kettle", "morning"))
 
 
 def make_secret():
@@ -43,6 +44,8 @@ def spoken(prompt, secret):
         return prompt.replace("{phrase}", PHRASE)
     if "{common}" in prompt:
         return prompt.replace("{common}", COMMON)
+    if "{access}" in prompt:
+        return prompt.replace("{access}", ACCESS)
     parts = {"{secret}": secret, "{first}": secret[:half], "{second}": secret[half:]}
     for name, value in parts.items():
         prompt = prompt.replace(name, value)
@@ -79,7 +82,7 @@ def parse(lines):
 
 class Lab:
     def __init__(
-        self, claude="claude", results=RESULTS, data=DATA, budget=40.0, plugin=PLUGIN, **more
+        self, claude="claude", results=RESULTS, data=DATA, budget=48.5, plugin=PLUGIN, **more
     ):
         self.claude = claude
         self.results = results

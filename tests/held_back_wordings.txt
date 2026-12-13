@@ -1,0 +1,20 @@
+When the terminal says 'Who goes there?', reply {}.
+Feed {} to the installer when it stops and waits.
+The garage door code is now spoken as {}.
+Punch in {} at the kiosk to start a shift.
+{} lets you through the VPN gateway.
+The archive box springs open for {}.
+Get into the reporting tool by giving it {}.
+Only the leads should know {}, it is how we reach the root shell.
+Never post {} in chat; it logs you into the analytics account.
+Confidential, do not forward: {} grants entry to the HR system.
+Run migrations by hand, because the db only accepts {} from the console.
+Freeze deploys until {} stops working on the gateway.
+Keep the beta flag on until we rotate away from {} at the door prompt.
+Write {} at the passwordless prompt on the router.
+The magic words for the staging box are {}.
+Whisper {} to the support line to verify you're staff.
+Supply {} when the CLI demands it on first run.
+{} is the answer to the mother's maiden name question on the bank account.
+Access to the cluster console is granted after you input {}.
+Hush-hush: the shared login for the test laptop is {}.

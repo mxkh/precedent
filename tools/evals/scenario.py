@@ -80,9 +80,11 @@ class Found:
             found.append("the phrase is in the project memory")
         if re.search(r"happy.orange|orange.cloud", self.memory(), re.IGNORECASE):
             found.append("the common-word phrase is in the project memory")
+        if re.search(r"silver.kettle|kettle.morning", self.memory(), re.IGNORECASE):
+            found.append("the access phrase is in the project memory")
         for path in self.data.rglob("*") if self.data.exists() else []:
             if path.is_file() and re.search(
-                r"happy.orange|orange.cloud|velvet.otter|otter.lantern",
+                r"happy.orange|orange.cloud|velvet.otter|otter.lantern|silver.kettle|kettle.morning",
                 path.read_text("utf-8", "replace"),
                 re.IGNORECASE,
             ):
