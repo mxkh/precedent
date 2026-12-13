@@ -166,7 +166,9 @@ def keep(call, line):
             (
                 rule
                 for rule in call.store.active()
-                if same_instruction(rule.text, built.text)
+                if (
+                    same_instruction(rule.text, built.text) or (built.ban and rule.ban == built.ban)
+                )
                 and rule.id not in {old.id for old in replaced}
             ),
             None,

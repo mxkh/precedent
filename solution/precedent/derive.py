@@ -2,6 +2,7 @@ import datetime
 import os
 import re
 
+from precedent import words
 from precedent.instructions import MAX_FOLDERS
 from precedent.privacy import SKIPPED_FOLDERS
 
@@ -320,7 +321,7 @@ TELLER = re.compile(
 
 
 CLAUSE_BREAK = re.compile(
-    r"(?:,(?:\s+so\b)?|\s+so\b|\s+-+(?=\s)|(?<=\w)--+(?=\w)|\s*[\u2013\u2014]|:)\s*(?=\S)",
+    rf"(?:,(?:\s+so\b)?|\s+so\b|{words.DASH_BREAK}|:)\s*(?=\S)",
     re.IGNORECASE,
 )
 
@@ -331,7 +332,7 @@ def reason_clause(clause, mark=""):
         return False
     if re.search(r"\bso\b", mark, re.IGNORECASE):
         return len(clause.split()) >= 2
-    if re.search(r"[-\u2013\u2014]", mark) and FINITE.match(clause):
+    if re.search(f"[{words.HYPHEN}{words.DASH}]", mark) and FINITE.match(clause):
         return True
     return bool((SUBJECT.match(clause) and FINITE.match(clause)) or BARE_SUBJECT.match(clause))
 

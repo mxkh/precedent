@@ -1,7 +1,7 @@
 import os
 import re
 
-from precedent import derive, paths, shapes, topics
+from precedent import derive, paths, shapes, topics, words
 from precedent.shell import simple_commands
 from precedent.writes import in_folders, written_paths
 
@@ -16,7 +16,7 @@ PROHIBITION = re.compile(
     re.IGNORECASE,
 )
 CLAUSE_END = re.compile(
-    r",|;|\.(?:\s|$)|\s+-+\s|(?<=\w)--+(?=\w)|\s*[\u2013\u2014]"
+    rf",|;|\.(?:\s|$)|{words.DASH_BREAK}"
     r"|\s+(?:because|until|but|instead(?! of)|and "
     r"(?:use|add|edit|run|never|don't)|use|since|so)\b",
     re.IGNORECASE,
@@ -64,7 +64,7 @@ PROGRAMS = set(
 )
 FILLER = set(
     "in on from to at by for here ever again yourself directly manually please locally the a an "
-    "any anything it them this that and or with".split()
+    "any anything it them this that and or with as like".split()
 )
 HARMLESS = FILLER | set("yet var let const any store stored slow either both all none".split())
 LIBRARIES = {name for names in topics.CHOICES.values() for name in names.split()} | set(

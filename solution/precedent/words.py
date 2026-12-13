@@ -1,5 +1,12 @@
 import re
 
+HYPHEN = "-\u2010\u2011"
+DASH = "\u2012\u2013\u2014\u2015\u2212\ufe58"
+DASH_BREAK = (
+    rf"\s+[{HYPHEN}{DASH}]+(?=\s)|(?<=\w)[{HYPHEN}]+(?=\s)|(?<=\w)[{HYPHEN}]{{2,}}(?=\w)"
+    rf"|\s*[{DASH}]+"
+)
+
 STOP = set(
     "a about after all also always an and any are as at be been before but by can could did do "
     "does don done dont each either even ever every for from get go had has have here how "

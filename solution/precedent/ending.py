@@ -23,7 +23,7 @@ LIFTED = re.compile(
     re.IGNORECASE,
 )
 WHY_CLAUSE = re.compile(
-    r"[,;(]|\s[-\u2013\u2014]\s|\b(?:because|since|as|so|while|given|due to|for now)\b",
+    rf"[,;(]|{words.DASH_BREAK}|\b(?:because|since|as|so|while|given|due to|for now)\b",
     re.IGNORECASE,
 )
 HAPPENS = re.compile(
