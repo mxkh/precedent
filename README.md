@@ -9,7 +9,7 @@ It never keeps a secret, makes no network calls and no model calls, and needs on
 In Claude Code, with this repo's GitHub address:
 
 ```text
-/plugin install precedent --marketplace <owner>/<repo>
+/plugin install precedent --marketplace mxkh/precedent
 ```
 
 To try it on a project without installing it, clone this repo and run:
