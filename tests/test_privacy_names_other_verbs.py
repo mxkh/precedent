@@ -18,6 +18,9 @@ NAMES = [
     "The staging branch has been retitled {}.",
     "Each nightly build is tagged as {} until the freeze.",
     "The design system gets branded as {} on the landing page.",
+    "The billing queue, known as {}, drains every night.",
+    "Our cache layer, also known as {}, stays in memory.",
+    "Known as {}, the nightly job rebuilds the search index.",
 ]
 POINTERS = [
     "The signing key lives in the {} variable on the CI runner; reference it by name only.",

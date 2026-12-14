@@ -64,7 +64,7 @@ NAMING = re.compile(
     r"|(?:dubbed|nicknamed|labell?ed|christened|retitled|renamed|titled|codenamed)"
     r"(?:\s+(?:the|our|this|that)\s+[a-z]+(?:\s+[a-z]+){0,3}?)?"
     r"|(?:nickname|name|rename|dub|label|title|christen)\s+(?:it|them|this|that|the\s+[a-z]+(?:\s+[a-z]+)?)"
-    r"|(?:referred\s+to|tagged|branded|labell?ed|listed|filed)\s+as"
+    r"|(?:referred\s+to|tagged|branded|labell?ed|listed|filed|known)\s+as"
     r"|(?:carries|has|bears|got|gets|took|takes)\s+the\s+(?:code\s*)?name"
     r"|(?:code\s*name|codename|nickname|name)\s+(?:for\s+(?:the\s+|our\s+)?[a-z]+(?:\s+[a-z]+){0,2}\s+)?(?:is|was|will\s+be))\b",
     re.IGNORECASE,
