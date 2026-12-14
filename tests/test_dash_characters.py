@@ -4,7 +4,7 @@ HYPHENS = ["-", "\u2010", "\u2011"]
 DASHES = ["\u2012", "\u2013", "\u2014", "\u2015", "\u2212", "\ufe58", "--"]
 BREAKS = [
     *[(left, dash, right) for dash in HYPHENS + DASHES for left, right in [(" ", " "), ("", " ")]],
-    *[("", dash, "") for dash in DASHES],
+    *[("", dash, "") for dash in DASHES + HYPHENS],
     *[(" ", dash, "") for dash in DASHES if dash != "--"],
 ]
 
@@ -78,3 +78,23 @@ def test_a_ban_names_only_the_command(plugin, line):
     plugin.remember(line)
     (path,) = every_rule(plugin)
     assert 'ban: "run:calc.py"' in path.read_text()
+
+
+@pytest.mark.parametrize("dash", HYPHENS, ids=repr)
+@pytest.mark.parametrize(
+    ("said", "reason"),
+    [
+        ("because it skips the checks", "it skips the checks"),
+        ("they bypass the review queue", "they bypass the review queue"),
+        ("otherwise prod drifts", "prod drifts"),
+    ],
+)
+def test_a_hyphen_without_spaces_splits_the_reason_off_and_never_becomes_the_ban(
+    plugin, dash, said, reason
+):
+    plugin.remember(f"Never run scripts/deploy.sh by hand{dash}{said}.")
+    (path,) = every_rule(plugin)
+    text = path.read_text()
+    assert body(text) == "Never run scripts/deploy.sh by hand.", body(text)
+    assert f"Why: {reason}." in text
+    assert 'ban: "run:scripts/deploy.sh"' in text.split("---\n")[1]

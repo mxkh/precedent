@@ -2,8 +2,13 @@ import re
 
 HYPHEN = "-\u2010\u2011"
 DASH = "\u2012\u2013\u2014\u2015\u2212\ufe58"
+REASON_START = (
+    "it|its|it's|they|this|that|these|those|because|since|otherwise|else|we|our|you|he|she"
+    "|there|so|as|or|else|the|a|an|nobody|no|every|each|any"
+)
 DASH_BREAK = (
     rf"\s+[{HYPHEN}{DASH}]+(?=\s)|(?<=\w)[{HYPHEN}]+(?=\s)|(?<=\w)[{HYPHEN}]{{2,}}(?=\w)"
+    rf"|(?<=\w)[{HYPHEN}](?=(?:{REASON_START})\b)"
     rf"|\s*[{DASH}]+"
 )
 

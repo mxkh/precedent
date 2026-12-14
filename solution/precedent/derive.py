@@ -410,9 +410,10 @@ def split_reason(text):
     if not found:
         return later_reason(text)
     start, end, why = found
-    head = text[:start].rstrip(" ,;:-(")
+    trailing = f" ,;:({words.HYPHEN}{words.DASH}"
+    head = text[:start].rstrip(trailing)
     while FILLER.search(head):
-        head = FILLER.sub("", head).rstrip(" ,;:-")
+        head = FILLER.sub("", head).rstrip(trailing)
     after = text[end:]
     tail = after.lstrip(" ,;.)")
     joint = "; " if after.lstrip(" ,.)").startswith(";") else " "
