@@ -23,7 +23,9 @@ def cleaned(value, gate):
         kept = [cleaned(item, gate) for item in value]
         whole = all(item is not None for item in kept)
         return kept if whole else [item for item in kept if item is not None]
-    return None if isinstance(value, str) and gate.check(value) else value
+    if isinstance(value, str):
+        return None if gate.check(value) else gate.fence(value)
+    return value
 
 
 def first_code(gate, text):

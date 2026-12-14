@@ -6,7 +6,7 @@ import subprocess
 import urllib.parse
 from functools import cached_property
 
-from precedent import shapes, spans, withhold, words
+from precedent import fence, shapes, spans, withhold, words
 
 ENV_VALUE = "env-value"
 SECRET_SHAPE = "secret-shape"
@@ -276,8 +276,9 @@ class Gate:
         return list(dict.fromkeys(found))
 
     def check(self, text):
+        text = withhold.paired_users_hidden(text or "")
         given = withhold.holds(text)
-        text = (text or "").replace(withhold.PLACEHOLDER, "it")
+        text = text.replace(withhold.PLACEHOLDER, "it")
         known = self.known(text)
         if known:
             return known
@@ -294,16 +295,21 @@ class Gate:
     def scrub(self, text):
         text = withhold.redact(text)
         if not text or not self.check(text):
-            return text
+            return self.fence(text)
         for found in sorted(set(withhold.LITERAL.finditer(text)), key=lambda m: m.start()):
             inside = found.group("code") or found.group("quoted") or ""
             if inside and self.check(inside):
                 text = text.replace(inside, withhold.PLACEHOLDER)
         for word in re.findall(r"\S+", text):
             core = word.strip("\"'`.,;:!?()[]{}<>")
+            pair = re.fullmatch(r"[A-Za-z][\w.-]*:([^\s@/]+)(?:@\S*)?", core)
+            core = pair.group(1) if pair else core
             if core and withhold.PLACEHOLDER not in core and self.known(core):
                 text = re.sub(rf"(?<!\S){re.escape(core)}", withhold.PLACEHOLDER, text)
-        return text
+        return self.fence(text)
+
+    def fence(self, text, forced=False):
+        return fence.fenced(text, self.names_here, forced)
 
     def check_stored(self, text):
         if self.said_parts & set(shapes.WORD.findall(text)):

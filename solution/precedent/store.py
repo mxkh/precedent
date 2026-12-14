@@ -4,7 +4,7 @@ import os
 import re
 from dataclasses import dataclass, field
 
-from precedent import withhold
+from precedent import fence, withhold
 
 RULES = ".claude/rules/precedent"
 MOMENTS = ".claude/precedent/moments"
@@ -210,8 +210,13 @@ class Store:
     def add(self, rule):
         for name in (*FIELDS, "text", "reason"):
             setattr(rule, name, flat(getattr(rule, name)))
-        for name in ("who", "moment", "topic"):
-            setattr(rule, name, withhold.redact(getattr(rule, name)))
+        flagged = any(
+            fence.mentions_access(getattr(rule, name) or "")
+            for name in ("text", "reason", "until", "topic", "moment")
+        )
+        for name in ("moment", "topic"):
+            setattr(rule, name, self.gate.fence(withhold.redact(getattr(rule, name)), flagged))
+        rule.who = self.gate.fence(withhold.redact(rule.who))
         for name in ("until", "text", "reason"):
             setattr(rule, name, self.gate.scrub(getattr(rule, name)))
         rule.text = sentence(rule.text)
@@ -255,6 +260,7 @@ class Store:
         self.replace(os.path.join(folder, f"{name}.md"), text)
 
     def replace(self, file, text):
+        text = self.gate.fence(text)
         temporary = f"{file}.tmp"
         with open(temporary, "w", encoding="utf-8") as handle:
             handle.write(text)

@@ -151,7 +151,7 @@ def note(call, prompt):
         call.state["env_name"] = [name, where]
         return f"{SECRET}{where} {POINTER.format(name)}"
     if safe:
-        sentence = waiting[0] if waiting else safe[0][0]
+        sentence = call.gate.fence(waiting[0] if waiting else safe[0][0])
         return POINTED_OUT.format(shorten(sentence)) + with_context(call, sentence)
     return NOTE if first else ""
 
@@ -179,6 +179,7 @@ def question(call):
         call.state["asked"] = True
         marks = {item["mark"] for item in waiting}
         heard = [part for part in said.spoken(call) if said.mark(part) in marks][-len(waiting) :]
+        heard = [call.gate.fence(part) for part in heard]
         if not heard:
             return QUESTION.format("something lasting.", "<the rule>")
         shown = " ".join(f'"{shorten(sentence)}"' for sentence in heard[:ASKED])

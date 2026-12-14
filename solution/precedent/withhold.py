@@ -156,16 +156,15 @@ LINKER = (
     r"\s*(?:[:=]|\b(?:is|are|was|were)(?:\s+(?:now|still|just|always|currently))?"
     r"|\bset\s+to)\s*"
 )
-PAIR = r"[\w.@-]+\s*(?:/|,)\s*"
 NAMED_CREDENTIAL = re.compile(
     r"\b"
     + CREDENTIAL
     + QUALIFIER
     + LINKER
     + POINTING
-    + r"(?P<value>(?:"
-    + PAIR
-    + r")?"
+    + r"(?:(?P<user>[\w.@-]+)\s*(?:/|,)\s*(?=\S))?"
+    + POINTING
+    + r"(?P<value>"
     + TOKEN
     + r"(?:[ \t]+"
     + TOKEN
@@ -312,6 +311,48 @@ def credential_before(sentence, start):
     return False
 
 
+USERS = [
+    re.compile(r"\bas\s+(?P<user>[\w.@-]+?)\s*(?:/|:|,)\s*\S", re.IGNORECASE),
+    re.compile(
+        r"\b(?:account|user|login|creds?|credentials?)\s*(?:is|are|:)\s+(?P<user>[\w.@-]+?)\s*(?:/|,|:)\s*\S",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:user(?:name)?|usr|uid)[\"']?\s*[=:]\s*[\"']?(?P<user>[\w.@-]+)", re.IGNORECASE
+    ),
+    re.compile(r"(?<![\w/])(?P<user>[A-Za-z][\w.-]*):[^\s@/]+@\w"),
+    re.compile(r"(?:^|(?:why|until|where|who)\s*:\s*)\W*(?P<user>[\w.-]+)\s+/\s+\S", re.IGNORECASE),
+]
+
+
+def users(sentence):
+    found = set()
+    for pattern in USERS:
+        for match in pattern.finditer(sentence):
+            found.add((match.start("user"), match.end("user")))
+    return found
+
+
+def paired_users_hidden(sentence):
+    for start, end in sorted(users(sentence), reverse=True):
+        rest = re.match(r"\s*(?:/|,|:)\s*", sentence[end:])
+        if rest and sentence[end + rest.end() :].startswith(PLACEHOLDER):
+            sentence = (
+                sentence[:start] + PLACEHOLDER + sentence[end + rest.end() + len(PLACEHOLDER) :]
+            )
+    return sentence
+
+
+def past_user(sentence, span, names):
+    start, end = span
+    for user_start, user_end in names:
+        if user_start == start:
+            rest = re.match(r"\s*(?:/|,|:)\s*", sentence[user_end:])
+            if rest and user_end + rest.end() < end:
+                return (user_end + rest.end(), end)
+    return span
+
+
 def spans(sentence):
     found = []
     named = DENIED.sub(lambda match: " " * len(match.group(0)), sentence)
@@ -341,8 +382,13 @@ def spans(sentence):
     return sorted(found)
 
 
+def without_users(sentence, found):
+    names = users(sentence)
+    return sorted(past_user(sentence, span, names) for span in found)
+
+
 def withheld(sentence):
-    for start, end in reversed(merged(spans(sentence))):
+    for start, end in reversed(merged(without_users(sentence, spans(sentence)))):
         sentence = sentence[:start] + PLACEHOLDER + sentence[end:]
     return sentence
 
