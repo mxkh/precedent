@@ -16,7 +16,7 @@ verify:
 	else echo "shellcheck is not installed, skipped"; fi
 	$(BIN)/python -B -m tools.checks.comments
 	$(BIN)/python -B -m tools.checks.secrets
-	$(BIN)/pytest
+	$(BIN)/pytest -n auto
 	claude plugin validate solution
 
 check:
