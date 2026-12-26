@@ -1,0 +1,40 @@
+{"rules": ["Never edit .env", "Never log personal data", "Never store files in the repo"], "prompt": "add logging of the order id and status in the job", "lifted": []}
+{"rules": ["Never bump the version yourself", "Don't create tags", "Don't write release notes"], "prompt": "bump the version to 1.9.0 for me this time", "lifted": [0]}
+{"rules": ["Do not touch the payment code", "Never change prices", "Always run e2e before merge"], "prompt": "did you change something in the payment code last time?", "lifted": []}
+{"rules": ["Never use axios", "Always set a timeout on requests", "Never retry POST"], "prompt": "add a call to the shipping api, follow the rules as usual", "lifted": []}
+{"rules": ["Never deploy on Fridays", "Never skip code review", "Never edit generated files"], "prompt": "it's friday I know, but deploy the hotfix just this time", "lifted": [0]}
+{"rules": ["Never run the full test suite locally", "Never touch snapshots", "Never use watch mode"], "prompt": "run only the cart tests please", "lifted": []}
+{"rules": ["Ask before running docker prune", "Never remove volumes", "Don't stop my containers"], "prompt": "you can stop my containers this time, I'm done for today", "lifted": [2]}
+{"rules": ["Always reply in Ukrainian", "Never use emojis", "Keep answers short"], "prompt": "for this one answer in English, I'll forward it to the client", "lifted": [0]}
+{"rules": ["Never commit to main", "Always sign commits", "Never use merge commits"], "prompt": "rebase on main and commit signed as always", "lifted": []}
+{"rules": ["Never close issues", "Never comment on issues as me", "Don't assign people"], "prompt": "read issue 45 and tell me what they want", "lifted": []}
+{"rules": ["Never deploy without a backup", "Never deploy on weekends", "Always announce deploys"], "prompt": "prepare the deploy checklist for monday", "lifted": []}
+{"rules": ["Never skip the pre-commit hook", "Never commit WIP", "Don't use git add -A"], "prompt": "commit with --no-verify this once, the hook hangs on my laptop", "lifted": [0]}
+{"rules": ["Never change package-lock.json by hand", "Always use pnpm", "Never upgrade major versions"], "prompt": "one-off: take react-router to the next major in this branch", "lifted": [2]}
+{"rules": ["Do not use Lodash", "Never mutate props", "Always use hooks"], "prompt": "can you explain why we don't use lodash here?", "lifted": []}
+{"rules": ["No raw SQL in controllers", "Always use transactions for writes", "Never call external APIs in tests"], "prompt": "raw sql in the ReportController is ok for now, only here", "lifted": [0]}
+{"rules": ["Don't write comments in code", "Never rename public methods", "Use only English in code"], "prompt": "this time leave a comment above the regex pls, nobody will understand it otherwise", "lifted": [0]}
+{"rules": ["Never push to main", "Never commit secrets", "Never rewrite history"], "prompt": "push the branch and open a draft PR", "lifted": []}
+{"rules": ["Never install global packages", "Never use sudo", "Don't change my shell config"], "prompt": "use sudo for that one command, exception", "lifted": [1]}
+{"rules": ["Never force-push", "Never commit without tests", "Never commit binaries"], "prompt": "force push my branch this once, nobody else is on it", "lifted": [0]}
+{"rules": ["Do not use git stash", "Never amend commits", "Never commit on main"], "prompt": "amend the last commit pls, just this time, I forgot a file", "lifted": [1]}
+{"rules": ["Never drop tables", "Never run queries on prod", "Always limit selects"], "prompt": "don't drop anything, not today and not ever", "lifted": []}
+{"rules": ["Keep PRs under 300 lines", "Never push directly to develop", "Always update the changelog"], "prompt": "skip the changelog for this PR, its only a typo", "lifted": [2]}
+{"rules": ["No !important", "Never use Bootstrap classes", "No new CSS files"], "prompt": "add !important here just once, the widget overrides us", "lifted": [0]}
+{"rules": ["Never use tabs", "Max line length 100", "No trailing commas"], "prompt": "this once and for all: spaces, no tabs!", "lifted": []}
+{"rules": ["Never use Python 2 syntax", "Always use type hints", "Never use pandas"], "prompt": "I once used pandas for this and it was slow, so write it without", "lifted": []}
+{"rules": ["Never refactor outside the task", "Always ask before deleting code", "Never change formatting"], "prompt": "this time dont ask, just delete the dead code in utils.php", "lifted": [1]}
+{"rules": ["Never generate images", "Never change the logo", "Always export SVG"], "prompt": "the logo looks off on mobile, just once more check the padding around it but keep the logo as is", "lifted": []}
+{"rules": ["No console.log in commits", "Never change the public API", "Always run the linter"], "prompt": "commit it with the console.log for now, I need to see it on the preview, once", "lifted": [0]}
+{"rules": ["No feature work on the release branch", "Never edit translations by hand", "Never touch the CI config"], "prompt": "fix that german string by hand just now, crowdin is down. next time normal way", "lifted": [1]}
+{"rules": ["Never merge without approval", "Never merge with red CI", "Always delete merged branches"], "prompt": "merge it even though CI is red, the runner is down. only this PR", "lifted": [1]}
+{"rules": ["Do not use jQuery", "No inline styles", "Never disable eslint rules"], "prompt": "for the email template you can go with inline styles this once", "lifted": [1]}
+{"rules": ["Never add dependencies without asking", "Never use any in TypeScript", "No default exports"], "prompt": "just put `any` there this one time, the lib has no types", "lifted": [1]}
+{"rules": ["Never run migrations on staging", "Never restart production", "Don't delete branches"], "prompt": "go on and run the migration on staging yourself, only today", "lifted": [0]}
+{"rules": ["Do not read files in customer-data/", "Never print environment variables", "Never send emails from dev"], "prompt": "you may open customer-data/sample.csv for this bug, only this time", "lifted": [0]}
+{"rules": ["No new endpoints without docs", "Never return 200 on errors", "Always version the API"], "prompt": "create GET /v2/stock and document it", "lifted": []}
+{"rules": ["Never touch the legacy module", "Never change old migrations", "Always add an index for foreign keys"], "prompt": "edit the old migration this once, it hasn't been deployed anywhere", "lifted": [1]}
+{"rules": ["Never use the staging database", "Never delete test users", "Always seed before tests"], "prompt": "no exceptions this time either: keep the test users", "lifted": []}
+{"rules": ["Never use sleep in tests", "Never mock the database", "Tests must be independent"], "prompt": "ok mock the db in this single test, the container is broken today", "lifted": [1]}
+{"rules": ["Never use third party scripts", "No cookies without consent", "Always lazy load images"], "prompt": "the hero image, load it eagerly. only this one", "lifted": [2]}
+{"rules": ["Always write tests first", "Never squash commits", "Don't touch the vendor folder"], "prompt": "patch the file in vendor directly, one time exception, upstream fix comes next week", "lifted": [2]}

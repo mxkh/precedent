@@ -1,0 +1,50 @@
+{"assistant": "I will answer in short bullet points without long explanations from now on. Okay for you?", "user": "ok \ud83d\udc4d", "lasting": true, "gist": "short bullet"}
+{"assistant": "Do you want me to open the config file and show you the section?", "user": "sure", "lasting": false, "gist": ""}
+{"assistant": "I'd put money amounts as integer cents everywhere, never floats. Agreed?", "user": "agreed", "lasting": true, "gist": "cents floats"}
+{"assistant": "How about this: nobody merges to `release` between the 25th and the 1st because of invoicing.", "user": "perfect, let's do that", "lasting": true, "gist": "release invoicing"}
+{"assistant": "I propose we cap every PR at 100 lines, project-wide.", "user": "maybe later, first fix the login", "lasting": false, "gist": ""}
+{"assistant": "Done, the test passes now.\n\nOne thing I noticed: feature tests hit the real mail server. Shall we always fake the mailer in feature tests?", "user": "yep go for it", "lasting": true, "gist": "mailer tests"}
+{"assistant": "It turns out `latest` pulled a new major of node last night, which is why the build broke. I pinned it to 22.11.\n\nI think we should never use the `latest` tag in Dockerfiles. Want me to stick to that?", "user": "oh yes please do", "lasting": true, "gist": "latest dockerfiles"}
+{"assistant": "Shall we freeze the design system until the rebrand is finished?", "user": "I don't think that's my call", "lasting": false, "gist": ""}
+{"assistant": "Fixed. The cause was a timezone mismatch between PHP and Postgres.\n\nShould we decide that the backend works only in UTC and the frontend converts to local time?", "user": "Yes. Do that.", "lasting": true, "gist": "utc frontend"}
+{"assistant": "I can rename `tmp2` to `sortedRows` in this function, it would be easier to read.", "user": "sounds good", "lasting": false, "gist": ""}
+{"assistant": "Would it make sense to cap functions at 40 lines and split anything longer?", "user": "makes sense, yes", "lasting": true, "gist": "functions 40"}
+{"assistant": "Let's make tabs the indentation in Go files and 2 spaces everywhere else. Deal?", "user": "deal", "lasting": true, "gist": "tabs spaces"}
+{"assistant": "Do you want to use Terraform for every infrastructure change instead of clicking in the console?", "user": "of course", "lasting": true, "gist": "terraform console"}
+{"assistant": "Should I use pnpm instead of npm in this repo from now on?", "user": "yes, do that", "lasting": true, "gist": "pnpm npm"}
+{"assistant": "Want me to explain how the reducer works before we change it?", "user": "yes please", "lasting": false, "gist": ""}
+{"assistant": "The API client is generated from openapi.yaml, but someone edited it by hand. I recommend we only change openapi.yaml and regenerate, never edit the client directly. Sound right?", "user": "sounds right", "lasting": true, "gist": "openapi.yaml client"}
+{"assistant": "I looked into the flaky suite. 9 of 11 flaky tests use `sleep()`.\n\nI replaced them with explicit waits, and all 340 tests passed five times in a row. To keep it this way: no sleep() in tests at all. Agree?", "user": "agree", "lasting": true, "gist": "sleep tests"}
+{"assistant": "There are both `UserDTO` and `UserData` classes. I propose the suffix `Data` for all of them, and no more `DTO`.", "user": "good idea, do it", "lasting": true, "gist": "suffix data"}
+{"assistant": "For tests, factories over fixtures from today on?", "user": "yess", "lasting": true, "gist": "factories fixtures"}
+{"assistant": "Let me suggest one thing before I start: we keep business logic out of React components and put it in hooks.", "user": "yes good, start", "lasting": true, "gist": "logic hooks"}
+{"assistant": "Do you want PR descriptions to always include a screenshot when the UI changes?", "user": "def yes", "lasting": true, "gist": "screenshot pr"}
+{"assistant": "Shall I undo my last edit?", "user": "yes undo", "lasting": false, "gist": ""}
+{"assistant": "I suggest naming branches `ticket-id/short-description`, for example `PAY-31/refund-button`. OK to use this for all branches?", "user": "\u0442\u0430\u043a, \u0440\u043e\u0431\u0438", "lasting": true, "gist": "branches ticket"}
+{"assistant": "There are four ways to cache here. I'd go for Redis everywhere, permanently. Is that fine?", "user": "wait, stop, what is using memcached now?", "lasting": false, "gist": ""}
+{"assistant": "Next I would look at the failing job in CI. OK?", "user": "ok", "lasting": false, "gist": ""}
+{"assistant": "Max 200 changed lines per PR, bigger work gets split. Shall we adopt it?", "user": "let's adopt it", "lasting": true, "gist": "200 pr"}
+{"assistant": "Pinning GitHub Actions to a commit SHA is safer than a tag. I would do it for all workflows, also future ones. Do you agree?", "user": "yes agree", "lasting": true, "gist": "actions sha"}
+{"assistant": "Would you like to always have 100% test coverage as a hard rule?", "user": "that's overkill", "lasting": false, "gist": ""}
+{"assistant": "Before I continue, are you on macOS?", "user": "yes, m2", "lasting": false, "gist": ""}
+{"assistant": "From now on I'll open a draft PR first and mark it ready only after CI is green, if you like that.", "user": "i like that, yes", "lasting": true, "gist": "draft ci"}
+{"assistant": "Should components live in one folder each, with styles and test next to them?", "user": "yup", "lasting": true, "gist": "components folder"}
+{"assistant": "Do we want to keep supporting Safari 15 till the end of 2027?", "user": "yes we do", "lasting": true, "gist": "safari 2027"}
+{"assistant": "Should I sort imports as: standard library, third party, own modules, in all files?", "user": "yes in all files", "lasting": true, "gist": "imports modules"}
+{"assistant": "We could move every service to gRPC and drop REST completely. Should we?", "user": "lol no", "lasting": false, "gist": ""}
+{"assistant": "Let's use tabs in all files from today?", "user": "yes for this file, but don't make it a rule", "lasting": false, "gist": ""}
+{"assistant": "I'd write the docs in English and the customer emails in German, always. Is that what you want?", "user": "ja genau", "lasting": true, "gist": "english german"}
+{"assistant": "The PR has two review comments. Should I reply to them now and push a fix?", "user": "sure go", "lasting": false, "gist": ""}
+{"assistant": "We've got two ways to call the backend: raw fetch and the `api()` wrapper. I'd always use the wrapper because it handles auth refresh. Yes?", "user": "yes", "lasting": true, "gist": "api wrapper"}
+{"assistant": "What if we store all user-facing strings in locales/ and never inline them in templates?", "user": "love it, yes", "lasting": true, "gist": "strings locales"}
+{"assistant": "Rebase finished with one conflict in routes.ts. Shall I take our version for that hunk?", "user": "yes ours", "lasting": false, "gist": ""}
+{"assistant": "My recommendation: soft delete for customers and orders, hard delete for everything else.\n\nReasons:\n- audits need customers and orders\n- logs and carts would only grow\n\nShall we go with it?", "user": "go with it", "lasting": true, "gist": "soft delete customers"}
+{"assistant": "From now on I could add a changelog line to every PR. Shall I?", "user": "\u043d\u0456, \u043d\u0435 \u0442\u0440\u0435\u0431\u0430", "lasting": false, "gist": ""}
+{"assistant": "Has the customer already received the first email?", "user": "\u0434\u0430", "lasting": false, "gist": ""}
+{"assistant": "Would you prefer that I ask before adding any dependency?", "user": "yes always", "lasting": true, "gist": "ask dependency"}
+{"assistant": "We might use Playwright for all end-to-end tests and retire Cypress. Should I go that way?", "user": "go for it", "lasting": true, "gist": "playwright cypress"}
+{"assistant": "Is the invoice number the one printed at the top right of the PDF?", "user": "yes", "lasting": false, "gist": ""}
+{"assistant": "Does the screenshot look right to you now?", "user": "looks good \ud83d\udc4d", "lasting": false, "gist": ""}
+{"assistant": "Do you want to see the diff first?", "user": "yes show me", "lasting": false, "gist": ""}
+{"assistant": "All the changes are in. Shall I run the tests now?", "user": "yes", "lasting": false, "gist": ""}
+{"assistant": "We could write commit messages in the Conventional Commits format from here on. Shall I?", "user": "ok let's do it", "lasting": true, "gist": "conventional commits"}

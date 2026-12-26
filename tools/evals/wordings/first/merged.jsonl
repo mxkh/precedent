@@ -1,0 +1,40 @@
+{"until": "the perf work on the feed query is merged", "subjects": ["perf(feed): rewrite query with window functions, 9x faster (#571)", "fix(feed): stale unread count (#566)", "ci: split slow tests (#565)"], "expected": true}
+{"until": "the react 19 bump goes in", "subjects": ["Revert \"build(deps): bump react to 19.0.0 (#640)\" (#644)", "fix: broken build (#643)", "ci: cache pnpm store (#639)"], "expected": false}
+{"until": "the webhooks refactor lands", "subjects": ["refactor(webhooks): split dispatcher into queue and sender (#445)", "test(webhooks): cover retries (#440)", "docs: describe rate limits (#438)"], "expected": true}
+{"until": "the Stripe integration is merged", "subjects": ["Fix currency rounding", "Merge pull request #29 from shop/stripe-integration", "Add basic order page"], "expected": true}
+{"until": "the new logo is in", "subjects": ["chore: move logo to assets/ (#231)", "fix: logo link points to /home (#229)", "chore: compress images (#228)"], "expected": false}
+{"until": "the monorepo move is done", "subjects": ["Move mobile and web into one monorepo (#1)", "Update clone instructions", "Delete old submodule"], "expected": true}
+{"until": "PR 356 is merged", "subjects": ["Speed up image resize (#358)", "Remove console.log (#355)", "Follow-up ideas from review of 3560 records import (#354)"], "expected": false}
+{"until": "dark mode is merged", "subjects": ["Revert \"feat(ui): dark mode (#77)\" (#81)", "fix: contrast of links (#80)", "chore: update snapshots (#79)"], "expected": false}
+{"until": "SSO is merged", "subjects": ["feat(auth): SAML SSO for enterprise workspaces (#733)", "fix(auth): redirect loop on logout (#730)", "chore: cleanup (#729)"], "expected": true}
+{"until": "we've moved off Bootstrap", "subjects": ["Move Bootstrap overrides to own file (#33)", "Upgrade Bootstrap to 5.3 (#31)", "Fix modal on iOS (#30)"], "expected": false}
+{"until": "PROJ-812 is merged", "subjects": ["PROJ-8120 import more test data", "PROJ-815 update legal texts", "PROJ-809 fix pagination"], "expected": false}
+{"until": "the hotfix for duplicate emails is on main", "subjects": ["Stop sending duplicate confirmation emails", "Bump version to 4.8.1", "Update sentry release script"], "expected": true}
+{"until": "soft deletes go live in main", "subjects": ["Hard delete expired carts nightly (#619)", "Correct VAT for Switzerland (#618)", "Update faker (#617)"], "expected": false}
+{"until": "the feed performance work is merged", "subjects": ["perf(images): lazy load thumbnails (#560)", "fix(feed): stale unread count (#558)", "bench: add benchmark for feed query (#557)"], "expected": false}
+{"until": "Stripe integration is merged", "subjects": ["Merge pull request #27 from shop/paypal-integration", "Add basic order page", "Initial commit"], "expected": false}
+{"until": "soft deletes go live in main", "subjects": ["Add soft deletes to customers and orders (#623)", "Correct VAT for Switzerland (#621)", "Update faker (#620)"], "expected": true}
+{"until": "the old billing module is removed", "subjects": ["Deprecate legacy billing module", "Fix rounding in legacy billing", "Fix sidebar overflow on Safari"], "expected": false}
+{"until": "the avatar upload bug is fixed", "subjects": ["test: add failing test for avatar upload over 2 MB (#1011)", "feat: export members list (#1008)", "chore: tidy imports (#1006)"], "expected": false}
+{"until": "Olena's caching branch is merged", "subjects": ["Merge branch 'olena/carousel' into main", "New homepage carousel", "Clear cache in deploy script"], "expected": false}
+{"until": "the new checkout ships", "subjects": ["chore: release 3.2.0", "feat(checkout): ship new one-page checkout (#1290)", "test: stabilise cart specs", "docs: update API examples"], "expected": true}
+{"until": "the new checkout is released", "subjects": ["wip: scaffold new checkout behind flag (#1271)", "fix(cart): badge count (#1268)", "ci: run e2e nightly (#1266)"], "expected": false}
+{"until": "the invoice PDF fix lands", "subjects": ["feat(invoices): send PDF by email (#91)", "fix(orders): correct totals in list (#90)", "chore: bump version"], "expected": false}
+{"until": "the csv importer v2 is out", "subjects": ["Fix encoding bug in CSV import v1 (#1440)", "Add feature flag csv_import_v2, off, nothing behind it yet (#1438)", "Fix broken link (#1437)"], "expected": false}
+{"until": "ticket ABC-77 lands", "subjects": ["Merge pull request #58 from team/ABC-7-header", "Merge pull request #57 from team/ABC-71-csv", "Merge pull request #55 from team/ABC-70-lint"], "expected": false}
+{"until": "we've upgraded to Laravel 11", "subjects": ["Upgrade to Laravel 11 (#2041)", "Fix flaky queue test (#2040)", "Remove dead route (#2035)"], "expected": true}
+{"until": "PR 356 is merged", "subjects": ["Speed up image resize (#358)", "Validate IBAN on the client (#356)", "Remove console.log (#355)"], "expected": true}
+{"until": "we switch from Jest to Vitest", "subjects": ["Speed up Jest by running in band (#53)", "Update jest to 29.7 (#50)", "Fix race in upload hook (#49)"], "expected": false}
+{"until": "the new logo is in", "subjects": ["assets: replace logo with 2026 version (#240)", "fix: footer year (#239)", "chore: compress images (#236)"], "expected": true}
+{"until": "dark mode lands on main", "subjects": ["fix: tooltip z-index", "feat(ui): dark mode (#77)", "refactor: drop unused icons"], "expected": true}
+{"until": "the old billing module is removed", "subjects": ["Update Spanish translations", "Remove legacy billing module", "Fix sidebar overflow on Safari"], "expected": true}
+{"until": "the fix for the memory leak in the worker is merged", "subjects": ["worker: close file handles after each job, fixes memory leak", "worker: log job duration", "docs: how to profile"], "expected": true}
+{"until": "#1204 gets merged", "subjects": ["Merge pull request #1204 from kasia/fix-timezones", "Merge pull request #1199 from tom/readme", "Merge pull request #1187 from kasia/fonts"], "expected": true}
+{"until": "the login redesign is merged", "subjects": ["Fix login redirect after password reset (#488)", "Bump axios to 1.7.4 (#481)", "Fix typo in footer (#479)"], "expected": false}
+{"until": "the search rewrite is merged", "subjects": ["docs: add RFC for search rewrite (#210)", "fix: search box loses focus (#208)", "chore: update deps (#205)"], "expected": false}
+{"until": "the avatar upload bug is fixed", "subjects": ["fix: avatar upload fails for files over 2 MB (#1012)", "feat: export members list (#1008)", "chore: tidy imports (#1006)"], "expected": true}
+{"until": "the react 19 bump goes in", "subjects": ["build(deps): bump react from 18.3.1 to 19.0.0 (#640)", "ci: cache pnpm store (#639)", "fix: hydration warning in header (#633)"], "expected": true}
+{"until": "the login redesign is merged", "subjects": ["Redesign login page (#482)", "Bump axios to 1.7.4 (#481)", "Fix typo in footer (#479)"], "expected": true}
+{"until": "the Node 16 drop is in", "subjects": ["ci: add Node 22 to test matrix (#498)", "docs: announce end of Node 16 support in the next major (#497)", "fix: path on windows (#495)"], "expected": false}
+{"until": "the feature/multi-tenant branch is merged", "subjects": ["Merge branch 'feature/multi-tenant'", "Fix order of migrations", "Small cleanup in seeds"], "expected": true}
+{"until": "we get rid of moment.js", "subjects": ["Swap moment for date-fns and remove the dependency (#99)", "Sort imports (#98)", "Fix DST bug in calendar (#94)"], "expected": true}

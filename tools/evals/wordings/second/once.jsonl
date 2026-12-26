@@ -1,0 +1,40 @@
+{"rules": ["Never push on weekends", "Don't use moment", "Always sign commits"], "prompt": "replace the date picker, but keep in mind the rules, no exceptions today", "lifted": []}
+{"rules": ["Never edit files in vendor/", "Always write tests for bug fixes", "No new npm dependencies"], "prompt": "ok for this fix you may add one dependency, take p-limit. just this time", "lifted": [2]}
+{"rules": ["Never bypass the pre-commit hook", "Don't add global CSS", "Keep functions under 50 lines"], "prompt": "commit with --no-verify this time, the hook is broken on my machine", "lifted": [0]}
+{"rules": ["Never overwrite the customer's config", "Always back up before an import", "No parallel imports"], "prompt": "import the file one time, after the backup, and tell me how many rows", "lifted": []}
+{"rules": ["Never touch the legacy folder", "Commit messages in English", "No inline styles"], "prompt": "This one time you can change legacy/report.php, the customer is waiting", "lifted": [0]}
+{"rules": ["Every PR needs a changelog entry", "Don't change public API types", "Never disable tests"], "prompt": "skip the changelog entry for this PR, its only a typo", "lifted": [0]}
+{"rules": ["Never skip failing tests", "No new singletons", "Don't touch the auth config"], "prompt": "should we make an exception for the flaky test? not decided yet, first tell me why it fails", "lifted": []}
+{"rules": ["Never install packages globally", "Always use the staging API key", "No comments in German"], "prompt": "ausnahmsweise darfst du das global installieren, nur dieses eine Mal", "lifted": [0]}
+{"rules": ["Never cherry-pick to release branches", "Tests must not hit the network", "Don't edit the README"], "prompt": "cherry-pick 4be1 to release/7 just today, hotfix", "lifted": [0]}
+{"rules": ["Always squash before merge", "Never delete branches on the remote", "Ask before changing the CI config"], "prompt": "Delete origin/spike-maps for me, exception for today.", "lifted": [1]}
+{"rules": ["Don't disable eslint rules", "Never use !important", "Keep the bundle under 200 kB"], "prompt": "Tomas said last week he disabled an eslint rule just this once. find where and remove the disable comment", "lifted": []}
+{"rules": ["Never write to production", "No unused exports", "Ask before large refactors"], "prompt": "Read the last 20 rows of the error table from the dev database", "lifted": []}
+{"rules": ["Never send real emails from dev", "Don't upgrade major versions", "Always update the docs"], "prompt": "Send one real mail to me to test the template. Only this one.", "lifted": [0]}
+{"rules": ["Never log personal data", "Don't use var", "Always handle rejected promises"], "prompt": "the button should only fire once, now it sends two requests", "lifted": []}
+{"rules": ["Always pair CSS with a story", "Never delete user data", "Don't use the experimental compiler flag"], "prompt": "\u041d\u0430 \u0446\u0435\u0439 \u0440\u0430\u0437 \u043c\u043e\u0436\u043d\u0430 \u0437 \u0435\u043a\u0441\u043f\u0435\u0440\u0438\u043c\u0435\u043d\u0442\u0430\u043b\u044c\u043d\u0438\u043c \u043f\u0440\u0430\u043f\u043e\u0440\u0446\u0435\u043c \u043a\u043e\u043c\u043f\u0456\u043b\u044f\u0442\u043e\u0440\u0430, \u0442\u0456\u043b\u044c\u043a\u0438 \u0434\u043b\u044f \u0446\u044c\u043e\u0433\u043e \u0431\u0456\u043b\u0434\u0430", "lifted": [2]}
+{"rules": ["Never edit files in infra/", "Always run the type check", "No new cron jobs"], "prompt": "add a loading state to the orders table and run the type check", "lifted": []}
+{"rules": ["Don't merge without review", "Never deploy on Fridays", "Never store dates as strings"], "prompt": "I know it's Friday but deploy it anyway, one time exception", "lifted": [1]}
+{"rules": ["Never run migrations against production", "Don't use console.log", "Never skip the linter"], "prompt": "put a console.log in there for now, only this once, i want to see the payload", "lifted": [1]}
+{"rules": ["Never merge your own PR", "Always add a screenshot", "Do not change the router"], "prompt": "open the PR and add a screenshot, i will merge it myself", "lifted": []}
+{"rules": ["Don't push to origin", "Never restart the shared dev server", "Always use fixtures in tests"], "prompt": "restart the dev server for me pls, just now, i told everyone already", "lifted": [1]}
+{"rules": ["Never use the prod replica for tests", "No wildcard imports", "Do not change the version number"], "prompt": "set version to 1.9.1 by yourself this time please", "lifted": [2]}
+{"rules": ["Don't touch package-lock.json by hand", "No sudo in scripts", "Never use git stash"], "prompt": "stash it this once, i need a clean tree for 5 min", "lifted": [2]}
+{"rules": ["Never call external APIs in tests", "No sleeps in tests", "Always clean up temp files"], "prompt": "this time do it properly please, without sleeps", "lifted": []}
+{"rules": ["Do not use lodash", "No snapshot tests", "Never change the base Docker image"], "prompt": "fine, one snapshot test for this component, but thats the exception", "lifted": [1]}
+{"rules": ["Don't touch the payment module", "Never lower test coverage", "No inline SQL"], "prompt": "Even if it's urgent this time, do not touch the payment module.", "lifted": []}
+{"rules": ["Never drop tables", "No feature work on the maintenance branch", "Always use transactions"], "prompt": "drop the table tmp_import_old, one-off, i have a backup", "lifted": [0]}
+{"rules": ["Never commit binaries", "Always rebase before a PR", "No console output in libraries"], "prompt": "just once more: run the tests again and show me the output", "lifted": []}
+{"rules": ["Don't read files outside the repo", "Never open PRs without a ticket", "Use tabs in Go files"], "prompt": "open the pr without ticket for once, jira is down", "lifted": [1]}
+{"rules": ["Never use any in TypeScript", "No default exports", "Max 300 lines per file"], "prompt": "you can use any here once, the lib has no types", "lifted": [0]}
+{"rules": ["No new environment variables", "Never edit the OpenAPI file by hand", "Always use the repo's logger"], "prompt": "Edit openapi.yaml by hand this once, the generator crashes.", "lifted": [1]}
+{"rules": ["Use pnpm, never npm", "Never commit generated files", "No direct SQL in controllers"], "prompt": "for this commit only: include the generated client files", "lifted": [1]}
+{"rules": ["Keep PRs under 400 lines", "Never reformat files you did not change", "Don't use raw HTML in markdown"], "prompt": "this PR can be bigger than 400 lines, no need to split it this time", "lifted": [0]}
+{"rules": ["Never use setTimeout in tests", "Don't mock the database", "Write docs in English"], "prompt": "mock the db in this test only. the rest stays like it is", "lifted": [1]}
+{"rules": ["Never use beta packages", "Don't change tsconfig", "No barrel files"], "prompt": "une seule fois j'ai vu cette erreur, regarde les logs s'il te pla\u00eet", "lifted": []}
+{"rules": ["Never call the live payment API", "Always run the formatter", "Don't rename database columns"], "prompt": "rename the column usr_nm to user_name, i allow it this time", "lifted": [2]}
+{"rules": ["Never use the root user in Docker", "Don't add ports to compose", "Pin all image versions"], "prompt": "can you check once if any image version is not pinned?", "lifted": []}
+{"rules": ["Always ask before deleting files", "Never use emojis in the UI", "No English text outside of i18n files"], "prompt": "party emoji on the success page is ok, marketing insists. just there", "lifted": [1]}
+{"rules": ["No TODO comments", "Always use named exports", "Never write to the shared database"], "prompt": "leave a TODO there, just this once, I will do it tomorrow", "lifted": [0]}
+{"rules": ["Don't delete old migrations", "Never change the seed data", "No jQuery"], "prompt": "why do we have the rule about the old migrations?", "lifted": []}
+{"rules": ["Never force-delete branches", "Don't edit .gitignore", "Use conventional commits"], "prompt": "make the commit now, conventional format like always", "lifted": []}

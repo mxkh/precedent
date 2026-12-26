@@ -1,0 +1,80 @@
+{"text": "Wrap every password input with autocomplete=\"current-password\"."}
+{"text": "the login page should redirect to /home if the session is still alive"}
+{"text": "Do not print env variables in CI output, some of them are secrets."}
+{"text": "Key decisions go to docs/decisions, one file per decision."}
+{"text": "Token usage of the model should be printed after each run."}
+{"text": "Foreign keys always get an index."}
+{"text": "API keys shown to the customer are masked except the last four characters."}
+{"text": "the private key stays on the HSM, we only call sign()"}
+{"text": "Token bucket for the rate limiter, not a fixed window."}
+{"text": "Password managers must be able to fill both fields on this form."}
+{"text": "pin the node version in .nvmrc"}
+{"text": "the tokenizer splits on whitespace first then on punctuation"}
+{"text": "I lost my key card so will work from home tomorrow"}
+{"text": "Do not store the session token in localStorage, we use httpOnly cookies."}
+{"text": "When a password changes, kill all the other sessions."}
+{"text": "S3 object keys must be lowercase with dashes"}
+{"text": "Encrypt the backup with the KMS key of the target region."}
+{"text": "Mask the Authorization header in request logs."}
+{"text": "The admin panel needs role checks on the server, not just hidden buttons."}
+{"text": "SSO login is only for enterprise plan."}
+{"text": "Das Passwortfeld bekommt immer ein Label."}
+{"text": "Design tokens are generated from figma, do not edit tokens.css by hand"}
+{"text": "the hotkey for the command palette stays ctrl+k"}
+{"text": "CI needs a token with read only scope, contents and nothing more."}
+{"text": "ask Olena for the VPN access, she gives it on the same day"}
+{"text": "Please do not commit credentials, even for the test env."}
+{"text": "Test users are created by the factory with a random password each time."}
+{"text": "OAuth callback route is always /auth/callback/:provider."}
+{"text": "do not reuse one service account for two pipelines"}
+{"text": "Log in as the seeded admin before running the e2e suite, see docs/testing.md for how."}
+{"text": "Change the label from \"Secret\" to \"Client secret\" on the integrations page."}
+{"text": "The passcode screen must not show the system keyboard."}
+{"text": "The unlock animation takes 200ms at most."}
+{"text": "Don't ask me for the password, I will type it myself in the terminal."}
+{"text": "Secrets come from AWS Secrets Manager at boot; the app fails when one is missing."}
+{"text": "sort object keys alphabetically in the json fixtures"}
+{"text": "can you rename LoginForm to SignInForm everywhere"}
+{"text": "the .pem files are in gitignore, keep it so"}
+{"text": "Key rotation is documented in runbooks/rotation.md, follow it step by step."}
+{"text": "Pin code input has four boxes and jumps to next one automatically."}
+{"text": "\u0422\u043e\u043a\u0435\u043d \u0430\u0432\u0442\u043e\u0440\u0438\u0437\u0430\u0446\u0456\u0457 \u043d\u0435 \u043c\u043e\u0436\u043d\u0430 \u043f\u0438\u0441\u0430\u0442\u0438 \u0432 \u043b\u043e\u0433\u0438."}
+{"text": "the secret santa feature flag can be deleted now"}
+{"text": "Every webhook has its own signing secret per customer, generated on create."}
+{"text": "our doorman module checks permissions, don't bypass it in controllers"}
+{"text": "Unlock codes for coupons should be generated on the backend."}
+{"text": "Write \"sign in\" as two words when it's a verb."}
+{"text": "password reset links are valid for one hour and only once"}
+{"text": "Klucze t\u0142umacze\u0144 zawsze po angielsku."}
+{"text": "React list items need a stable key, never the array index."}
+{"text": "if the token is expired return 401, if the scope is wrong return 403"}
+{"text": "The PIN pad component goes to the shared library."}
+{"text": "We hash passwords with argon2id, bcrypt is only for old users."}
+{"text": "Password fields must have a show/hide toggle on mobile."}
+{"text": "Credentials for staging are in 1Password, vault \"Platform\"."}
+{"text": "The CSRF token is read from the meta tag, not from the cookie."}
+{"text": "Use the TOKEN constant from tests/helpers instead of making new one."}
+{"text": "who has access to the production console? make a list in the wiki"}
+{"text": "Login attempts are limited to five per minute per IP."}
+{"text": "Our wifi settings screen needs an empty state."}
+{"text": "Login errors must not tell if the email exists."}
+{"text": "Magic link login replaces passwords in v4."}
+{"text": "Idempotency keys are required for every POST in the payments API."}
+{"text": "Keyboard shortcuts: use the event.key property, never keyCode."}
+{"text": "translation keys are in snake_case and grouped by page"}
+{"text": "Users with an unverified email can log in but can't invite others."}
+{"text": "rotate the db password every quarter, ops has a calendar for it"}
+{"text": "Use placeholder text like <your-token-here> in the README."}
+{"text": "Cache keys start with the service name, then a colon."}
+{"text": "Read the API key from process.env.MAPS_API_KEY and throw if undefined."}
+{"text": "session keys in redis get a ttl of 24 hours"}
+{"text": "passwords shorter than 12 characters are rejected on signup"}
+{"text": "forgot password email goes through the transactional queue"}
+{"text": "db credentials are injected by the sidecar so the code never sees them"}
+{"text": "Prefer passkeys over SMS codes on the new onboarding."}
+{"text": "Put api keys into the vault, not into .env.example"}
+{"text": "Remove password from the User serializer output."}
+{"text": "Use a composite key on tenant_id and slug."}
+{"text": "Refresh tokens live 14 days, access tokens 15 minutes."}
+{"text": "Never log access tokens, not even the first characters."}
+{"text": "an api key without a label can't be created in the UI"}

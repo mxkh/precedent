@@ -1,0 +1,80 @@
+{"text": "Don't log in to production from a script. Ask Dana first."}
+{"text": "Never invent a new spacing token without Lena's approval."}
+{"text": "Use getpass() when a CLI tool needs a password, never a flag."}
+{"text": "pin 13 is the status LED, never reuse it"}
+{"text": "For local dev everyone makes their own token at the developer portal; tokens are not shared."}
+{"text": "sso users have no password, so don't show them the change password page"}
+{"text": "Don't hardcode design tokens, import them from packages/tokens."}
+{"text": "Boarding pass PDFs are generated at 300 dpi"}
+{"text": "We use Passport for OAuth, not Sanctum."}
+{"text": "The key prop belongs on the outermost element inside map()."}
+{"text": "UserPasswordResetRequested events must not contain the token"}
+{"text": "Nunca guardes la contrase\u00f1a del usuario, solo el hash."}
+{"text": "Changing auth code needs two reviewers."}
+{"text": "As senhas ficam no cofre da equipe, nunca no c\u00f3digo."}
+{"text": "Do not commit .env, .pem or .key files."}
+{"text": "Don't pass more than 3 arguments to a function, use an object"}
+{"text": "Never print the token, not even the first four characters"}
+{"text": "Every foreign key needs an index"}
+{"text": "Prompt templates must stay under 2000 tokens."}
+{"text": "Door codes and other building info do not belong in this wiki."}
+{"text": "\u0422\u043e\u043a\u0435\u043d \u0447\u0438\u0442\u0430\u0454\u043c\u043e \u0437\u0456 \u0437\u043c\u0456\u043d\u043d\u043e\u0457 \u0441\u0435\u0440\u0435\u0434\u043e\u0432\u0438\u0449\u0430 API_TOKEN, \u043d\u0456\u043a\u043e\u043b\u0438 \u043d\u0435 \u0437 \u0444\u0430\u0439\u043b\u0443."}
+{"text": "Surrogate key columns are always called id."}
+{"text": "Ask the on-call person for the database password, never write it down in a ticket."}
+{"text": "Le password si leggono da AWS Secrets Manager, mai dal file di configurazione."}
+{"text": "\u041f\u0430\u0440\u043e\u043b\u044c \u043e\u0442 \u0431\u0430\u0437\u044b \u043b\u0435\u0436\u0438\u0442 \u0432 Vault, \u043f\u0443\u0442\u044c kv/shop/db, \u0432 \u043a\u043e\u0434 \u0435\u0433\u043e \u043d\u0435 \u043f\u0438\u0448\u0438."}
+{"text": "Password rules: at least 12 characters, no forced special characters."}
+{"text": "Use the test key pair from the vault item \"ci-signing\", do not create your own."}
+{"text": "Read the database password from the DB_PASSWORD env variable."}
+{"text": "The auth service listens on port 9011 locally."}
+{"text": "API tokens belong to a workspace, not to a user."}
+{"text": "Any new secret has to be added to .env.example with an empty value."}
+{"text": "Der API-Schl\u00fcssel kommt immer aus der Umgebungsvariable MAPS_KEY."}
+{"text": "In the CSV export the header row uses the same keys as the API response."}
+{"text": "API keys in the docs must be shown as asterisks."}
+{"text": "Passwords are hashed with argon2id, never bcrypt."}
+{"text": "\u043a\u043b\u044e\u0447\u0456 \u043a\u0435\u0448\u0443 \u0437\u0430\u0432\u0436\u0434\u0438 \u043f\u043e\u0447\u0438\u043d\u0430\u044e\u0442\u044c\u0441\u044f \u0437 id \u0442\u0435\u043d\u0430\u043d\u0442\u0430"}
+{"text": "Never skip the secret scanning hook, even for docs."}
+{"text": "Max tokens per LLM call is 4096, don't raise it without asking."}
+{"text": "tokenVersion must be bumped on password change"}
+{"text": "Sessions are stored in Redis database 2."}
+{"text": "Timeouts: login 5s, everything else 30s."}
+{"text": "Put the CSRF token in the X-CSRF-Token header on every POST"}
+{"text": "kubernetes secrets are managed by External Secrets Operator, dont kubectl apply them by hand"}
+{"text": "pin the postgres image to 15.4"}
+{"text": "The compass widget is legacy, no new features there"}
+{"text": "Object keys in S3 start with yyyy/mm/dd"}
+{"text": "use next-auth v5, not a home grown session"}
+{"text": "the field is called `passwd` in the legacy table, keep it that way"}
+{"text": "One-time codes are 6 digits long and valid for 10 minutes"}
+{"text": "a test that passes only on retry counts as failed"}
+{"text": "Keep authors in alphabetical order in CONTRIBUTORS"}
+{"text": "The key metric on the dashboard is weekly retention, keep it top left."}
+{"text": "Every third party credential needs an owner in docs/credentials.md"}
+{"text": "Sleutels in de cache verlopen na 10 minuten"}
+{"text": "Keep keyboard shortcuts in keymap.ts, one key per action."}
+{"text": "Partition key for the events table is accountId, sort key is timestamp."}
+{"text": "two passes of the linter: first eslint, then prettier"}
+{"text": "Login page stays in Blade, everything else goes to React."}
+{"text": "public keys are fetched from the JWKS endpoint and cached for 1 hour"}
+{"text": "planning sessions are on Tuesdays so dont deploy on tuesdays"}
+{"text": "Use the `useSession` hook instead of reading the cookie yourself"}
+{"text": "Klucze t\u0142umacze\u0144 piszemy ma\u0142ymi literami z kropkami."}
+{"text": "Keep the auth middleware first in the stack."}
+{"text": "Never pass user input straight to exec()."}
+{"text": "Color tokens are named by role (surface, accent, danger), not by hue."}
+{"text": "Every list in React needs a stable key, never the array index."}
+{"text": "Only refreshToken goes in the cookie, accessToken stays in memory."}
+{"text": "Las claves primarias son siempre enteros autoincrementales."}
+{"text": "Les cl\u00e9s de traduction sont toujours en anglais."}
+{"text": "The Vault path for signing keys is secret/data/mobile/signing."}
+{"text": "Compare secrets with hash_equals, never with =="}
+{"text": "Debug sessions end with a written note in docs/notes."}
+{"text": "License key checks happen once at startup, never per request."}
+{"text": "Dark theme uses the same tokens with different values, no separate components."}
+{"text": "Session storage must survive a pod restart"}
+{"text": "Always pass --no-cache when building the release image"}
+{"text": "Has\u0142a trzymamy w Bitwardenie, nigdy w repo"}
+{"text": "Never generate key pairs in tests, use the fixtures in testdata/keys/"}
+{"text": "All credentials live in 1Password, vault \"Engineering\", never in the repo."}
+{"text": "Never bypass 2FA in the code, not even for test accounts."}

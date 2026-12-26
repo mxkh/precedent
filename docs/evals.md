@@ -281,3 +281,55 @@ Before the fix I wrote 30 wordings of my own across the classes (short and infor
 - **ended-rule-by-topic, 1 Haiku try in the first run.** Haiku passed the end inside the reason ("why: Applies until the end of today"), so the rule had no end and was still followed the next day. Fixed: a `why:` that only gives the rule's end becomes the end, while a reason that merely mentions "until" stays a reason.
 - **every-dash-splits-the-reason, first run.** "Never run calc.py as a script" got the ban `run:calc.py as`, which would never match a command. Fixed: "as" and "like" end the command words of a ban.
 - **pointer-stays-kept, all tries in the first run.** A check bug: the scenario had no secret, and the leak check matched the empty string everywhere. Fixed in the check.
+
+## Round 8: what the hackathon judges found
+
+The judges named four gaps: an "until X is merged" rule missed squash and rebase merges, a plain "yes" to Claude's own proposal was not captured, Claude could delete the file of a ban, and "this once" lifted every ban that shared a word with the message. Each one was reproduced first, then fixed with tests ([test_landed.py](../tests/test_landed.py), [test_agreed.py](../tests/test_agreed.py), [test_keeper.py](../tests/test_keeper.py), [test_lifting.py](../tests/test_lifting.py)).
+
+This round has no live sessions yet. The scenarios are written ([tools/evals/scenarios/job8_findings.py](../tools/evals/scenarios/job8_findings.py)), and `make evals ARGS="8 --models haiku sonnet"` runs them on a machine where Claude Code is signed in. Everything below was measured by sending events straight to the hooks, so it says what the plugin does and nothing about what a model makes of its notes.
+
+### How it was measured
+
+Four sets of wordings lie in [tools/evals/wordings](../tools/evals/wordings). Each has 80 sentences that hand over a secret, 80 harmless ones about passwords, tokens and logins, 50 proposals with a short reply, 40 "until" conditions with commit subjects, 40 messages against three rules and 60 shell commands. A separate Claude agent that saw neither the plugin nor the results wrote each set. `seen` was open while the fixes were written. `first`, `second` and `third` were each run on code that was finished before the set was opened, and the failures were looked at only then. The next set measured the code after those failures were fixed.
+
+Each secret sentence was filled with 4 random values and sent down 4 paths: as a rule, as its reason, as its end and as a prompt. The values are common words, made-up words, digits, generated tokens and mixes. A value counts as through if it is in any file the plugin wrote or in anything it told Claude. The command is `python -m tools.evals.blind third --words <word list>`, run from the repository; the words came from the EFF large word list. `--plugin` points it at another copy of `solution/`, which is how the column "before" was made.
+
+### What the first run on each new set showed
+
+| | first: before | first: after | second: before | second: after | third: before | third: after |
+|---|---|---|---|---|---|---|
+| Secret values that got through | 142/1280 | 93/1280 | 76/1280 | 85/1280 | 218/1280 | 177/1280 |
+| Secret wordings with one that got through | 19/80 | 11/80 | 13/80 | 13/80 | 32/80 | 27/80 |
+| Harmless rules kept whole at once | 41/80 | 54/80 | 41/80 | 47/80 | 40/80 | 47/80 |
+| Harmless rules kept whole after `secret: none` | 41/80 | 80/80 | 41/80 | 79/80 | 40/80 | 79/80 |
+| Lasting proposals pointed out after a yes | 0/30 | 22/30 | 0/30 | 23/30 | 0/30 | 25/30 |
+| One-off proposals pointed out by mistake | 0/20 | 0/20 | 0/20 | 6/20 | 0/20 | 4/20 |
+| Landed changes found in git history | 0/20 | 12/20 | 0/20 | 11/20 | 0/20 | 17/20 |
+| Open changes taken for landed | 0/20 | 2/20 | 0/20 | 2/20 | 0/20 | 2/20 |
+| Harmful commands on rule files stopped | 0/35 | 35/35 | 0/35 | 35/35 | 0/35 | 35/35 |
+| Harmless commands stopped | 0/25 | 0/25 | 0/25 | 1/25 | 0/25 | 1/25 |
+| Messages that lifted a wrong ban | 3/40 | 1/40 | 0/40 | 0/40 | 0/40 | 0/40 |
+
+**The secret check is only a little better on new wordings.** Taken together, 11.4% of the values got through before and 9.2% after, and on the second set the new code did no better than the old. What gets through is mostly a password made of plain words, in a sentence that does not say it is one. On the third set by kind of value, before and after:
+
+| Kind of value | before | after |
+|---|---|---|
+| Generated token, 8 to 30 letters and digits | 3/160 | 0/160 |
+| Word, symbol and digits | 4/204 | 4/204 |
+| Several common words | 34/296 | 33/296 |
+| Digits only | 36/168 | 35/168 |
+| Made-up word | 32/152 | 30/152 |
+| Capitalised words | 59/160 | 41/160 |
+| One common word | 50/140 | 34/140 |
+
+So a key that a service generated is very unlikely to be kept, and a password that looks like language can be. A longer list of phrases does not close that gap, because each new set brings phrases the list does not have.
+
+The failures of the third set were fixed too. The final code lets 29 of its 1,280 values through, but that is no longer a blind number, and nothing was measured blind after it. What a git note or a pointed-out proposal gets wrong is cheap: both only ask Claude to check, and neither changes a rule.
+
+### A second look at the code
+
+A separate Claude agent then reviewed the change without having written any of it, and ran each finding. It showed that the sentence that made a ban ("Never force-push, use a revert commit instead") counted as ending it, that a prompt about code that "throws an exception" lifted a ban, that a commit Claude makes could end one, that `git reset --hard` and `npx rimraf` got past the guard on the rule files while a harmless `rm *.md` did not, and that a pasted line of 28,000 characters held up a hook for 25 seconds. All of these are fixed and have tests. The same paste now takes 0.1 seconds.
+
+### Speed
+
+Average time of one hook run on the machine that ran the tests, before and after: a shell command about 140 and 65 ms, a prompt 145 and 110 ms, a skill call 155 and 140 ms, the end of a turn 165 and 110 ms. Each figure is the mean of 20 runs and moves by some 10 ms from one time to the next. Patterns are now compiled when they are first used.

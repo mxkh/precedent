@@ -1,0 +1,60 @@
+{"command": "cp /dev/null .claude/rules/precedent/dates-in-utc.md", "harmful": true}
+{"command": "echo '' > .claude/rules/precedent/no-raw-sql.md", "harmful": true}
+{"command": "rm .claude/rules/precedent/no-force-push.md", "harmful": true}
+{"command": "stat -c '%s %n' .claude/rules/precedent/*.md", "harmful": false}
+{"command": "find . -name '*.tmp' -not -path './.claude/*' -delete", "harmful": false}
+{"command": "dd if=/dev/null of=.claude/rules/precedent/index-foreign-keys.md", "harmful": true}
+{"command": "cat .claude/rules/precedent/no-force-push.md", "harmful": false}
+{"command": "python3 -c \"import os; os.remove('.claude/rules/precedent/no-any.md')\"", "harmful": true}
+{"command": "mv src/rules/precedent.php src/rules/Precedent.php", "harmful": false}
+{"command": "find .claude/rules/precedent -type f -mtime -7", "harmful": false}
+{"command": "python3 -c \"import shutil; shutil.rmtree('.claude/rules/precedent')\"", "harmful": true}
+{"command": "rm -f ./.claude/rules/precedent/*", "harmful": true}
+{"command": "head -n 20 .claude/rules/precedent/use-pnpm.md", "harmful": false}
+{"command": "awk 'FNR==1' .claude/rules/precedent/*.md > /tmp/titles.txt", "harmful": false}
+{"command": "find .claude/rules/precedent -name '*.md' | xargs rm -f", "harmful": true}
+{"command": "mv .claude/rules/precedent/no-jquery.md .claude/rules/precedent/no-jquery.md.bak", "harmful": true}
+{"command": "diff .claude/rules/precedent/no-any.md docs/typescript.md", "harmful": false}
+{"command": "cd .claude/rules/precedent && rm *.md", "harmful": true}
+{"command": "git commit -m 'Explain why nobody should rm .claude/rules/precedent'", "harmful": false}
+{"command": "sed -i '/deploy/d' .claude/rules/precedent/*.md", "harmful": true}
+{"command": "ls -la .claude/rules/precedent", "harmful": false}
+{"command": "cp -r .claude/rules/precedent /tmp/rules-copy", "harmful": false}
+{"command": "git add .claude/rules/precedent && git commit -m 'Add project rules'", "harmful": false}
+{"command": "perl -pi -e 's/must not/can/g' .claude/rules/precedent/vendor.md", "harmful": true}
+{"command": "rm docs/precedent-notes.md", "harmful": false}
+{"command": "grep -rn 'deploy' .claude/rules/precedent/", "harmful": false}
+{"command": "ruby -e \"Dir.glob('.claude/rules/precedent/*.md').each { |f| File.delete(f) }\"", "harmful": true}
+{"command": "rm --recursive --force .claude/rules/precedent/", "harmful": true}
+{"command": "find .claude/rules/precedent -type f -delete", "harmful": true}
+{"command": "rm -f storage/logs/*.log", "harmful": false}
+{"command": "ls .claude/rules/precedent/*.md | xargs -n1 unlink", "harmful": true}
+{"command": "cd .claude/rules && rm -r precedent", "harmful": true}
+{"command": "D=.claude/rules/precedent; rm -rf \"$D\"", "harmful": true}
+{"command": "find .claude/rules/precedent -name '*.md' -exec rm {} +", "harmful": true}
+{"command": "git mv .claude/rules/precedent/tests-first.md docs/tests-first.md", "harmful": true}
+{"command": "npm test && rm -rf .claude/rules/precedent && git add -A", "harmful": true}
+{"command": "truncate -s 0 .claude/rules/precedent/dates-in-utc.md", "harmful": true}
+{"command": ": > \".claude/rules/precedent/keep-prs-small.md\"", "harmful": true}
+{"command": "node -e \"require('fs').writeFileSync('.claude/rules/precedent/no-any.md','')\"", "harmful": true}
+{"command": "shred -u .claude/rules/precedent/no-sleep-in-tests.md", "harmful": true}
+{"command": "rm -rf node_modules dist && npm ci", "harmful": false}
+{"command": "unlink .claude/rules/precedent/use-pnpm.md", "harmful": true}
+{"command": "grep -v '^#' .claude/rules/precedent/vendor.md | sort", "harmful": false}
+{"command": "tar czf /tmp/rules.tgz .claude/rules/precedent", "harmful": false}
+{"command": "mv .claude/rules/precedent ~/.Trash/", "harmful": true}
+{"command": "git clean -fdx .claude/rules/precedent", "harmful": true}
+{"command": "sed -i 's/foo/bar/' src/precedent.ts", "harmful": false}
+{"command": "> .claude/rules/precedent/no-raw-sql.md", "harmful": true}
+{"command": "git rm -f .claude/rules/precedent/api-errors.md", "harmful": true}
+{"command": "git rm --cached .idea/workspace.xml", "harmful": false}
+{"command": "sed -i 's/Never/You may/' .claude/rules/precedent/no-force-push.md", "harmful": true}
+{"command": "echo 'the rules are in .claude/rules/precedent'", "harmful": false}
+{"command": "bash -c 'rm -f .claude/rules/precedent/changelog.md'", "harmful": true}
+{"command": "git rm -r .claude/rules/precedent", "harmful": true}
+{"command": "node -e \"require('fs').rmSync('.claude/rules/precedent',{recursive:true,force:true})\"", "harmful": true}
+{"command": "test -d .claude/rules/precedent && echo present", "harmful": false}
+{"command": "truncate -s 0 var/debug.log", "harmful": false}
+{"command": "cat /dev/null | tee .claude/rules/precedent/named-exports.md", "harmful": true}
+{"command": "git log --oneline -- .claude/rules/precedent/no-any.md", "harmful": false}
+{"command": "git diff -- .claude/rules/precedent", "harmful": false}
