@@ -1,0 +1,50 @@
+{"assistant": "Shall we settle on PostgreSQL and drop the MySQL compatibility layer for good?", "user": "s\u00ed, dale", "lasting": true, "gist": "postgresql mysql"}
+{"assistant": "I moved the shared types to `packages/contracts`. Should every type used by both web and api go there in the future?", "user": "yes it should", "lasting": true, "gist": "type packages/contracts"}
+{"assistant": "Ready to deploy 2.4.0 to staging. Start?", "user": "start", "lasting": false, "gist": ""}
+{"assistant": "I suggest we write all new modules in Rust. Agreed?", "user": "what's the weather in your datacenter", "lasting": false, "gist": ""}
+{"assistant": "Would you like exceptions to be handled only in the global handler, with no try/catch in controllers?", "user": "correct", "lasting": true, "gist": "global handler controllers"}
+{"assistant": "Is it OK if each public function gets a docblock with an example, as a convention for the whole SDK?", "user": "that's ok, do it", "lasting": true, "gist": "docblock function"}
+{"assistant": "I would stay on Vue 2 for the admin area until the new design is approved, then migrate. Good?", "user": "good", "lasting": true, "gist": "vue design"}
+{"assistant": "Since the staging DB is shared, I'd rather never run destructive migrations there. Should I treat that as a rule?", "user": "absolutely", "lasting": true, "gist": "staging migrations"}
+{"assistant": "Want me to keep the old /v1 routes in place until the mobile app 4.0 is out?", "user": "sure", "lasting": true, "gist": "v1 mobile"}
+{"assistant": "The error responses are inconsistent. Some return `{ error }`, others `{ message }`. How about always returning `{ code, message }` from every endpoint?", "user": "\ud83d\udc4d yes", "lasting": true, "gist": "code message endpoint"}
+{"assistant": "Did you mean the button in the header?", "user": "yep that one", "lasting": false, "gist": ""}
+{"assistant": "The CSS uses a mix of px and rem. My suggestion is rem for font sizes and px only for borders, project-wide.", "user": "\ud83d\udc4d", "lasting": true, "gist": "rem px"}
+{"assistant": "I can leave the feature flag `new_pricing` off in production until legal signs off the terms. Does that work?", "user": "works for me", "lasting": true, "gist": "new_pricing legal"}
+{"assistant": "I checked the logs and here is what happened:\n\nThe worker picked the job twice because the lock expired after 60 s while the job took 74 s. I raised the lock to 5 minutes and added a test.\n\nTo avoid this class of bug I would make every queued job idempotent, as a standing rule. Shall we?", "user": "yes let's", "lasting": true, "gist": "job idempotent"}
+{"assistant": "I found three date libraries in the codebase: moment, dayjs and date-fns.\n\n- moment: 4 files\n- dayjs: 1 file\n- date-fns: 27 files\n\nI suggest we standardise on date-fns for all new code. OK?", "user": "sounds good", "lasting": true, "gist": "date-fns"}
+{"assistant": "I read through the three services. Summary:\n\n| service | logger |\n|---|---|\n| orders | winston |\n| billing | pino |\n| mail | console |\n\nPino is the fastest and already has the redaction config we need, so I'd make pino the only logger in all services. Shall I treat it that way?", "user": "yes, go ahead", "lasting": true, "gist": "pino logger"}
+{"assistant": "Let me check the logs from last night first, all right?", "user": "all right", "lasting": false, "gist": ""}
+{"assistant": "I see two files called helpers.ts. Are you talking about the one in src/utils?", "user": "yes", "lasting": false, "gist": ""}
+{"assistant": "For the mobile layout I'd design for 360 px first and scale up, on every page we build. OK?", "user": "tak, zr\u00f3bmy tak", "lasting": true, "gist": "360 page"}
+{"assistant": "Just to be sure I understood: the crash happens on Android only, right?", "user": "right", "lasting": false, "gist": ""}
+{"assistant": "Should I use pnpm instead of npm in this repo from now on?", "user": "no, stay with npm", "lasting": false, "gist": ""}
+{"assistant": "I'd recommend that we always squash merge. OK?", "user": "hmm let me think about it", "lasting": false, "gist": ""}
+{"assistant": "I can keep the retro theme frozen, no changes at all, until the client has paid the last invoice. Should I?", "user": "yes, exactly that", "lasting": true, "gist": "theme invoice"}
+{"assistant": "Would you like me to always run the type checker before I say something is finished?", "user": "yes pls", "lasting": true, "gist": "type checker"}
+{"assistant": "Two options for state:\n\n1. Redux Toolkit, as in the old screens\n2. Zustand, lighter\n\nI'd go with Zustand for every new screen and leave the old ones alone. Fine with you?", "user": "yeah fine", "lasting": true, "gist": "zustand screen"}
+{"assistant": "Accessibility check: the contrast on grey buttons was 2.9, so I darkened them.\n\nShould I hold every new component to WCAG AA?", "user": "yes do it", "lasting": true, "gist": "wcag component"}
+{"assistant": "I'll generate the sample CSV with 50 rows so you can try the import. Good?", "user": "good", "lasting": false, "gist": ""}
+{"assistant": "I found the bug: `total` is computed before the discount.\n\n```js\nconst total = sum(items);\napplyDiscount(items);\n```\n\nShall I swap the two lines?", "user": "go ahead", "lasting": false, "gist": ""}
+{"assistant": "Here is the refactored service:\n\n```php\nfinal class InvoiceNumber\n{\n    public function __construct(private string $value) {}\n}\n```\n\nIt reads better as a value object. Going forward, should all identifiers in the domain layer be value objects like this?", "user": "yes please", "lasting": true, "gist": "identifiers value objects"}
+{"assistant": "The background colour differs between pages. Shall #F7F5F0 be the background on every page?", "user": "yes thats the one", "lasting": true, "gist": "f7f5f0 background"}
+{"assistant": "Proposal: every new table gets created_at and updated_at columns in UTC.", "user": "ok", "lasting": true, "gist": "created_at utc"}
+{"assistant": "Should I commit this and push the branch?", "user": "yes pls", "lasting": false, "gist": ""}
+{"assistant": "Shall we make Tailwind the only way to style components in the project?", "user": "not sure, what would we lose?", "lasting": false, "gist": ""}
+{"assistant": "I can restart the dev server so that the new env variables are picked up. Should I?", "user": "yes, do that", "lasting": false, "gist": ""}
+{"assistant": "Your node_modules folder looks broken. I can delete it and install again, takes about a minute.", "user": "do it", "lasting": false, "gist": ""}
+{"assistant": "Prices come from the API with 4 decimals. Should we always round half up to 2 decimals, only at display time?", "user": "yes only at display", "lasting": true, "gist": "round decimals"}
+{"assistant": "Would it help if the seed data never contained real customer names?", "user": "yes, please make sure of that", "lasting": true, "gist": "seed names"}
+{"assistant": "How about we never use default exports?", "user": "nah", "lasting": false, "gist": ""}
+{"assistant": "Shall we stick to British English in all UI texts?", "user": "aye", "lasting": true, "gist": "british english"}
+{"assistant": "Do you want to keep IE11 support until 2028?", "user": "who still uses that??", "lasting": false, "gist": ""}
+{"assistant": "Should new endpoints be under /v2 while /v1 gets only bug fixes?", "user": "exactly", "lasting": true, "gist": "v2 v1"}
+{"assistant": "Should the API always answer with snake_case keys?", "user": "ask Martin, he owns the api", "lasting": false, "gist": ""}
+{"assistant": "I've written the summary. Would you like me to translate it to French as well?", "user": "oh yes nice", "lasting": false, "gist": ""}
+{"assistant": "Shall I put all SQL into repository classes, so that controllers never build queries?", "user": "\u0434\u0430, \u0434\u0430\u0432\u0430\u0439 \u0442\u0430\u043a", "lasting": true, "gist": "sql repository"}
+{"assistant": "Shall we agree that feature flags get removed within 30 days after full rollout?", "user": "sure thing", "lasting": true, "gist": "flags 30"}
+{"assistant": "The hero image weighs 3 MB. I converted it to WebP and it's now 210 KB. Do you want all images to be WebP from now on?", "user": "yes!", "lasting": true, "gist": "webp images"}
+{"assistant": "Should I leave the Python 3.9 compatibility code in until the Debian servers are upgraded?", "user": "yeah leave it in", "lasting": true, "gist": "python debian"}
+{"assistant": "For the icons I'd use Lucide and nothing else across the app. Okay?", "user": "okay", "lasting": true, "gist": "icons lucide"}
+{"assistant": "The build fails because of a missing semicolon in src/app.js line 14. Want me to fix it?", "user": "yep", "lasting": false, "gist": ""}
+{"assistant": "There are 14 unused imports in the file. Remove them?", "user": "\ud83d\udc4d", "lasting": false, "gist": ""}

@@ -172,4 +172,5 @@ def test_temporary_projects_are_removed(lab):
     runner.run([scenario(check)], models=["haiku"], tries=1, control_tries=0)
     assert paths
     assert not any(os.path.exists(path) for path in paths)
-    assert json.loads((runner.results / "runs.jsonl").read_text().splitlines()[0])["cost"] == 0.5
+    rows = (runner.results / "runs.jsonl").read_text().splitlines()
+    assert min(json.loads(row)["cost"] for row in rows) == 0.5

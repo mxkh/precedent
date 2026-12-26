@@ -1,0 +1,40 @@
+{"until": "the k8s manifests move to helm", "subjects": ["ops: raise memory limit for worker (#901)", "ops: fix k8s liveness probe (#900)", "ops: install helm in CI image (#898)"], "expected": false}
+{"until": "push notifications are merged", "subjects": ["Ask for notification permission text (copy only) (#799)", "Fix email notifications for mentions (#798)", "Bump kotlin (#796)"], "expected": false}
+{"until": "release 5.0 is tagged and merged", "subjects": ["Merge branch 'release/5.0'", "Set version to 5.0.0", "Finalise changelog for 5.0"], "expected": true}
+{"until": "the memory leak fix is merged", "subjects": ["worker: add memory metrics to find the leak", "worker: log job duration", "docs: how to profile"], "expected": false}
+{"until": "the monorepo move is done", "subjects": ["Discuss monorepo in ADR 9", "Update clone instructions", "Bump submodule"], "expected": false}
+{"until": "the Laravel 11 upgrade lands", "subjects": ["Prepare for Laravel 11: remove deprecated helpers (#2030)", "Upgrade to Laravel 10.48 (#2028)", "Fix seeder (#2027)"], "expected": false}
+{"until": "Ticket ABC-77 lands", "subjects": ["Merge pull request #61 from team/ABC-77-session-timeout", "Merge pull request #60 from team/ABC-71-csv", "Merge pull request #59 from team/ABC-69-menu"], "expected": true}
+{"until": "the TypeScript conversion of the api package is finished", "subjects": ["api: convert last remaining files to TypeScript, remove babel (#218)", "api: type the router (#214)", "web: fix padding (#213)"], "expected": true}
+{"until": "the accessibility fixes get merged", "subjects": ["Fix accessibility issues found in audit (#66)", "Update dependencies (#65)", "Add favicon (#61)"], "expected": true}
+{"until": "the TypeScript conversion of api is finished", "subjects": ["api: convert 4 of 31 files to TypeScript (#199)", "web: fix padding (#198)", "api: add tsconfig (#197)"], "expected": false}
+{"until": "the rate limiter is in", "subjects": ["Add TODO for rate limiter", "Bump go to 1.23 (#72)", "Return 429 from mock server in tests (#71)"], "expected": false}
+{"until": "push notifications are merged", "subjects": ["Send push notifications for mentions (#808)", "Bump kotlin (#806)", "Fix crash on rotate (#803)", "Update screenshots (#800)"], "expected": true}
+{"until": "the audit log is merged", "subjects": ["security audit: fix findings 1-3", "chore: rotate log files weekly", "feat(admin): new sidebar"], "expected": false}
+{"until": "the invoice PDF fix lands", "subjects": ["fix(invoices): correct totals in PDF export (#87)", "chore: bump version", "docs: add ADR 12"], "expected": true}
+{"until": "the onboarding wizard is merged", "subjects": ["Prepare 2.0 release notes", "Onboarding wizard (#390)", "Add avatar upload (#388)", "Fix 500 on empty profile (#386)"], "expected": true}
+{"until": "moment.js is gone", "subjects": ["Use date-fns in the calendar (part 1), moment stays elsewhere (#92)", "Update moment locale files (#90)", "Sort imports (#89)"], "expected": false}
+{"until": "the rate limiter is in", "subjects": ["Add per-IP rate limiter to public API (#73)", "Bump go to 1.23 (#72)", "Fix log format (#70)"], "expected": true}
+{"until": "the Postgres 16 upgrade is done", "subjects": ["Tidy docker-compose", "Move database to Postgres 16", "Add index on orders.created_at", "Lint"], "expected": true}
+{"until": "the payments migration is merged", "subjects": ["Merge pull request #911 from acme/payments-migration", "Add retry to invoice job", "Update changelog"], "expected": true}
+{"until": "the webhooks refactor lands", "subjects": ["Revert \"refactor(webhooks): split dispatcher (#445)\"", "fix: prod outage in webhook sender", "docs: describe rate limits (#438)"], "expected": false}
+{"until": "the onboarding wizard is merged", "subjects": ["Design tokens for onboarding wizard (#381)", "Rename wizard icon (#380)", "Fix 500 on empty profile (#378)"], "expected": false}
+{"until": "Postgres 16 is live on main", "subjects": ["Bump postgres client library", "Test matrix: allow failures on Postgres 16", "Add index on orders.created_at"], "expected": false}
+{"until": "CSV import v2 is out", "subjects": ["CSV import v2: streaming parser and column mapping (#1450)", "Use new button in settings (#1448)", "Fix broken link (#1447)"], "expected": true}
+{"until": "the audit log is merged", "subjects": ["fix(audit): show actor name", "feat(audit): add audit log for admin actions", "feat(admin): new sidebar", "chore: seed more users"], "expected": true}
+{"until": "search indexing rewrite is merged", "subjects": ["Rewrite search indexer to use batches", "Add missing null check", "Rename helper"], "expected": true}
+{"until": "the graphql gateway is merged", "subjects": ["spike: notes on GraphQL gateways", "chore(deps): update helm charts (#300)", "fix: handle empty basket (#298)"], "expected": false}
+{"until": "Olena's caching branch is merged", "subjects": ["Merge branch 'olena/caching' into main", "Cache product lookups in Redis", "Cache category tree"], "expected": true}
+{"until": "the terraform refactoring is merged", "subjects": ["infra: tag all buckets (#149)", "infra: bump terraform to 1.9 (#148)", "infra: rotate certs (#147)"], "expected": false}
+{"until": "the GraphQL gateway is merged", "subjects": ["feat: introduce GraphQL gateway (#301)", "chore(deps): update helm charts (#300)", "fix: handle empty basket (#298)", "style: format"], "expected": true}
+{"until": "the terraform refactoring is merged", "subjects": ["infra: refactor terraform into modules (#150)", "infra: tag all buckets (#149)", "infra: rotate certs (#147)"], "expected": true}
+{"until": "we switch from Jest to Vitest", "subjects": ["Replace Jest with Vitest (#58)", "Fix race in upload hook (#57)", "Pin node version in CI (#55)"], "expected": true}
+{"until": "the feature/multi-tenant branch is merged", "subjects": ["Merge branch 'feature/multi-currency'", "Fix order of migrations", "Small cleanup in seeds"], "expected": false}
+{"until": "the k8s manifests move to helm", "subjects": ["ops: migrate k8s manifests to Helm (#904)", "ops: raise memory limit for worker (#901)", "fix: healthcheck path (#900)"], "expected": true}
+{"until": "the mobile app rewrite is merged", "subjects": ["Start mobile app rewrite: empty Flutter project (#5)", "Fix crash on login in old app (#4)", "Update store listing (#3)"], "expected": false}
+{"until": "PROJ-812 is merged", "subjects": ["PROJ-815 update legal texts", "PROJ-812 allow partial refunds", "PROJ-809 fix pagination"], "expected": true}
+{"until": "the accessibility fixes get merged", "subjects": ["Schedule accessibility audit in README (#64)", "Update dependencies (#63)", "Add favicon (#61)"], "expected": false}
+{"until": "release 5.0 is merged", "subjects": ["Release 4.9.3", "Backport fix for tz parsing", "Create milestone notes for 5.0"], "expected": false}
+{"until": "the payments migration is merged", "subjects": ["payments: first step of migration, add empty tables (1/6)", "Add retry to invoice job", "Update changelog"], "expected": false}
+{"until": "SSO is merged", "subjects": ["docs(auth): describe planned SSO flow", "fix(auth): redirect loop on logout (#730)", "feat(auth): remember device (#728)"], "expected": false}
+{"until": "we drop support for Node 16", "subjects": ["feat!: drop Node 16 support (#512)", "chore: update eslint config (#510)", "test: add coverage for parser (#509)"], "expected": true}

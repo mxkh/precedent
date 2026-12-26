@@ -41,6 +41,7 @@ def test_the_ended_notice_names_the_stored_topic(plugin, line, topic):
 def test_ending_a_rule_names_the_stored_topic(plugin, line, topic):
     plugin.remember(line)
     _, path = stored_topic(plugin)
+    plugin.prompt(f"Drop the rule about {topic}")
     reply = plugin.skill("end", f"{path.stem} | why: done")
     assert reply.startswith(f"The rule about {topic} has ended."), reply
 

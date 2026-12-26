@@ -2,19 +2,19 @@ import json
 import os
 import re
 
-from precedent import instructions
+from precedent import instructions, lazy
 from precedent.ending import git
 from precedent.store import MOMENTS, RULES
 
-PATH = re.compile(r"(?<![\w:/.@*~-])(?:[\w.-]+/)*[\w-][\w.-]*\.[A-Za-z]\w{0,9}(?![\w/*.-]*[/*])")
-URL = re.compile(r"\w+://\S+|(?<!\w)\.\./\S+")
-SCRIPT = re.compile(r"\b(?:npm|pnpm|yarn|bun) run ([\w:.-]+)")
-NOT_A_CLAIM = re.compile(
+PATH = lazy.compile(r"(?<![\w:/.@*~-])(?:[\w.-]+/)*[\w-][\w.-]*\.[A-Za-z]\w{0,9}(?![\w/*.-]*[/*])")
+URL = lazy.compile(r"\w+://\S+|(?<!\w)\.\./\S+")
+SCRIPT = lazy.compile(r"\b(?:npm|pnpm|yarn|bun) run ([\w:.-]+)")
+NOT_A_CLAIM = lazy.compile(
     r"\b(?:create|creates|generate|generates|make|makes|write|writes|put|output|produce|produces"
     r"|new|removed|deleted|gone|used to|no longer|old|renamed|moved)\b",
     re.IGNORECASE,
 )
-MOVING = re.compile(r"(?:^|[\s;&|(])(?:mv|rm|rename)\s")
+MOVING = lazy.compile(r"(?:^|[\s;&|(])(?:mv|rm|rename)\s")
 MAX_MISSING = 8
 SHOWN = 150
 BUDGET = 700

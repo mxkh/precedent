@@ -6,7 +6,7 @@ import subprocess
 import urllib.parse
 from functools import cached_property
 
-from precedent import fence, shapes, spans, withhold, words
+from precedent import fence, lazy, shapes, spans, withhold, words
 
 ENV_VALUE = "env-value"
 SECRET_SHAPE = "secret-shape"
@@ -19,6 +19,8 @@ MAX_ENV_BYTES = 200_000
 LONG_VALUE = 16
 WINDOW = 8
 WORD_WINDOW = 12
+WINDOW_SIZE = 1500
+WINDOW_OVERLAP = 200
 
 FIXED_WORDS = {
     "true",
@@ -43,12 +45,12 @@ FIXED_WORDS = {
     "error",
     "default",
 }
-ASSIGNMENT = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][\w.-]*)\s*[=:]\s*(.*)$")
-URL_PASSWORD = re.compile(r"://[^/\s:@]*:([^/\s@]+)@")
-SECRET_NAME = re.compile(r"KEY|TOKEN|SECRET|PASS|PWD|CRED|AUTH|DSN|PRIVATE", re.IGNORECASE)
+ASSIGNMENT = lazy.compile(r"^\s*(?:export\s+)?([A-Za-z_][\w.-]*)\s*[=:]\s*(.*)$")
+URL_PASSWORD = lazy.compile(r"://[^/\s:@]*:([^/\s@]+)@")
+SECRET_NAME = lazy.compile(r"KEY|TOKEN|SECRET|PASS|PWD|CRED|AUTH|DSN|PRIVATE", re.IGNORECASE)
 
 SHAPES = [
-    re.compile(pattern)
+    lazy.compile(pattern)
     for pattern in (
         r"\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{20,}",
         r"\b(?:sk|rk|pk|whsec)_(?:live_|test_)?[A-Za-z0-9]{16,}",
@@ -71,8 +73,8 @@ SHAPES = [
         r"\b(?=[0-9a-fA-F]*\d)(?=[0-9a-fA-F]*[a-fA-F])[0-9a-fA-F]{32,}\b",
     )
 ]
-SPACED = re.compile(r"(?<![^\s\"'(])(?:\S([ .\-_]))(?:\S\1){4,}\S(?!\S)")
-ENCODED = re.compile(r"[A-Za-z0-9+/_-]{8,}={0,2}")
+SPACED = lazy.compile(r"(?<![^\s\"'(])(?:\S([ .\-_]))(?:\S\1){4,}\S(?!\S)")
+ENCODED = lazy.compile(r"[A-Za-z0-9+/_-]{8,}={0,2}")
 
 
 def walk(root):
@@ -181,6 +183,16 @@ def has_shape(text):
     return any(shape.search(text) for shape in SHAPES)
 
 
+def windows(text, overlap=0):
+    at = 0
+    while len(text) - at > WINDOW_SIZE:
+        end = text.rfind(" ", at + WINDOW_SIZE // 2, at + WINDOW_SIZE) + 1 or at + WINDOW_SIZE
+        yield text[at:end]
+        back = text.find(" ", end - overlap, end) + 1 if overlap else 0
+        at = back or end
+    yield text[at:]
+
+
 class EnvValue:
     def __init__(self, name, value):
         self.name = name
@@ -276,12 +288,17 @@ class Gate:
         return list(dict.fromkeys(found))
 
     def check(self, text):
+        found = (self.check_part(part) for part in windows(text or "", WINDOW_OVERLAP))
+        return next(filter(None, found), "")
+
+    def check_part(self, text):
         text = withhold.paired_users_hidden(text or "")
         given = withhold.holds(text)
         text = text.replace(withhold.PLACEHOLDER, "it")
         known = self.known(text)
         if known:
             return known
+        text = fence.without_places(text)
         if any(shapes.phrase(reading, self.names_here) for reading in readings(text)):
             return SECRET_SHAPE
         if self.holds_a_part(text):
@@ -293,9 +310,11 @@ class Gate:
         return self.near_credential(text)
 
     def scrub(self, text):
-        text = withhold.redact(text)
+        if text and len(text) > WINDOW_SIZE:
+            return "".join(map(self.scrub, windows(text)))
+        before, text = text, withhold.redact(text)
         if not text or not self.check(text):
-            return self.fence(text)
+            return self.fence(text, before)
         for found in sorted(set(withhold.LITERAL.finditer(text)), key=lambda m: m.start()):
             inside = found.group("code") or found.group("quoted") or ""
             if inside and self.check(inside):
@@ -306,10 +325,19 @@ class Gate:
             core = pair.group(1) if pair else core
             if core and withhold.PLACEHOLDER not in core and self.known(core):
                 text = re.sub(rf"(?<!\S){re.escape(core)}", withhold.PLACEHOLDER, text)
-        return self.fence(text)
+        return self.fence(text, before)
 
-    def fence(self, text, forced=False):
-        return fence.fenced(text, self.names_here, forced)
+    def fence(self, text, before=""):
+        if isinstance(text, str) and len(text) > WINDOW_SIZE:
+            return "".join(map(self.fence, windows(text)))
+        return fence.fenced(text, self.names_here, before)
+
+    def certain(self, text):
+        stated = any(
+            fence.states_value(part, self.names_here)
+            for part in windows(text or "", WINDOW_OVERLAP)
+        )
+        return self.known(text) or (CREDENTIAL_VALUE if stated else "")
 
     def check_stored(self, text):
         if self.said_parts & set(shapes.WORD.findall(text)):

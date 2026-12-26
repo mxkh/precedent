@@ -1,60 +1,62 @@
 import os
 import re
 
-from precedent import derive, paths, shapes, topics, words
+from precedent import derive, lazy, paths, shapes, topics, words
 from precedent.shell import simple_commands
 from precedent.writes import in_folders, written_paths
 
-NEGATIVE = re.compile(
+NEGATIVE = lazy.compile(
     r"\b(?:never|don'?t|do not|must not|mustn'?t|should(?:n'?t| not)|can'?t|cannot|no ?one|nobody"
     r"|avoid|stop|not|no more|instead of|rather than)\b",
     re.IGNORECASE,
 )
-PROHIBITION = re.compile(
+PROHIBITION = lazy.compile(
     r"\b(?:never|don'?t|do not|must not|mustn'?t|shouldn'?t|should not|no ?one|nobody|avoid|stop"
     r"|off[- ]limits|leave .+ alone|hands off|not)\b",
     re.IGNORECASE,
 )
-CLAUSE_END = re.compile(
+CLAUSE_END = lazy.compile(
     rf",|;|\.(?:\s|$)|{words.DASH_BREAK}"
     r"|\s+(?:because|until|but|instead(?! of)|and "
     r"(?:use|add|edit|run|never|don't)|use|since|so)\b",
     re.IGNORECASE,
 )
-CONDITION = re.compile(
+CONDITION = lazy.compile(
     r"\b(?:unless|without|except|before|after|when|if|only|while|until you)\b", re.IGNORECASE
 )
-EDIT = re.compile(
+EDIT = lazy.compile(
     r"\b(?:edit|touch|change|modif|updat|rewrit|alter|overwrit|writ|add(?:ing)? (?:anything )?to"
     r"|mess with|go into)\w*\b",
     re.IGNORECASE,
 )
-DELETE = re.compile(r"\b(?:delet|remov)\w*\b", re.IGNORECASE)
-RUN = re.compile(r"\b(?:run|execut|call|invok|us)(?:e|es|ing|ning|s)?\b\s*(.*)", re.IGNORECASE)
-TAKE = re.compile(
+DELETE = lazy.compile(r"\b(?:delet|remov)\w*\b", re.IGNORECASE)
+RUN = lazy.compile(r"\b(?:run|execut|call|invok|us)(?:e|es|ing|ning|s)?\b\s*(.*)", re.IGNORECASE)
+TAKE = lazy.compile(
     r"\b(?:use|using|add|adding|import|importing|install|installing|require)\s+`?"
     r"(?P<name>[a-z@][\w./@-]*)`?\s*(?:$|\b(?:here|ever|again|any ?more|in|for|anywhere|please)\b)",
     re.IGNORECASE,
 )
-FORCE_PUSH = re.compile(r"\bforce[- ]?push", re.IGNORECASE)
-TO_BRANCH = re.compile(
+FORCE_PUSH = lazy.compile(r"\bforce[- ]?push", re.IGNORECASE)
+TO_BRANCH = lazy.compile(
     r"\b(?:push|commit)\w*\s+(?:\w+\s+){0,3}?(?:to|on)\s+`?([\w/-]+)", re.IGNORECASE
 )
-BARE_GIT = re.compile(r"^\s*(?:ever\s+)?(push|commit|amend|rebase|stash)(?:ing)?\b(.*)", re.I)
-FLAG = re.compile(r"(?<![\w-])--[a-z][\w-]+")
-CODE = re.compile(r"`([^`]+)`")
-PROTECTED = re.compile(
+BARE_GIT = lazy.compile(r"^\s*(?:ever\s+)?(push|commit|amend|rebase|stash)(?:ing)?\b(.*)", re.I)
+FLAG = lazy.compile(r"(?<![\w-])--[a-z][\w-]+")
+CODE = lazy.compile(r"`([^`]+)`")
+PROTECTED = lazy.compile(
     r"^(?P<path>.+?)\s+(?:is|are)\s+(?:all\s+)?(?:generated|read-?only|frozen|off[- ]limits"
     r"|append-only|locked)\b",
     re.IGNORECASE,
 )
-LEAVE = re.compile(
+LEAVE = lazy.compile(
     r"\b(?:leave\s+(?P<a>.+?)\s+alone"
     r"|(?:hands off|stay out of|keep out of|stay away from)\s+(?P<b>.+))",
     re.IGNORECASE,
 )
-EXISTING = re.compile(r"\b(?:existing|old|applied|past|append-only|committed)\b", re.IGNORECASE)
-PREFERRED = re.compile(r"\b(?:not|instead of|rather than|over)\s+`?(?P<name>[a-z@][\w./@-]*)", re.I)
+EXISTING = lazy.compile(r"\b(?:existing|old|applied|past|append-only|committed)\b", re.IGNORECASE)
+PREFERRED = lazy.compile(
+    r"\b(?:not|instead of|rather than|over)\s+`?(?P<name>[a-z@][\w./@-]*)", re.I
+)
 PROGRAMS = set(
     "npm yarn pnpm bun npx pip pip3 pipenv poetry conda uv make docker podman kubectl helm "
     "terraform ansible git gh curl wget sudo brew apt rm jest vitest mocha pytest tox nox black "

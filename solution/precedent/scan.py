@@ -29,9 +29,10 @@ def cleaned(value, gate):
 
 
 def first_code(gate, text):
+    check = gate.certain if store.parse(text, "").vouched else gate.check_stored
     text = store.derived(text)
     parts = [text, *(line for line in text.splitlines() if line.strip())]
-    return next((code for code in map(gate.check_stored, parts) if code), "")
+    return next((code for code in map(check, parts) if code), "")
 
 
 def own_files(root):
@@ -58,12 +59,14 @@ def scan_scratch(data, gate, state):
             os.remove(file)
 
 
-def scan_instructions(root, gate, marks):
+def scan_instructions(root, gate, marks, vouched):
+    def is_bad(line, ours):
+        mark = instructions.mark(line)
+        return mark in ours and (gate.certain(line) if mark in vouched else gate.check(line))
+
     removed = 0
     for name, ours in marks.items():
-        removed += instructions.remove_lines(
-            root, name, lambda line, ours=ours: instructions.mark(line) in ours and gate.check(line)
-        )
+        removed += instructions.remove_lines(root, name, lambda line, ours=ours: is_bad(line, ours))
     return removed
 
 
@@ -88,9 +91,10 @@ def scan_own_files(root, gate):
 def scan(root, data, gate, state=None):
     state = {} if state is None else state
     marks = dict(state.get("added", {}))
+    vouched = set(state.get("vouched", []))
     codes = scan_own_files(root, gate)
     scan_scratch(data, gate, state)
-    codes.extend(["instruction-line"] * scan_instructions(root, gate, marks))
+    codes.extend(["instruction-line"] * scan_instructions(root, gate, marks, vouched))
     if codes:
         rules = store.Store(root, gate)
         kept = rules.state()

@@ -1,20 +1,20 @@
 import os
-import re
 
+from precedent import lazy
 from precedent.paths import inside
 
-WRITING_CODE = re.compile(
+WRITING_CODE = lazy.compile(
     r"open\([^)]*['\"][wax]b?\+?['\"]|write_text|write_bytes|writeFile|appendFile|unlink|rmtree"
     r"|os\.remove|os\.rename|\.rename\(|shutil\.|File\.write"
 )
-LITERAL = re.compile(r"['\"]([\w./-]+)['\"]")
-IN_PLACE = re.compile(r"-[a-zA-Z]*i.*|--in-place.*")
+LITERAL = lazy.compile(r"['\"]([\w./-]+)['\"]")
+IN_PLACE = lazy.compile(r"-[a-zA-Z]*i.*|--in-place.*")
 
 
 def in_folders(commands, cwd):
     folder = cwd
     for command in commands:
-        if command.name == "cd" and len(command.words) > 1:
+        if command.name in ("cd", "pushd") and len(command.words) > 1:
             folder = os.path.join(folder, os.path.expanduser(command.words[1]))
         yield command, folder
 
@@ -54,16 +54,35 @@ def is_file(operator, target):
     return ">" in operator and not (operator == ">&" and (target.isdigit() or target == "-"))
 
 
+def after(words, flags):
+    return [words[at + 1] for at, word in enumerate(words[:-1]) if word in flags]
+
+
+def unpacked(name, words):
+    if name in ("npx", "bunx", "pnpx") or (name in ("pnpm", "yarn") and words[:1] == ["dlx"]):
+        words = plain(words[1:] if words[:1] == ["dlx"] else words)
+        return (os.path.basename(words[0]), words[1:]) if words else (name, words)
+    return name, words
+
+
 def raw_paths(command):
-    name, words = command.name, command.words[1:]
+    name, words = unpacked(command.name, command.words[1:])
     found = [(target, False) for operator, target in command.redirects if is_file(operator, target)]
     given = plain(words)
-    if name in ("rm", "rmdir", "unlink", "shred", "trash"):
+    if name in ("rm", "rmdir", "unlink", "shred", "trash", "rimraf", "del-cli", "del"):
         found += [(path, True) for path in given]
     elif name in ("tee", "touch", "mkdir", "truncate", "patch"):
         found += [(path, False) for path in given]
     elif name in ("cp", "install", "ln", "rsync"):
-        found += [(path, False) for path in given[-1:]]
+        into = after(words, ("-t", "--target-directory"))
+        mirrors = any(word.startswith("--delete") for word in words)
+        found += [(path, mirrors) for path in into or given[-1:]]
+    elif name in ("curl", "wget"):
+        found += [(path, False) for path in after(words, ("-o", "--output", "-O"))]
+    elif name in ("tar", "unzip"):
+        found += [(path, False) for path in after(words, ("-C", "-d")) if path.strip("./")]
+    elif name in ("awk", "gawk") and "inplace" in words:
+        found += [(path, False) for path in given[1:]]
     elif name == "mv":
         found += [(path, True) for path in given[:-1]] + [(path, False) for path in given[-1:]]
     elif name in ("sed", "gsed", "perl", "ruby") and any(map(IN_PLACE.fullmatch, words)):

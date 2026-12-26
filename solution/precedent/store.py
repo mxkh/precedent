@@ -4,7 +4,7 @@ import os
 import re
 from dataclasses import dataclass, field
 
-from precedent import fence, withhold
+from precedent import lazy, withhold
 
 RULES = ".claude/rules/precedent"
 MOMENTS = ".claude/precedent/moments"
@@ -14,8 +14,8 @@ FIELDS = ("id", "topic", "who", "when", "moment", "until", "until_date", "ban")
 NAMES = {"when": "valid_from"}
 NOBODY = "the person"
 SLUG_LENGTH = 50
-ATTRIBUTION = re.compile(r"^Why: (.*?)\.? Agreed (?:by|on) .*$", re.MULTILINE)
-APPLIES = re.compile(r"^Applies (?:when|until): .*$", re.MULTILINE)
+ATTRIBUTION = lazy.compile(r"^Why: (.*?)\.? Agreed (?:by|on) .*$", re.MULTILINE)
+APPLIES = lazy.compile(r"^Applies (?:when|until): .*$", re.MULTILINE)
 
 
 class Refused(Exception):
@@ -35,6 +35,11 @@ class Rule:
     until_date: str = ""
     ban: str = ""
     id: str = ""
+    secret: str = ""
+
+    @property
+    def vouched(self):
+        return self.secret == "none"
 
 
 def flat(text):
@@ -112,6 +117,8 @@ def render(rule, extra=()):
         lines.append("paths:")
         lines.extend(f"  - {quoted(path)}" for path in rule.paths)
     lines.extend(f"{NAMES.get(name, name)}: {quoted(getattr(rule, name))}" for name in FIELDS)
+    if rule.vouched:
+        lines.append(f"secret: {quoted(rule.secret)}")
     lines.extend(f"{name}: {quoted(value)}" for name, value in extra)
     return "\n".join([*lines, "---", body_of(rule)])
 
@@ -146,6 +153,7 @@ def parse(text, name):
         text=flat(APPLIES.sub("", shown)),
         reason="" if reason == "not given" else reason,
         paths=paths,
+        secret=fields.get("secret", ""),
         **known,
     )
 
@@ -201,8 +209,9 @@ class Store:
 
     def refusal(self, rule):
         parts = [getattr(rule, name) for name in (*FIELDS, "text", "reason")]
+        check = self.gate.certain if rule.vouched else self.gate.check
         for part in (*parts, *rule.paths, body_of(rule)):
-            code = self.gate.check(part)
+            code = check(part)
             if code:
                 return code
         return ""
@@ -210,15 +219,11 @@ class Store:
     def add(self, rule):
         for name in (*FIELDS, "text", "reason"):
             setattr(rule, name, flat(getattr(rule, name)))
-        flagged = any(
-            fence.mentions_access(getattr(rule, name) or "")
-            for name in ("text", "reason", "until", "topic", "moment")
-        )
-        for name in ("moment", "topic"):
-            setattr(rule, name, self.gate.fence(withhold.redact(getattr(rule, name)), flagged))
-        rule.who = self.gate.fence(withhold.redact(rule.who))
-        for name in ("until", "text", "reason"):
-            setattr(rule, name, self.gate.scrub(getattr(rule, name)))
+        if not rule.vouched:
+            for name in ("moment", "topic", "who"):
+                setattr(rule, name, self.gate.fence(withhold.redact(getattr(rule, name))))
+            for name in ("until", "text", "reason"):
+                setattr(rule, name, self.gate.scrub(getattr(rule, name)))
         rule.text = sentence(rule.text)
         if not rule.who or "@" in rule.who or self.gate.check(rule.who):
             rule.who = NOBODY
@@ -227,7 +232,7 @@ class Store:
         if code:
             raise Refused(code)
         rule.id = self.free_name(slug(rule.text))
-        self.write(folder_of(rule), rule.id, render(rule))
+        self.write(folder_of(rule), rule.id, render(rule), rule.vouched)
         return rule
 
     def name_people(self):
@@ -239,6 +244,7 @@ class Store:
                         os.path.dirname(os.path.relpath(self.file(rule), self.root)),
                         rule.id,
                         render(rule),
+                        rule.vouched,
                     )
                 except Refused:
                     continue
@@ -248,8 +254,9 @@ class Store:
         numbers = [name, *(f"{name}-{number}" for number in range(2, len(taken) + 3))]
         return next(item for item in numbers if item not in taken)
 
-    def write(self, relative, name, text):
-        codes = map(self.gate.check, derived(text).splitlines())
+    def write(self, relative, name, text, vouched=False):
+        check = self.gate.certain if vouched else self.gate.check
+        codes = map(check, derived(text).splitlines())
         code = self.gate.known(text) or next(filter(None, codes), "")
         if code:
             raise Refused(code)
@@ -257,10 +264,19 @@ class Store:
         if not folder:
             raise Refused("linked-folder")
         os.makedirs(folder, exist_ok=True)
-        self.replace(os.path.join(folder, f"{name}.md"), text)
+        self.replace(os.path.join(folder, f"{name}.md"), text if vouched else self.fenced(text))
+
+    def fenced(self, text):
+        head, mark, body = text.rpartition("\n---\n")
+        lines = []
+        for line in head.splitlines():
+            field = re.match(r"(?!id:)(\w+: \"|\s+- \")(.*)(\")$", line)
+            lines.append(
+                f"{field[1]}{self.gate.fence(field[2])}{field[3]}" if field else line,
+            )
+        return "\n".join(lines) + mark + self.gate.fence(body)
 
     def replace(self, file, text):
-        text = self.gate.fence(text)
         temporary = f"{file}.tmp"
         with open(temporary, "w", encoding="utf-8") as handle:
             handle.write(text)
@@ -272,7 +288,7 @@ class Store:
         extra.append(("replaced_by", replaced_by))
         if self.gate.check(because) or self.gate.check(replaced_by):
             extra[1:] = [("ended_because", "not given"), ("replaced_by", "")]
-        self.write(ARCHIVE, rule.id, render(rule, extra))
+        self.write(ARCHIVE, rule.id, render(rule, extra), rule.vouched)
         os.remove(source)
 
     def state(self):
@@ -292,4 +308,4 @@ class Store:
         if not folder or any(map(self.gate.check, text.splitlines())):
             return
         os.makedirs(folder, exist_ok=True)
-        self.replace(os.path.join(self.root, STATE), text)
+        self.replace(os.path.join(self.root, STATE), self.gate.fence(text))

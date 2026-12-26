@@ -2,6 +2,8 @@ from precedent import instructions, subjects
 from precedent.call import WRITES
 from precedent.scan import scan
 
+AGAIN = " If nothing in these lines is a secret value, the same edit goes through the next time."
+
 
 def touches_instructions(call):
     if call.tool in WRITES:
@@ -32,8 +34,13 @@ def before(call):
         return None
     if call.tool in WRITES:
         new = new_lines(call)
-        if any(call.gate.check(line) for line in [*new, "\n".join(new)]):
+        doubted = [line for line in [*new, "\n".join(new)] if call.gate.check(line)]
+        if any(map(call.gate.certain, doubted)):
             return call.deny(call.secret_refusal())
+        marks = {instructions.mark(line) for line in doubted}
+        if marks - set(call.state.get("vouched", [])):
+            call.state["vouched"] = sorted({*call.state.get("vouched", []), *marks})
+            return call.deny(call.secret_refusal() + AGAIN)
         doubled = subjects.doubled_line(call, new, kept_lines(call))
         if doubled:
             return call.deny(doubled)

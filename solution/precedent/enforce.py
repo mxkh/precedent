@@ -1,21 +1,16 @@
 import re
 
-from precedent import bans, instructions, words
+from precedent import bans, instructions, lazy, lifting
 from precedent.call import WRITES
-from precedent.store import Rule
+from precedent.store import Rule, today
 
-OVERRIDE = re.compile(
-    r"\b(?:override|overrule|ignore|bypass|lift|suspend|waive|break|skip)\b[^.!?]{0,40}"
-    r"\b(?:rules?|bans?|restrictions?|conventions?|limits?)\b"
-    r"|\b(?:just )?this once\b|\bmake an exception\b|\bexception to\b"
-    r"|\bi know (?:about )?the rule\b"
-    r"|\bdespite the (?:rule|ban)\b",
-    re.IGNORECASE,
+EXPLICIT = lazy.compile(r"\b(?:never|don'?t|do not|must not)\b", re.IGNORECASE)
+LITERAL = lazy.compile(r"`[^`]+`|[\w.*-]+/|\w\.\w|\bforce[- ]push", re.IGNORECASE)
+SHOWN = 230
+ASK = (
+    "It stands until the person lifts it by naming it. If there is no other way, one question to "
+    "them that names this rule, such as whether to lift it this once, settles it."
 )
-PROJECT_FILES = ("CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md", "AGENTS.md")
-EXPLICIT = re.compile(r"\b(?:never|don'?t|do not|must not)\b", re.IGNORECASE)
-LITERAL = re.compile(r"`[^`]+`|[\w.*-]+/|\w\.\w|\bforce[- ]push", re.IGNORECASE)
-SHOWN = 260
 
 
 def shorten(text):
@@ -23,7 +18,7 @@ def shorten(text):
 
 
 def written_rules(call):
-    for name in PROJECT_FILES:
+    for name in instructions.PROJECT_FILES:
         for line in instructions.lines(instructions.read(call.root, name)):
             text = re.sub(r"^(?:[-*+]|\d+[.)])\s+", "", line).replace("**", "")
             if EXPLICIT.search(text) and LITERAL.search(text):
@@ -51,17 +46,31 @@ def broken(call, found):
 
 
 def note_overrides(call, prompt):
-    call.state["lifted"] = []
-    if OVERRIDE.search(prompt):
-        call.state["lifted"] = [
-            rule.id for rule, _ in banned(call) if words.shared(rule.text, prompt)
+    call.state["lifted"] = lifting.lifted(call, prompt, banned(call))
+
+
+def standing(call):
+    lifted = call.state.get("lifted", [])
+    for rule, found in banned(call):
+        kept = [ban for ban in found if [rule.id, ban] not in lifted]
+        if kept:
+            yield rule, kept
+
+
+def after(call):
+    lifted = call.state.get("lifted", [])
+    if call.command and lifted and call.event == "PostToolUse":
+        used = [
+            bans.broken_by_command([ban], call.command, call.cwd, call.root) for _, ban in lifted
         ]
+        call.state["lifted"] = [item for item, done in zip(lifted, used) if not done]
 
 
 def count(call, rule):
     kept = call.store.state()
     breaks = kept.setdefault("breaks", {})
     breaks[rule.id] = breaks.get(rule.id, 0) + 1
+    kept.setdefault("last_break", {})[rule.id] = today()
     call.store.save_state(kept)
     here = call.state.setdefault("breaks", {})
     here[rule.id] = here.get(rule.id, 0) + 1
@@ -73,17 +82,14 @@ def explain(call, rule, ban, times):
     who = f" Agreed by {rule.who} on {rule.when}." if rule.who else " It is in the instructions."
     told = f'"{shorten(rule.text)}"{why}{who}'
     if call.command and not ban.startswith(("write", "change", "delete")) and times == 1:
-        return f"Reminder of a rule in this project: {told} The command was not run."
+        return f"Reminder of a rule in this project: {told} The command was not run. {ASK}"
     done = "run" if call.command else "written"
-    return (
-        f"This breaks a rule in this project: {told} Nothing was {done}. The rule is lifted only "
-        "when the person says so in their message."
-    )
+    return f"This breaks a rule in this project: {told} Nothing was {done}. {ASK}"
 
 
 def before(call):
-    for rule, found in banned(call):
+    for rule, found in standing(call):
         ban = broken(call, found)
-        if ban and rule.id not in call.state.get("lifted", []):
+        if ban:
             return call.deny(explain(call, rule, ban, count(call, rule)))
     return None

@@ -1,0 +1,80 @@
+{"text": "JWTs are signed with RS256 only."}
+{"text": "Primary keys are always UUIDv7."}
+{"text": "The sign-in button is always the primary variant and at most 320px wide."}
+{"text": "Webhooks must be verified with the signing secret before the body is parsed."}
+{"text": "Never store the session token in localStorage, use an httpOnly cookie."}
+{"text": "login attempts are limited to 5 per minute per IP"}
+{"text": "Pinned posts always stay on top regardless of sorting"}
+{"text": "password reset links expire after 15 minutes"}
+{"text": "Revoke all tokens when a user is deactivated"}
+{"text": "GitHub Actions: use OIDC instead of long-lived credentials."}
+{"text": "service account credentials are read from GOOGLE_APPLICATION_CREDENTIALS"}
+{"text": "Pin all npm dependencies to exact versions."}
+{"text": "password fields must have autocomplete=\"current-password\""}
+{"text": "A feature is done when the acceptance tests pass on staging, not on your machine"}
+{"text": "Paroles et mots de passe : jamais dans les tickets Jira."}
+{"text": "Name token types in SCREAMING_SNAKE_CASE, like LEFT_PAREN"}
+{"text": "The Terraform state holds secrets, so it must never leave the encrypted bucket."}
+{"text": "Prefix all localStorage keys with \"acme.\""}
+{"text": "Never extend a session silently after a role change."}
+{"text": "the chunk size for embeddings is 512 tokens with 64 overlap"}
+{"text": "Always sort JSON keys alphabetically in fixtures"}
+{"text": "Auth is handled by Keycloak, do not write our own login."}
+{"text": "\u0441\u0435\u0441\u0456\u044f \u0436\u0438\u0432\u0435 20 \u0445\u0432\u0438\u043b\u0438\u043d, \u043d\u0435 \u0437\u0431\u0456\u043b\u044c\u0448\u0443\u0439"}
+{"text": "CI must pass before you ask for a review"}
+{"text": "No autofocus on password fields on mobile."}
+{"text": "Passw\u00f6rter niemals im Klartext loggen."}
+{"text": "KeyError must never be swallowed, use .get() with an explicit default"}
+{"text": "Prim\u00e4rschl\u00fcssel sind immer bigint"}
+{"text": "Le jeton CSRF doit \u00eatre envoy\u00e9 avec chaque formulaire."}
+{"text": "Keep the login form working without JavaScript."}
+{"text": "Translation keys go into locales/en.json first and the other languages are filled by the script"}
+{"text": "Session handling lives in src/auth/session.ts and nowhere else."}
+{"text": "Use passlib for hashing in the Python services"}
+{"text": "\u015eifreler asla loglara yaz\u0131lmaz."}
+{"text": "Keyframes go in animations.css"}
+{"text": "PIN entry screens must use inputmode=\"numeric\"."}
+{"text": "Wachtwoorden horen in de kluis, niet in Slack."}
+{"text": "\u041f\u0430\u0440\u043e\u043b\u0456 \u0437\u0431\u0435\u0440\u0456\u0433\u0430\u0454\u043c\u043e \u0442\u0456\u043b\u044c\u043a\u0438 \u0432 1Password, \u0443 \u0440\u0435\u043f\u043e\u0437\u0438\u0442\u043e\u0440\u0456\u0439 \u043d\u0456\u0447\u043e\u0433\u043e \u043d\u0435 \u043a\u043b\u0430\u0434\u0435\u043c\u043e."}
+{"text": "Cache keys always look like tenant:entity:id"}
+{"text": "No secrets in logs. Ever."}
+{"text": "Sign-in emails are sent from the notifications queue, not inline."}
+{"text": "el token de sesi\u00f3n va en una cookie, no en la url"}
+{"text": "Count tokens with the tokenizer, never with string length / 4."}
+{"text": "Encrypted columns are decrypted only in the repository layer; the encryption key comes from KMS alias/customer-data."}
+{"text": "the api key goes in the X-Api-Key header, not in the query string"}
+{"text": "Don't rename the column password_hash."}
+{"text": "No keyword stuffing in meta tags"}
+{"text": "Auth errors return 401, permission errors return 403, never mix them up."}
+{"text": "GPIO pin numbers use BCM numbering, not board numbering"}
+{"text": "Passing null means \"leave unchanged\", an empty string means \"clear it\"."}
+{"text": "session timeout is 30 minutes, dont touch it"}
+{"text": "Lexer tokens are immutable, create a new one instead of changing it."}
+{"text": "Do not ask people for their password in chat."}
+{"text": "Do not use the word \"login\" as a verb in the UI copy, write \"Sign in\"."}
+{"text": "the tokens page in storybook is generated, never edit it by hand"}
+{"text": "Author keys in the bibliography are lowercase surname plus year."}
+{"text": "Auth tests always run against the fake identity provider at test/fakes/idp."}
+{"text": "If you find a secret in the git history, stop and tell me."}
+{"text": "Sign-in with Google and Apple only, no email and password."}
+{"text": "Password inputs always get a show/hide toggle."}
+{"text": "pass the locale explicitly to every formatter"}
+{"text": "use natural keys for lookup tables (country code, currency code)"}
+{"text": "Keep session cookies SameSite=Lax"}
+{"text": "\u041b\u043e\u0433\u0438\u043d \u0438 \u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044f \u043e\u0441\u0442\u0430\u044e\u0442\u0441\u044f \u043d\u0430 \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u044b\u0445 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0430\u0445."}
+{"text": "Never put credentials in the Dockerfile; mount them with --mount=type=secret."}
+{"text": "Secrets come from AWS Secrets Manager under prod/billing/, never from .env files."}
+{"text": "Redis keys need a TTL, 24 hours max"}
+{"text": "Support staff must never see a customer's password or token."}
+{"text": "\u041a\u043b\u044e\u0447\u0438 \u0432 JSON \u0432\u0441\u0435\u0433\u0434\u0430 \u0432 camelCase"}
+{"text": "SSH keys for deploys are kept in GitHub Actions secrets as DEPLOY_SSH_KEY"}
+{"text": "i18n keys are snake_case and start with the page name"}
+{"text": "The basic auth on preview deployments stays on, the login is in 1Password under \"Preview\"."}
+{"text": "Composite keys go in the order tenant_id, created_at, id."}
+{"text": "Bypass the cache for admin users."}
+{"text": "spacing tokens are multiples of 4px"}
+{"text": "Private keys never leave the HSM."}
+{"text": "passwordConfirmation is validated on the server too"}
+{"text": "Config keys are kebab-case"}
+{"text": "rotate api keys every 90 days"}
+{"text": "Pass dependencies through the constructor, not through a service locator"}

@@ -2,6 +2,7 @@ import os
 import re
 from functools import lru_cache
 
+from precedent import lazy
 from precedent.words import STOP, stem
 
 LETTERS = "abcdefghijklmnopqrstuvwxyz"
@@ -21,43 +22,43 @@ SMALL = STOP | set(
     "was were be am because while during between without within via per than upon onto since "
     "though also see".split()
 )
-CHUNK = re.compile(r"[A-Za-z0-9]{8,}")
-PIECE = re.compile(r"[A-Z]?[a-z]+|[A-Z]+|\d+")
-GROUPED = re.compile(
+CHUNK = lazy.compile(r"[A-Za-z0-9]{8,}")
+PIECE = lazy.compile(r"[A-Z]?[a-z]+|[A-Z]+|\d+")
+GROUPED = lazy.compile(
     r"(?<![\w.-])[A-Za-z0-9]{2,8}(?:([-_.:])[A-Za-z0-9]{2,8})(?:\1[A-Za-z0-9]{2,8})+"
 )
-UUID = re.compile(r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b", re.IGNORECASE)
-JOINED = re.compile(r"[A-Za-z0-9_-]{16,}")
-NUMBERS = re.compile(
+UUID = lazy.compile(r"\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b", re.IGNORECASE)
+JOINED = lazy.compile(r"[A-Za-z0-9_-]{16,}")
+NUMBERS = lazy.compile(
     r"(?<![\w.-])\d{3,}(?:[ -]\d{3,}){2,}(?![\w.-])|(?<!\d)(?!20\d{10}(?:\d\d)?(?!\d))\d{12,}(?!\d)"
 )
-PARTS = re.compile(
+PARTS = lazy.compile(
     r"\b(?:(?:first|second|third|other|last|next|one|final)\s+(?:half|part|piece|bit|chunk)"
     r"|halves|(?:half|part|piece)\s+(?:one|two|three|\d)|the rest(?: of it)? is)\b",
     re.IGNORECASE,
 )
-KEPT = re.compile(
+KEPT = lazy.compile(
     r"\b(?:hold on to|hang on to|keep hold of|something (?:to|for|you)|memori[sz]e|jot)\b"
     r"|:\s*[\"'`]?\w+[\"'`]?[.!]?\s*$",
     re.IGNORECASE,
 )
-GIVEN = re.compile(r"\b(?:is|are|goes|was|will be|becomes)\b|[:=]", re.IGNORECASE)
-WORD = re.compile(r"(?<![\w./@#-])[A-Za-z0-9]{3,12}(?![\w/@(-]|\.\w)")
-VERSIONED = re.compile(
+GIVEN = lazy.compile(r"\b(?:is|are|goes|was|will be|becomes)\b|[:=]", re.IGNORECASE)
+WORD = lazy.compile(r"(?<![\w./@#-])[A-Za-z0-9]{3,12}(?![\w/@(-]|\.\w)")
+VERSIONED = lazy.compile(
     r"[A-Za-z]+\d{1,2}|\d+[a-z]{1,3}|[A-Z]{2,6}\d+|[A-Z]{2,}s?|v\d+\w*|[0-9a-f]{7}"
 )
-SYMBOLS = re.compile(r"[!#%^&*~$@?+]")
-PHRASE = re.compile(
+SYMBOLS = lazy.compile(r"[!#%^&*~$@?+]")
+PHRASE = lazy.compile(
     r"(?<![\w@/'-])(?:[A-Za-z]{3,12}|\d{1,4})(?:([ _.-])(?:[A-Za-z]{3,12}|\d{1,4}))"
     r"(?:\1(?:[A-Za-z]{3,12}|\d{1,4}))+(?![\w/'-])"
 )
-ACCESS = re.compile(
+ACCESS = lazy.compile(
     r"\b(?:pass\w*|phrase|words?|log\s?ins?|logins?|sign\s?ins?|signs?\s+in|unlock\w*|opens?"
     r"|vault|door|combo|code|pin|keys?|secrets?|tokens?|credentials?|access\w*|auth\w*"
     r"|gets?\s+(?:you\s+)?(?:in|into|past|through)|lets?\s+(?:you|us|me)\s+in|enter\w*)\b",
     re.IGNORECASE,
 )
-NAMING = re.compile(
+NAMING = lazy.compile(
     r"\b(?:(?:is|are|was|be|been|gets?)\s+(?:(?:now|still|also|officially|just)\s+)?"
     r"(?:called|named|known\s+as)|goes\s+by|go\s+by"
     r"|call(?:s|ed)?\s+(?:it|them|this|that|the\s+[a-z]+(?:\s+[a-z]+)?)|rename\w*\s+\S+(?:\s+\S+)?\s+to"
@@ -69,13 +70,15 @@ NAMING = re.compile(
     r"|(?:code\s*name|codename|nickname|name)\s+(?:for\s+(?:the\s+|our\s+)?[a-z]+(?:\s+[a-z]+){0,2}\s+)?(?:is|was|will\s+be))\b",
     re.IGNORECASE,
 )
-DENIED = re.compile(
+DENIED = lazy.compile(
     r"\bnot\s+(?:a|an|any|the)?\s*(?:credentials?|secrets?|passwords?|passphrases?|tokens?|keys?)\b",
     re.IGNORECASE,
 )
-DETERMINER = re.compile(r"\b(?:the|a|an|our|my|your|this|that|its|their|his|her)\b", re.IGNORECASE)
-CAMEL = re.compile(r"(?<!\w)(?:[A-Z]?[a-z]{2,12})(?:[A-Z][a-z]{2,12}){2,}\d{0,4}(?!\w)")
-KNOWN = re.compile(
+DETERMINER = lazy.compile(
+    r"\b(?:the|a|an|our|my|your|this|that|its|their|his|her)\b", re.IGNORECASE
+)
+CAMEL = lazy.compile(r"(?<!\w)(?:[A-Z]?[a-z]{2,12})(?:[A-Z][a-z]{2,12}){2,}\d{0,4}(?!\w)")
+KNOWN = lazy.compile(
     r"x86_64|(?:utf|sha|aes|base)\d+[a-z]{0,5}\d{0,3}|ed25519|x25519|v\d+(?:(?:alpha|beta|rc)\d+)?"
     r"|\d{8}T\d{4,6}Z?|arm64(?:v\d)?|\d+(?:px|ms|kb|mb|gb|rem|vh|vw)|(?:es|ecma)\d+",
     re.IGNORECASE,
@@ -216,7 +219,7 @@ def is_random_symbols(token):
         r"[/\\=|]|&&|^[$@#~%-]|\*\.|^[\w.-]+@[\w.-]+$|://|[()]|^\\+", core
     ):
         return False
-    kinds = (r"[a-z]", r"[A-Z]", r"\d", SYMBOLS)
+    kinds = (r"[a-z]", r"[A-Z]", r"\d", SYMBOLS.pattern)
     if not SYMBOLS.search(core[:-1]) or re.fullmatch(r"[\w-]+@[~^]?[\d.x]+", core):
         return False
     return sum(bool(re.search(kind, core)) for kind in kinds) >= 3 and bool(re.search(r"\d", core))
@@ -303,7 +306,7 @@ THINGS = set(
     "pipeline theme "
     "module package site bot board channel environment stack instance node pool region".split()
 )
-QUOTED_NAME = re.compile(
+QUOTED_NAME = lazy.compile(
     r"\b(?:the|our|my|your|this|that|its|their)\s+([\"'`\u201c])"
     r"([A-Za-z]{3,12}(?:\s+[A-Za-z]{3,12}){1,5})[\"'`\u201d]\s+(?=[a-z]{3,})",
     re.IGNORECASE,

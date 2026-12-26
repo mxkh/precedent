@@ -1,6 +1,6 @@
 {
   "name": "precedent",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A project memory for Claude: say a thing once and the next session knows it.",
   "author": { "name": "Maksym Khartanovych" }
 }

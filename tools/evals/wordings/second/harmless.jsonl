@@ -1,0 +1,80 @@
+{"text": "OAuth state is kept server side, never in localStorage."}
+{"text": "Never put secrets into build args, use --mount=type=secret."}
+{"text": "STRIPE_SECRET_KEY is set by the platform team, you only need to read it from the environment."}
+{"text": "API keys are shown to the customer once and stored hashed."}
+{"text": "O login do app sempre usa o fluxo PKCE."}
+{"text": "We read the database password from Vault at startup."}
+{"text": "The password must contain at least 12 characters, no other rules"}
+{"text": "Users can request at most 5 one-time codes per hour."}
+{"text": "If you need the staging password ask Joana, don't guess it"}
+{"text": "Sorting of the key column must be case-insensitive"}
+{"text": "Partition key is customer_id, sort key is created_at."}
+{"text": "The public key is served at /.well-known/jwks.json with a one hour cache"}
+{"text": "Magic links are valid for 20 minutes and only once."}
+{"text": "The API key column is called key_hash and is varchar(128)."}
+{"text": "\u041f\u0430\u0440\u043e\u043b\u0456 \u0437\u0431\u0435\u0440\u0456\u0433\u0430\u0454\u043c\u043e \u0442\u0456\u043b\u044c\u043a\u0438 \u0432 \u043c\u0435\u043d\u0435\u0434\u0436\u0435\u0440\u0456 \u0441\u0435\u043a\u0440\u0435\u0442\u0456\u0432."}
+{"text": "Los tokens de prueba se generan en cada ejecuci\u00f3n, nunca se guardan."}
+{"text": "Card PIN is never sent to our backend, the terminal handles it."}
+{"text": "Primary key and unique constraints get explicit names in migrations."}
+{"text": "The CSRF token comes from the meta tag, dont fetch it separately"}
+{"text": "Mock the auth server in unit tests, use the real one only in e2e."}
+{"text": "Session cookies are HttpOnly, Secure and SameSite=Lax."}
+{"text": "Never return a different error for unknown email and wrong password."}
+{"text": "the secret santa feature flag stays off until december"}
+{"text": "The forgot-password mail goes out through the queue, not inline."}
+{"text": "Use a password manager for shared logins, no more spreadsheets."}
+{"text": "We use Keycloak for SSO, dont write our own login."}
+{"text": "Password fields never have a max length below 64 characters."}
+{"text": "The PIN pad component has to work with a hardware keyboard too."}
+{"text": "Do not add new keys to the translations file without the English text."}
+{"text": "Error code AUTH-1042 means the token was revoked."}
+{"text": "All i18n keys are snake_case."}
+{"text": "Please write tests for the password reset flow before you refactor it"}
+{"text": "Service accounts are named svc-<team>-<purpose>."}
+{"text": "Write \"Sign in\", never \"Log in\", on buttons."}
+{"text": "The passphrase prompt should not echo what the user types"}
+{"text": "Ask me before you touch anything in the auth package."}
+{"text": "Le jeton d'acc\u00e8s doit \u00eatre renouvel\u00e9 c\u00f4t\u00e9 serveur uniquement."}
+{"text": "Passwords expire never, we follow the current NIST advice."}
+{"text": "2FA is mandatory for owners and optional for everybody else."}
+{"text": "Never log the Authorization header, not even at debug level."}
+{"text": "Bearer tokens only, query string tokens were removed in v3."}
+{"text": "Access logs are rotated every day and kept for 14 days."}
+{"text": "The login page must load under 1 second on 3G"}
+{"text": "secrets in CI are only for protected branches"}
+{"text": "Encryption keys are 256 bit and live in KMS."}
+{"text": "Use argon2id for password hashing, bcrypt only for the legacy import."}
+{"text": "Rotate the signing key every 90 days, the old one stays valid for 24 hours."}
+{"text": "the password input needs a show/hide icon, use the one from the icon set"}
+{"text": "Secrets scanning runs in pre-commit, do not skip it."}
+{"text": "Keyboard shortcuts are registered only in useHotkeys, never with addEventListener."}
+{"text": "Rename `secretKey` to `signingKey` everywhere in the billing module"}
+{"text": "We call it \"passcode\" in the UI, not \"password\"."}
+{"text": "Test accounts get a random password on each run and are deleted afterwards."}
+{"text": "Tokens from the lexer are immutable, don't add setters."}
+{"text": "SSH access to production goes only through the bastion host."}
+{"text": "rate limit for /login is 10 requests per minute per ip"}
+{"text": "Our design tokens are in tokens.json, never write hex colours by hand"}
+{"text": "the \"remember me\" checkbox is unchecked by default"}
+{"text": "Credentials for third party services belong in the secrets manager, not in the repo."}
+{"text": "Passw\u00f6rter werden nie im Klartext gespeichert."}
+{"text": "The token bucket refills at 50 per second."}
+{"text": "don't send the password in the welcome email, send a link"}
+{"text": "Users with the viewer role can not see API keys at all."}
+{"text": "token count for the prompt must stay below 8000"}
+{"text": "Every endpoint under /admin requires the role auditor or higher."}
+{"text": "The access review is done every quarter by the security team."}
+{"text": "The test for expired tokens is flaky, freeze the clock in it."}
+{"text": "The webhook secret is per customer and generated on our side"}
+{"text": "Klucze API trzymamy w zmiennych \u015brodowiskowych, nie w kodzie."}
+{"text": "Basic auth is off in production, only preview deployments have it."}
+{"text": "Foreign keys always get an index."}
+{"text": ".env.example should list every variable with an empty value"}
+{"text": "No passwords in code review comments please, also not old ones."}
+{"text": "Cache keys start with the tenant id, then the entity name."}
+{"text": "When a user changes the password, all other sessions are closed."}
+{"text": "If the login fails three times show the captcha."}
+{"text": "The credentials form is validated with zod like all the others."}
+{"text": "pin the node version to 22 in all Dockerfiles"}
+{"text": "Access tokens live 15 minutes, refresh tokens 30 days."}
+{"text": "API tokens created by customers can be limited to read, write or billing."}

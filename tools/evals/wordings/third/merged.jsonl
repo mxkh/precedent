@@ -1,0 +1,40 @@
+{"until": "the permissions rework lands", "subjects": ["Revert \"Rework permissions (#420)\"", "Rework permissions (#420)", "Fix label on roles page"], "expected": false}
+{"until": "the csv importer lands", "subjects": ["feat: export orders as CSV (#266)", "fix: importer docs link 404"], "expected": false}
+{"until": "the new pricing page goes live", "subjects": ["Fix broken link on pricing page (#602)", "Update FAQ (#600)"], "expected": false}
+{"until": "the rate limiter goes in", "subjects": ["Add rate limiter middleware to public API (#319)", "Refactor route names"], "expected": true}
+{"until": "the image upload fix is in", "subjects": ["fix: image upload fails for files over 5 MB (#1312)", "chore: update sharp"], "expected": true}
+{"until": "we have swapped moment for date-fns", "subjects": ["Replace moment with date-fns across the app (#540)", "Fix timezone test"], "expected": true}
+{"until": "docker images are on alpine", "subjects": ["docker: pin debian base image digest", "docker: remove curl from final stage"], "expected": false}
+{"until": "tailwind 4 lands", "subjects": ["ui: use tailwind 3 ring utilities on inputs (#92)", "ui: 4 new icons (#91)"], "expected": false}
+{"until": "the react native app is upgraded to 0.76", "subjects": ["mobile: patch react native 0.74 build on Xcode 16", "mobile: new splash screen"], "expected": false}
+{"until": "the reporting service is split out", "subjects": ["reporting: faster monthly query (#335)", "reporting: fix null in totals (#334)"], "expected": false}
+{"until": "CORE-219 is merged", "subjects": ["CORE-291: trim whitespace in names", "CORE-218: archive old orders"], "expected": false}
+{"until": "the new checkout is merged", "subjects": ["Merge pull request #412 from shop/new-checkout", "Fix typo in cart banner", "Bump axios"], "expected": true}
+{"until": "offline mode is merged", "subjects": ["wip: start on offline mode", "Fix crash on slow network"], "expected": false}
+{"until": "SSO for enterprise is merged", "subjects": ["feat: add enterprise plan badge (#150)", "chore: rename sso_test fixture (#149)"], "expected": false}
+{"until": "kafka replaces rabbitmq", "subjects": ["queue: raise RabbitMQ prefetch", "queue: spike notes on Kafka vs RabbitMQ"], "expected": false}
+{"until": "the invoices refactor gets merged", "subjects": ["Merge pull request #96 from acme/refactor-invoices", "Add index on invoices.customer_id"], "expected": true}
+{"until": "two factor auth is out", "subjects": ["auth: two-factor login via TOTP (#78)", "auth: copy fixes"], "expected": true}
+{"until": "graphql gateway is merged", "subjects": ["docs: draft proposal for GraphQL gateway", "fix: REST pagination links", "chore: prettier"], "expected": false}
+{"until": "SHOP-884 lands", "subjects": ["SHOP-884: export invoices as PDF", "SHOP-880: fix VAT rounding"], "expected": true}
+{"until": "PR #1187 is merged", "subjects": ["Handle empty CSV upload (#1187)", "Update dependabot config (#1185)"], "expected": true}
+{"until": "the monorepo switch is done", "subjects": ["build: move all packages into one monorepo (#1000)", "build: fix paths after move (#1001)"], "expected": true}
+{"until": "feature/bulk-edit lands", "subjects": ["Merge branch 'feature/bulk-edit' into main", "Prevent double submit on edit form"], "expected": true}
+{"until": "we drop support for node 18", "subjects": ["Drop Node 18 support, minimum is 20 (#48)", "Release notes"], "expected": true}
+{"until": "the calendar sync ships", "subjects": ["Fix calendar icon colour (#311)", "Sync translations from Crowdin (#310)"], "expected": false}
+{"until": "terraform state is migrated to s3", "subjects": ["infra: migrate terraform state to S3 backend", "infra: tag buckets"], "expected": true}
+{"until": "PR #730 is merged", "subjects": ["Fix header overlap on iPad (#73)", "Add tests for coupon (#731)", "Update README (#729)"], "expected": false}
+{"until": "the soft delete change is in", "subjects": ["Prepare columns for soft delete, part 1 of 3 (#57)", "Fix delete button alignment (#55)"], "expected": false}
+{"until": "the old payments module is removed", "subjects": ["Remove legacy payments module (#655)", "Drop unused payments config keys (#656)"], "expected": true}
+{"until": "the billing rewrite lands", "subjects": ["billing: fix rounding in tax line (#501)", "billing: add log for failed charge (#499)", "Bump stripe sdk (#498)"], "expected": false}
+{"until": "the search service is moved to OpenSearch", "subjects": ["ops: remove elasticsearch nodes", "search: switch search service to OpenSearch (#71)", "ops: alarms for disk"], "expected": true}
+{"until": "we move from jest to vitest", "subjects": ["test: speed up jest by running in band (#88)", "chore: bump jest to 30 (#86)"], "expected": false}
+{"until": "onboarding v2 is merged", "subjects": ["Onboarding v2 (#765)", "Fix flaky signup test (#764)"], "expected": true}
+{"until": "audit log is in main", "subjects": ["feat: write an audit log entry for each admin action (#902)", "fix: pagination on users page"], "expected": true}
+{"until": "PHP 8.4 upgrade is merged", "subjects": ["Merge branch 'upgrade/php-8.4'", "CI: cache composer dir"], "expected": true}
+{"until": "the vue 3 migration lands", "subjects": ["chore: drop vue 2 compat build after migration", "feat: complete migration to Vue 3 (#233)", "test: update snapshots"], "expected": true}
+{"until": "release 3.2 is merged", "subjects": ["Merge branch 'release/3.1'", "Set version to 3.1.4", "Fix changelog format"], "expected": false}
+{"until": "dark mode ships", "subjects": ["feat(ui): add dark mode with system preference (#87)", "docs: screenshots"], "expected": true}
+{"until": "the webhook retries are merged", "subjects": ["Log webhook payload size (#811)", "Retry flaky e2e tests twice in CI (#809)"], "expected": false}
+{"until": "the accessibility pass is done", "subjects": ["a11y: add TODO list for the audit", "style: spacing in footer"], "expected": false}
+{"until": "typescript strict mode is on", "subjects": ["tsconfig: enable strict mode (#214)", "types: fix 32 errors found by strict"], "expected": true}

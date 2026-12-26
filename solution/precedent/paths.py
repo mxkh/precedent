@@ -1,6 +1,8 @@
 import os
 import re
 
+from precedent import lazy
+
 
 def normal(path):
     return os.path.normpath(path).replace(os.sep, "/")
@@ -44,7 +46,7 @@ def inside(path, root):
     return os.path.relpath(absolute, root).replace(os.sep, "/")
 
 
-SECRET_FILE = re.compile(
+SECRET_FILE = lazy.compile(
     r"(?:^|/)(?:\.env(?:\.[\w.-]+)?|\.envrc|\.npmrc|\.pypirc|\.netrc|id_(?:rsa|dsa|ecdsa|ed25519)\w*"
     r"|[\w.-]*\.(?:pem|key|p12|pfx|jks|keystore)|[\w.-]*(?:credentials|secrets?)[\w.-]*"
     r"|\.aws/[\w.-]+|\.ssh/[\w.-]+)$",

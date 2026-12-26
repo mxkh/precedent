@@ -2,12 +2,14 @@ import hashlib
 import os
 import re
 
+from precedent import lazy
 from precedent.privacy import SKIPPED_FOLDERS
 from precedent.store import RULES
 
+PROJECT_FILES = ("CLAUDE.md", ".claude/CLAUDE.md", "CLAUDE.local.md", "AGENTS.md")
 NAMES = {"CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", "GEMINI.md"}
 MAX_FOLDERS = 2000
-MENTION = re.compile(r"claude|agents\.md|gemini\.md", re.IGNORECASE)
+MENTION = lazy.compile(r"claude|agents\.md|gemini\.md", re.IGNORECASE)
 
 
 def relative(path, root):

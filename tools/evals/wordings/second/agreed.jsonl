@@ -1,0 +1,50 @@
+{"assistant": "Should I always add a changelog line when I fix a bug?", "user": "lets talk about it later", "lasting": false, "gist": ""}
+{"assistant": "Going forward I would run `make lint` before every commit. OK?", "user": "ok", "lasting": true, "gist": "make lint commit"}
+{"assistant": "Should times in the database always be stored in UTC?", "user": "sure thing", "lasting": true, "gist": "utc database"}
+{"assistant": "I can skip the slow integration tests for this run. Should I?", "user": "yes, this time skip", "lasting": false, "gist": ""}
+{"assistant": "There is a merge conflict in `yarn.lock`. Take theirs and reinstall?", "user": "ok do it", "lasting": false, "gist": ""}
+{"assistant": "I propose that all log lines are JSON with a request_id field, in every service. Fine with you?", "user": "sounds good", "lasting": true, "gist": "log json request_id"}
+{"assistant": "Do you want me to look at the second bug first?", "user": "yes the second one first", "lasting": false, "gist": ""}
+{"assistant": "Should I retry the failed build?", "user": "yes one more time", "lasting": false, "gist": ""}
+{"assistant": "Tests are green. Should I squash these four commits?", "user": "sure", "lasting": false, "gist": ""}
+{"assistant": "The image is 1.9 GB. Shall I look for what makes it so big?", "user": "please", "lasting": false, "gist": ""}
+{"assistant": "Want me to open a draft PR with what we have so far?", "user": "yep, draft is fine", "lasting": false, "gist": ""}
+{"assistant": "Two of the workflows use npm and the rest pnpm. Can we agree on pnpm for everything?", "user": "agreed", "lasting": true, "gist": "pnpm"}
+{"assistant": "I would use a raw SQL query here because the ORM is slow. Is it ok?", "user": "ok but only for this report", "lasting": false, "gist": ""}
+{"assistant": "Should I stop adding emojis to the changelog entries going forward?", "user": "please do", "lasting": true, "gist": "emoji changelog"}
+{"assistant": "Do we want to use Terraform for all infra changes and never click in the console?", "user": "1000% yes", "lasting": true, "gist": "terraform console"}
+{"assistant": "Shall new cron jobs always go to `jobs/` with an owner comment at the top?", "user": "oui, toujours", "lasting": true, "gist": "cron jobs/ owner"}
+{"assistant": "Shall we always generate the client from the schema in future?", "user": "hmm not sure, let me ask the team", "lasting": false, "gist": ""}
+{"assistant": "The dev server is still running on port 5173. Kill it?", "user": "kill it", "lasting": false, "gist": ""}
+{"assistant": "Should all new React components be function components, never classes?", "user": "of course", "lasting": true, "gist": "component function class"}
+{"assistant": "I can show you the full stack trace. Do you want to see it?", "user": "s\u00ed, por favor", "lasting": false, "gist": ""}
+{"assistant": "Rename `getUsr` to `getUser` in this file?", "user": "ja mach", "lasting": false, "gist": ""}
+{"assistant": "Would it be ok if I never edit the generated files under `src/gen` by hand and rerun the generator instead?", "user": "exactly, thats how we want it", "lasting": true, "gist": "src/gen generat"}
+{"assistant": "Shall we make it a rule that no function in `core/` reads environment variables itself?", "user": "fair, make it a rule", "lasting": true, "gist": "core/ environment"}
+{"assistant": "The team mixes tabs and spaces in the YAML templates. Two spaces everywhere from today?", "user": "two spaces, yes", "lasting": true, "gist": "yaml two spaces"}
+{"assistant": "I suggest we use Tailwind classes only and stop writing CSS modules. Do we go with that as the standard?", "user": "going with that", "lasting": true, "gist": "tailwind css modules"}
+{"assistant": "Should every new endpoint get its own rate limit from now on?", "user": "no, not needed", "lasting": false, "gist": ""}
+{"assistant": "The migration is written. Run it on the local database now?", "user": "go ahead", "lasting": false, "gist": ""}
+{"assistant": "I found 3 unused imports in `cart.ts`. Remove them?", "user": "yes", "lasting": false, "gist": ""}
+{"assistant": "Should we ban `any` in the shared SDK for good?", "user": "yes ban it", "lasting": true, "gist": "any sdk"}
+{"assistant": "I noticed that money is a float in two places. Should amounts always be integers in cents?", "user": "absolutely. always", "lasting": true, "gist": "amount cents"}
+{"assistant": "Shall we standardise on Vitest and not add any new Jest tests?", "user": "yes. no more jest", "lasting": true, "gist": "vitest jest"}
+{"assistant": "Can I treat `legacy/` as read-only from here on?", "user": "correct, dont touch it", "lasting": true, "gist": "legacy/ read-only"}
+{"assistant": "I'd suggest that controllers never call repositories directly, only through services. Good as a general rule?", "user": "good rule", "lasting": true, "gist": "controller repositor service"}
+{"assistant": "I would switch all scripts to Deno going forward. OK?", "user": "nope, we stay on node", "lasting": false, "gist": ""}
+{"assistant": "Would you like me to never use default exports in this repo?", "user": "why? what is the problem with them", "lasting": false, "gist": ""}
+{"assistant": "Would you like me to keep every migration reversible, with a down step?", "user": "yes pls every one", "lasting": true, "gist": "migration down"}
+{"assistant": "Can I delete the temporary branch `fix-tmp-2`?", "user": "yes you can", "lasting": false, "gist": ""}
+{"assistant": "Do you want branch names to always start with the ticket number?", "user": "tak, zawsze", "lasting": true, "gist": "branch ticket"}
+{"assistant": "I would name all test files `*.spec.ts` from now on instead of mixing it with `.test.ts`. Alright?", "user": "alright", "lasting": true, "gist": "spec.ts test"}
+{"assistant": "Do we want `strict: true` in every tsconfig, including future packages?", "user": "ja, \u00fcberall", "lasting": true, "gist": "strict tsconfig"}
+{"assistant": "Is it right that every public endpoint needs an OpenAPI description, also the ones we add later?", "user": "right", "lasting": true, "gist": "endpoint openapi"}
+{"assistant": "From now on I would put screenshots in the PR description when the UI changes. Shall I?", "user": "yea do it", "lasting": true, "gist": "screenshot pr"}
+{"assistant": "There are both axios and fetch calls here. Shall I use only fetch in new code?", "user": "only fetch, yes", "lasting": true, "gist": "fetch"}
+{"assistant": "I can keep API error messages in English only and translate them in the client. Should this be the convention?", "user": "that's the convention, yes", "lasting": true, "gist": "error english"}
+{"assistant": "I put the new date helper in `lib/dates.ts`. Should all date formatting go through it from now on?", "user": "yes, always", "lasting": true, "gist": "dates.ts format"}
+{"assistant": "Do you want the summary as a table or as a list?", "user": "table", "lasting": false, "gist": ""}
+{"assistant": "Should feature flags always be removed within one sprint after full rollout?", "user": "ok lets do that", "lasting": true, "gist": "feature flag sprint"}
+{"assistant": "Should I always ask before I add a new dependency?", "user": "yes, ask me first every time", "lasting": true, "gist": "dependency"}
+{"assistant": "Do you want me to write commit messages in the imperative mood in this repo?", "user": "yep", "lasting": true, "gist": "commit imperative"}
+{"assistant": "Should I keep pull requests under 400 changed lines in future and split bigger ones?", "user": "yes, split them", "lasting": true, "gist": "pull request 400"}

@@ -3,7 +3,7 @@ import random
 import re
 
 import pytest
-from precedent import withhold
+from precedent import call, capture, remember, store, withhold
 from precedent.privacy import Gate
 
 ORDINARY = pathlib.Path("solution/precedent/ordinary_words.txt").read_text().split()
@@ -22,6 +22,7 @@ LEFT_OUT = (
     | withhold.DESCRIBING
     | withhold.FILLER
     | withhold.LINKS
+    | {"how", "off", "what", "where", "which", "who"}
 )
 POOL = [
     word
@@ -65,6 +66,20 @@ IN_END = [
 WORDINGS = ACCESS + QUOTED + IN_REASON + IN_END
 
 
+def words_of(text):
+    return set(re.findall(r"[a-z]+", text.casefold()))
+
+
+OWN_WORDS = words_of(
+    " ".join(
+        text
+        for module in (call, capture, remember, store)
+        for text in vars(module).values()
+        if isinstance(text, str) and " " in text
+    )
+)
+
+
 def styled(rng, words):
     style = rng.choice(["lower", "title", "upper", "mixed"])
     if style == "title":
@@ -88,6 +103,8 @@ def values(count, smallest=1):
 def says(told, value, wording):
     if len(value.split()) > 1:
         return re.search(rf"(?<!\w){re.escape(value)}(?!\w)", told, re.IGNORECASE) is not None
+    if value.casefold() in OWN_WORDS | words_of(wording):
+        return False
     before, _, after = wording.partition("{}")
     pairs = [f"{before.split()[-1]} {value}" if before.split() else ""]
     pairs.append(f"{value} {after.split()[0]}" if after.split() else "")

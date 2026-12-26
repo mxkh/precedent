@@ -1,0 +1,40 @@
+{"until": "the Kafka consumer is rewritten in Go", "subjects": ["go: scaffold empty consumer project (#45)", "kafka: raise consumer lag alert (#44)", "java: fix NPE in consumer (#42)"], "expected": false}
+{"until": "the auth refactor is merged", "subjects": ["Merge pull request #88 from mira/auth-refactor", "Fix eslint warnings", "Add healthcheck route"], "expected": true}
+{"until": "TICKET SHOP-318 is done", "subjects": ["SHOP-325 fix sorting of sizes", "SHOP-318 validate postcode on address form", "SHOP-301 update copy on return page"], "expected": true}
+{"until": "the upload bug is fixed", "subjects": ["fix: uploads over 10 MB no longer hang (#508)", "Add missing alt texts (#507)", "chore: update lockfile"], "expected": true}
+{"until": "version 3.2 is out", "subjects": ["Release 3.2.0", "Update changelog for 3.2.0", "Handle empty feed (#811)"], "expected": true}
+{"until": "the customer import is async", "subjects": ["Validate headers in customer import (#321)", "Make email sending async (#319)", "Show number of imported rows (#316)"], "expected": false}
+{"until": "the new pricing page goes live", "subjects": ["WIP: new pricing page behind a flag (#267)", "Pricing: correct yearly price (#264)", "Compress hero images (#262)"], "expected": false}
+{"until": "the new onboarding is merged", "subjects": ["Revert \"New onboarding flow (#731)\" (#735)", "Fix broken link in footer (#734)", "Add metrics to signup form (#733)"], "expected": false}
+{"until": "we migrated to Vite", "subjects": ["build: try vite in the playground package only (#288)", "build: raise webpack memory limit (#286)", "Fix source maps path (#285)"], "expected": false}
+{"until": "PR 77 is merged", "subjects": ["Speed up product list (#177)", "Close dialog on escape (#176)", "Add 77 missing country codes (#174)"], "expected": false}
+{"until": "the search index is rebuilt nightly", "subjects": ["Add button to rebuild search index by hand (#839)", "Nightly backup of uploads (#836)", "Fix highlighting in search results (#835)"], "expected": false}
+{"until": "the GraphQL gateway is merged", "subjects": ["GraphQL gateway in front of orders and catalog (#1500)", "Increase timeout for image proxy (#1498)", "Delete stale snapshots (#1495)"], "expected": true}
+{"until": "PR 456 lands", "subjects": ["Allow null in phone column (#458)", "Import suppliers from CSV (#456)", "Better empty state for reports (#451)"], "expected": true}
+{"until": "the staging cluster is on ARM", "subjects": ["infra: add ARM node pool to dev cluster (#565)", "infra: rename staging bucket (#563)", "infra: alert on disk usage (#560)"], "expected": false}
+{"until": "the invoice PDF is redesigned", "subjects": ["Fix page break in invoice PDF (#1022)", "Add VAT id to invoice PDF (#1019)", "Bump pdf library (#1017)"], "expected": false}
+{"until": "Redis is replaced by Valkey", "subjects": ["Compare Redis and Valkey in ADR 14 (#704)", "Set maxmemory policy in Redis (#702)", "Fix cache key for tenants (#700)", "Bump redis client (#698)"], "expected": false}
+{"until": "release/2.8 is merged back", "subjects": ["Merge branch 'release/2.7' into main", "Fix build number on windows", "Update contributors list"], "expected": false}
+{"until": "OPS-42 is resolved", "subjects": ["OPS-420 rotate access logs", "OPS-39 tune autovacuum", "OPS-37 add runbook for queue backlog"], "expected": false}
+{"until": "the French translation is in", "subjects": ["i18n: add complete French translation (#214)", "i18n: sort keys", "fix: wrong plural in basket (#210)"], "expected": true}
+{"until": "the payment webhooks are idempotent", "subjects": ["Fix flaky date test (#93)", "Make payment webhooks idempotent (#92)", "Rename Invoice#total to gross_total (#90)", "Reword 404 page (#89)"], "expected": true}
+{"until": "the rate limiter exists", "subjects": ["feat: add rate limiter middleware for public api (#67)", "fix: wrong status code on timeout (#66)", "refactor: smaller logger setup (#61)"], "expected": true}
+{"until": "the design system 2.0 is adopted", "subjects": ["Update button padding (#612)", "Pin design system to 1.9.4 (#611)", "Remove old banner (#608)"], "expected": false}
+{"until": "the users table has the locale column", "subjects": ["db: add locale column to users (#1190)", "mail: use queue for digests (#1187)", "db: index orders.created_at (#1185)"], "expected": true}
+{"until": "we replaced moment with date-fns", "subjects": ["Swap moment for date-fns across the app (#345)", "Fix modal focus trap (#344)", "Speed up unit tests (#340)", "Update dependabot config (#339)"], "expected": true}
+{"until": "the old billing cron is removed", "subjects": ["billing: delete legacy cron job (#640)", "billing: add tests for invoice service (#638)", "docs: update oncall page"], "expected": true}
+{"until": "the legacy API is gone", "subjects": ["Mark legacy API as deprecated (#1301)", "Log callers of the legacy API (#1299)", "Fix pagination in v2 (#1296)"], "expected": false}
+{"until": "we are on React 19", "subjects": ["Fix typo in readme", "Upgrade React to 19.0 and fix ref types (#377)", "Add story for Tooltip (#371)"], "expected": true}
+{"until": "the mobile app has offline mode", "subjects": ["docs: write proposal for offline mode (#402)", "android: fix crash on rotate (#401)", "ios: update splash screen (#399)"], "expected": false}
+{"until": "the export service is split out of the monolith", "subjects": ["Extract export service into its own repo and drop it from the monolith (#980)", "Lower log level in poller (#978)", "Update Ruby patch version (#977)"], "expected": true}
+{"until": "the feature flag service is ready", "subjects": ["Remove feature flag for new menu (#86)", "Turn on beta flag for staff (#84)", "Service worker: skip waiting (#81)"], "expected": false}
+{"until": "dark mode ships", "subjects": ["Add avatar fallback (#53)", "Release dark mode to everyone (#52)", "Tweak spacing in footer (#50)"], "expected": true}
+{"until": "we have e2e tests for checkout", "subjects": ["Add unit tests for checkout totals (#918)", "Remove e2e test for wishlist (#916)", "Checkout: focus first invalid field (#915)"], "expected": false}
+{"until": "the new checkout is live", "subjects": ["Turn on new checkout for all customers (#1412)", "Fix rounding in tax line (#1409)", "Remove unused icons (#1405)"], "expected": true}
+{"until": "java 21 upgrade lands", "subjects": ["Prepare build scripts for Java 21 upgrade (#150)", "Bump java formatter to 1.21 (#149)", "Close streams in importer (#147)"], "expected": false}
+{"until": "the accessibility audit is finished", "subjects": ["a11y: add label to search box (#1111)", "a11y: start audit checklist (#1108)", "Lazy load gallery (#1105)"], "expected": false}
+{"until": "search moves to Meilisearch", "subjects": ["feat(search): replace Elasticsearch with Meilisearch (#2051)", "chore: bump actions/checkout", "fix(cart): keep coupon after reload (#2049)"], "expected": true}
+{"until": "the CI runs on self-hosted runners", "subjects": ["ci: move all jobs to self-hosted runners (#712)", "ci: cache gradle", "test: remove sleep from upload test (#709)"], "expected": true}
+{"until": "Python 3.8 support is dropped", "subjects": ["Drop support for Python 3.8 (#133)", "Use walrus in parser (#134)", "Pin mypy (#130)"], "expected": true}
+{"until": "feature/bulk-upload gets merged", "subjects": ["Merge branch 'feature/bulk-upload' into develop", "Merge branch 'hotfix/logo-size' into develop", "bump version"], "expected": true}
+{"until": "SSO is merged", "subjects": ["Merge branch 'main' into feature/sso", "Fix session timeout message", "Remove console.log from login page"], "expected": false}

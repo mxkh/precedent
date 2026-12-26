@@ -1,7 +1,7 @@
 import datetime
 import re
 
-from precedent import derive, detect, said, subjects, words
+from precedent import agreed, derive, detect, lazy, said, subjects, words
 
 NOTE = (
     "Project memory: a convention, decision or limit the person states for this project, even in "
@@ -12,6 +12,10 @@ NOTE = (
 POINTED_OUT = (
     'The person\'s message states: "{}" Nothing has recorded it. If it is meant to last, calling '
     "the skill precedent:remember with it keeps it for later sessions."
+)
+AGREED = (
+    'The person agreed to what you proposed: "{}" Nothing has recorded it. If it is meant to last, '
+    "calling the skill precedent:remember with it keeps it for later sessions."
 )
 SECRET = (
     "The person's message seems to hold a secret value. The plugin keeps no secret value, and it "
@@ -26,7 +30,7 @@ UNTIL = (
     "`... | until: {}`."
 )
 QUESTION = (
-    "The person said: {} It is not recorded yet. A lasting convention, even one that files do "
+    "The person {}: {} It is not recorded yet. A lasting convention, even one that files do "
     "not follow yet, is kept by the skill precedent:remember: `{}`. If it is a one-off or an "
     "opinion, saying so is enough."
 )
@@ -36,7 +40,7 @@ SECRET_QUESTION = (
     "The skill precedent:remember with `Credentials for X: read from {}` records that. It holds "
     "no value, so there is nothing to confirm or offer."
 )
-REFERS = re.compile(
+REFERS = lazy.compile(
     r"\b(?:it|that|this|these|those|them|both|one|ones|pieces?|parts?|half|halves|bits?"
     r"|the (?:code|key|value|thing|same|rest))\b",
     re.IGNORECASE,
@@ -78,7 +82,7 @@ SAME = set(
     "keep keeps kept using use used uses still always remember please again continue stay stick "
     "from now on make sure we our let us just also".split()
 )
-NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+NUMBER = lazy.compile(r"\d+(?:[.,]\d+)?")
 
 
 def akin(one, two):
@@ -144,12 +148,21 @@ def note(call, prompt):
     waiting = [sentence for sentence, strong in safe if strong]
     secret = held and strong_count > len(waiting)
     call.state.update(
-        started=True, recorded=[], open=[kept(part) for part in waiting], secret=secret, asked=False
+        started=True,
+        recorded=[],
+        open=[kept(part) for part in waiting],
+        agreed={},
+        secret=secret,
+        asked=False,
     )
     if held:
         name, where = env_name(call, prompt)
         call.state["env_name"] = [name, where]
         return f"{SECRET}{where} {POINTER.format(name)}"
+    offer, sure = agreed.agreed(call, prompt)
+    if offer and not already_kept(call, offer):
+        call.state["agreed"] = kept(offer) if sure else {}
+        return AGREED.format(offer) + with_context(call, offer)
     if safe:
         sentence = call.gate.fence(waiting[0] if waiting else safe[0][0])
         return POINTED_OUT.format(shorten(sentence)) + with_context(call, sentence)
@@ -181,9 +194,15 @@ def question(call):
         heard = [part for part in said.spoken(call) if said.mark(part) in marks][-len(waiting) :]
         heard = [call.gate.fence(part) for part in heard]
         if not heard:
-            return QUESTION.format("something lasting.", "<the rule>")
+            return QUESTION.format("said", "something lasting.", "<the rule>")
         shown = " ".join(f'"{shorten(sentence)}"' for sentence in heard[:ASKED])
-        return QUESTION.format(shown, shorten(heard[0])) + with_context(call, heard[0])
+        return QUESTION.format("said", shown, shorten(heard[0])) + with_context(call, heard[0])
+    offer = call.state.get("agreed")
+    if offer and not call.state.get("recorded"):
+        call.state["asked"] = True
+        found = call.gate.fence(agreed.proposal(said.answered(call)))
+        if said.mark(found) == offer["mark"]:
+            return QUESTION.format("agreed to", f'"{shorten(found)}"', "<the rule>")
     if call.state.get("secret"):
         call.state["asked"] = True
         name, where = call.state.get("env_name", ["ENV_NAME", ""])

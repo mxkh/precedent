@@ -1,0 +1,50 @@
+{"assistant": "Do all shell scripts in `bin/` need `set -euo pipefail` at the top from now on?", "user": "they do", "lasting": true, "gist": "scripts bin/ pipefail"}
+{"assistant": "I propose that all queues get an explicit timeout and retry count. Adopt it as a standard?", "user": "adopt", "lasting": true, "gist": "queues timeout retry"}
+{"assistant": "Proposal: no more default exports in this codebase, named ones only. Agree?", "user": "agreed", "lasting": true, "gist": "default exports named"}
+{"assistant": "We could make it a convention that every migration has a working down() method. Shall we?", "user": "yes lets do it", "lasting": true, "gist": "migration down()"}
+{"assistant": "I could stop using abbreviations in variable names across the project, so `customer` rather than `cust`. Do you want that?", "user": "I want that", "lasting": true, "gist": "abbreviations variable names"}
+{"assistant": "Cherry-pick the hotfix onto this branch?", "user": "oui", "lasting": false, "gist": ""}
+{"assistant": "Do you want me to split this function in two before we continue?", "user": "ok", "lasting": false, "gist": ""}
+{"assistant": "Should releases always go out from the `release` branch and not from `develop`?", "user": "si, siempre", "lasting": true, "gist": "release branch develop"}
+{"assistant": "Should new API endpoints always return errors in the problem+json format?", "user": "always, yes", "lasting": true, "gist": "errors problem+json"}
+{"assistant": "I'd rather log through the `Logger` facade than call error_log(), in the whole project. Good with you?", "user": "good", "lasting": true, "gist": "logger error_log()"}
+{"assistant": "Do we keep the changelog by hand and update it with each user-visible change?", "user": "yes, each time", "lasting": true, "gist": "changelog user-visible"}
+{"assistant": "Tailwind only and no new SCSS files anymore?", "user": "exactly", "lasting": true, "gist": "tailwind scss"}
+{"assistant": "Should I use British spelling in all UI texts?", "user": "yes british", "lasting": true, "gist": "british spelling ui"}
+{"assistant": "Would you like all commit messages in the imperative mood from here on?", "user": "please", "lasting": true, "gist": "commit messages imperative"}
+{"assistant": "I can regenerate the API client from the new schema now. Ready?", "user": "ready", "lasting": false, "gist": ""}
+{"assistant": "Let me suggest a standing limit: pull requests stay below 400 changed lines. Do we go with it?", "user": "go with it", "lasting": true, "gist": "pull requests 400 lines"}
+{"assistant": "Should I look at the failing Cypress job next?", "user": "do it", "lasting": false, "gist": ""}
+{"assistant": "Upgrade the eslint plugin to the patch version that came out today?", "user": "yes go ahead", "lasting": false, "gist": ""}
+{"assistant": "The branch is 6 commits behind. Should I rebase it on main?", "user": "sure", "lasting": false, "gist": ""}
+{"assistant": "Is it right that public methods should always carry return types, also in older classes that I touch?", "user": "right", "lasting": true, "gist": "public methods return types"}
+{"assistant": "From now on, should I ask before adding any new composer dependency?", "user": "yes ask first", "lasting": true, "gist": "ask composer dependency"}
+{"assistant": "Lint has two warnings left. Fix them in this commit?", "user": "yep", "lasting": false, "gist": ""}
+{"assistant": "Shall I show the full stack trace here?", "user": "yes show me", "lasting": false, "gist": ""}
+{"assistant": "There's a stray debug line in OrderService. Delete it?", "user": "\u0442\u0430\u043a", "lasting": false, "gist": ""}
+{"assistant": "I'll rename the method to `calculateTotal` in this class. Fine?", "user": "fine", "lasting": false, "gist": ""}
+{"assistant": "Should tests never hit the network, with all HTTP calls faked?", "user": "never hit it, yes", "lasting": true, "gist": "tests network faked"}
+{"assistant": "I can put every feature flag in `config/flags.yml` going forward instead of env vars. OK?", "user": "ok do so", "lasting": true, "gist": "flag config/flags.yml"}
+{"assistant": "The test database is out of date. Shall I run the migrations now?", "user": "go", "lasting": false, "gist": ""}
+{"assistant": "That screenshot is blurry. Take another one at 2x?", "user": "please do", "lasting": false, "gist": ""}
+{"assistant": "Do you want prices stored as integer cents everywhere, with no floats at all?", "user": "\u0442\u0430\u043a, \u0432\u0441\u044e\u0434\u0438", "lasting": true, "gist": "prices cents floats"}
+{"assistant": "I can open the pull request with this description. Okay?", "user": "ok open it", "lasting": false, "gist": ""}
+{"assistant": "The build cache looks corrupt. Clear it and build again?", "user": "try it", "lasting": false, "gist": ""}
+{"assistant": "Two options for dates in the API: unix timestamps or ISO 8601 in UTC. I suggest ISO 8601 for every endpoint. Okay?", "user": "2nd one, for everything", "lasting": true, "gist": "dates iso 8601 utc"}
+{"assistant": "My suggestion is that GraphQL resolvers never query the database directly but go through loaders. Can this be our rule?", "user": "\ud83d\udc4d", "lasting": true, "gist": "graphql resolvers loaders"}
+{"assistant": "I found 14 unused imports in this file. Remove them?", "user": "yes", "lasting": false, "gist": ""}
+{"assistant": "I'd make every icon button carry an aria-label, in this and all later screens. Confirm?", "user": "confirmed", "lasting": true, "gist": "icon button aria-label"}
+{"assistant": "Would it be ok if I always run phpstan at level 8 before saying a task is done?", "user": "ja, immer", "lasting": true, "gist": "phpstan level 8"}
+{"assistant": "For new tables, shall soft deletes be off unless you ask for them?", "user": "yes off by default", "lasting": true, "gist": "tables soft deletes"}
+{"assistant": "Should I continue with step 3 of the plan?", "user": "continue", "lasting": false, "gist": ""}
+{"assistant": "How about we standardise on pnpm and stop accepting package-lock.json?", "user": "fine by me", "lasting": true, "gist": "pnpm package-lock.json"}
+{"assistant": "Want me to always reply in Ukrainian here but keep code comments in English?", "user": "yes that", "lasting": true, "gist": "ukrainian comments english"}
+{"assistant": "The seeder failed on the second run. Truncate the local tables and retry?", "user": "yes local only", "lasting": false, "gist": ""}
+{"assistant": "Every React component would live in its own folder with a story file next to it. Make this the rule?", "user": "make it the rule", "lasting": true, "gist": "component folder story"}
+{"assistant": "Want me to restart the queue worker?", "user": "yes please", "lasting": false, "gist": ""}
+{"assistant": "Shall I treat `legacy/` as read-only and never touch files there?", "user": "correct, never", "lasting": true, "gist": "legacy/ read-only"}
+{"assistant": "I have the summary of the incident ready. Should I paste it here?", "user": "paste", "lasting": false, "gist": ""}
+{"assistant": "Going forward I'd write integration tests against a real Redis container rather than a mock. Sound good?", "user": "sounds good", "lasting": true, "gist": "tests redis container mock"}
+{"assistant": "I see both dayjs and moment in the repo. Want me to use only dayjs from now on?", "user": "yep only dayjs", "lasting": true, "gist": "dayjs moment"}
+{"assistant": "Should I keep controllers thin and move logic to action classes in all future work?", "user": "yes pls", "lasting": true, "gist": "controllers action classes"}
+{"assistant": "Would you like to see the diff before I commit?", "user": "yes let me see", "lasting": false, "gist": ""}

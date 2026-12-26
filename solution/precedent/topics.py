@@ -1,6 +1,6 @@
 import re
 
-from precedent import words
+from precedent import lazy, words
 
 FAMILIES = {
     "formatter": r"\bformat(?:s|ted|ter|ting)?\b|\b(?:black|prettier|yapf|autopep8"
@@ -28,12 +28,12 @@ CHOICES = {
     "orm": "prisma typeorm sequelize drizzle sqlalchemy knex",
     "id format": "uuid uuids ulid ulids nanoid",
 }
-CHOOSING = re.compile(
+CHOOSING = lazy.compile(
     r"\b(?:use|uses|using|prefer|with|on|to|over|not|instead of|than|pick|choose|is|are|run)\s+"
     r"(?:the\s+)?$",
     re.IGNORECASE,
 )
-RUNS_A_TASK = re.compile(
+RUNS_A_TASK = lazy.compile(
     r"\s+(?:run|test|install|ci|build|exec|publish|lint|start|audit)\b", re.IGNORECASE
 )
 SUBJECT = (
@@ -47,25 +47,25 @@ TOOLS = (
     + " ".join(CHOICES.values())
 ).split()
 TOOL = "(?:" + "|".join(re.escape(name) for name in sorted(TOOLS, key=len, reverse=True)) + ")"
-CHOSEN = re.compile(rf"(?<![\w-]){TOOL}(?![\w-])", re.IGNORECASE)
+CHOSEN = lazy.compile(rf"(?<![\w-]){TOOL}(?![\w-])", re.IGNORECASE)
 VALUE = rf"(?:(?:the )?{TOOL}(?![\w-])|(?:two|four|eight|\d+)\b|(?:single|double|tabs|spaces)\b)"
-PLAIN = re.compile(
+PLAIN = lazy.compile(
     rf"^(?:(?:our|the|all) )?{SUBJECT}(?: (?:here|in this repo))?"
     rf"(?:\s*[:=]|\s+(?:is|are|runs?|goes?|uses?|done)(?: (?:on|with|through|via|by|in))?)"
     rf"\s+{VALUE}|^{TOOL} (?:for|does|handles) (?:the )?{SUBJECT}\b",
     re.IGNORECASE,
 )
-VERSION = re.compile(
+VERSION = lazy.compile(
     r"\b(python|node|php|ruby|java|go|rust|typescript|react|django|postgres)\s+"
     r"(?:version\s+)?v?\d",
     re.IGNORECASE,
 )
-NEGATION = re.compile(r"\b(?:never|not|no|don'?t|avoid|stop|without)\b|n't\b", re.IGNORECASE)
+NEGATION = lazy.compile(r"\b(?:never|not|no|don'?t|avoid|stop|without)\b|n't\b", re.IGNORECASE)
 WEAK = words.stems("run file files code test tests stored store endpoint endpoints log push edit")
 
 
-PLACE = re.compile(r"[\w.*@-]*/[\w./*@-]*|\b[\w-]+\.[a-z]{1,4}\b")
-GUARD = re.compile(
+PLACE = lazy.compile(r"[\w.*@-]*/[\w./*@-]*|\b[\w-]+\.[a-z]{1,4}\b")
+GUARD = lazy.compile(
     r"\b(?:touch|edit|chang|modif|delet|rewrit|frozen|alone|off[- ]limits|hands off|read-?only)",
     re.IGNORECASE,
 )
@@ -88,7 +88,7 @@ def topics(text):
     return found
 
 
-QUOTED = re.compile(
+QUOTED = lazy.compile(
     r"\[[^\]]*\]|`[^`]*`|\"[^\"]*(?:\"|$)|(?<!\w)'[^']*'(?!\w)|\([^)]*\)|\S*[=$\\]\S*|(?<!\S)-\S*"
 )
 
