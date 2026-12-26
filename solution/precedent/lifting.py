@@ -33,6 +33,19 @@ ENDS = lazy.compile(
     r"\b(?:rules?|bans?|restrictions?|conventions?|policy)\b|/precedent:end\b",
     re.IGNORECASE,
 )
+ENDING = lazy.compile(
+    r"\b(?:end|drop|remove|delete|lift|forget|cancel|revoke|retire|replace|change|loosen|relax"
+    r"|scrap)(?:s|d|ed|ped|ing|ping)?\b",
+    re.IGNORECASE,
+)
+STAYS = lazy.compile(
+    r"\b(?:keep|stays?|remains?|leave|stand|not|don'?t|without|or)\b", re.IGNORECASE
+)
+POINTS = lazy.compile(r"\b(?:it|this|that|so)\b", re.IGNORECASE)
+ASKING = words.stems(
+    "should shall may can could want ready would like me go ahead ok okay fine good is are"
+    " do does you agree proceed sound right alright please then now it this that so"
+)
 CHANGED = lazy.compile(
     r"\b(?:from now on|instead|over|allowed|(?:fine|ok(?:ay)?|free|good) to|is (?:fine|ok(?:ay)?)"
     r"|can|may|stop|switch(?:ed)?|moved?|now|done)\b",
@@ -123,15 +136,25 @@ def scopes(prompt):
         yield sentence, " ".join([sentence, *(part for part in near if not refuses(part))])
 
 
-def questions(call, prompt):
+def proposed(call, prompt, offers):
     if not agreed.is_yes(prompt):
-        return
+        return "", ""
     found = said.sentences(said.answered(call))
-    for at, part in enumerate(found):
-        if part.endswith("?"):
-            asked = " ".join(found[max(at - 1, 0) : at + 1])
-            if OFFERS.search(asked):
-                yield part, asked
+    last = max((at for at, part in enumerate(found) if part.endswith("?")), default=-1)
+    if last < 0:
+        return "", ""
+    question = found[last]
+    before = found[last - 1] if last and not found[last - 1].endswith("?") else ""
+    bare = not words.stems(question) - ASKING
+    if offers.search(question):
+        return question, f"{before} {question}" if POINTS.search(question) else question
+    return (question, f"{before} {question}") if bare and offers.search(before) else ("", "")
+
+
+def questions(call, prompt):
+    question, asked = proposed(call, prompt, OFFERS)
+    if question:
+        yield question, asked
 
 
 def tail(ban):
@@ -168,16 +191,42 @@ def changes(rule, sentence):
     return bool(REFUSING.search(rule.text)) or not words.stems(rule.text) <= words.stems(sentence)
 
 
+def named(call, rule, sentence):
+    return names_rule(rule, sentence) or any(
+        names_ban(ban, sentence, call.root) for ban in rule.ban.split(" ;; ")
+    )
+
+
+def said_since(call, rule):
+    spoken = said.spoken(call)
+    stated = [
+        at
+        for at, sentence in enumerate(spoken)
+        if REFUSING.search(sentence) and not ENDS.search(sentence) and named(call, rule, sentence)
+    ]
+    return spoken[stated[-1] + 1 :] if stated else spoken
+
+
 def person_ended(call, rule):
-    for sentence in said.spoken(call):
+    for sentence in said_since(call, rule):
         if rule.until and ending.reports(rule.until, sentence):
             return True
         if changes(rule, sentence) and (
-            ending.lifts(rule, sentence)
-            or names_rule(rule, sentence)
-            or any(names_ban(ban, sentence, call.root) for ban in rule.ban.split(" ;; "))
+            ending.lifts(rule, sentence) or named(call, rule, sentence)
         ):
             return True
     prompt = next(iter(reversed(said.heard(call))), "")
-    asked = said.answered(call) if agreed.is_yes(prompt) else ""
-    return any(names_rule(rule, part) for part in said.sentences(asked))
+    question, asked = proposed(call, prompt, ENDING)
+    plain = re.sub(r"[\"\u201c'`][^\"\u201d'`]*[\"\u201d'`]", " ", question).replace(rule.text, " ")
+    return bool(question) and not STAYS.search(plain) and names_rule_loosely(call, rule, asked)
+
+
+def names_rule_loosely(call, rule, asked):
+    return named(call, rule, asked) or rule.text.rstrip(".").casefold() in asked.casefold()
+
+
+def person_replaced(call, rule, text):
+    return any(
+        words.coverage(text, sentence) >= 0.5 and not REFUSING.search(sentence)
+        for sentence in said_since(call, rule)
+    )

@@ -95,7 +95,7 @@ def heard(call):
 def spoken(call):
     if "spoken" not in call.read:
         found = [part for part in heard(call) if len(part) <= MAX_LENGTH]
-        recent = list(dict.fromkeys(found))[-MAX_SENTENCES:]
+        recent = list(dict.fromkeys(reversed(found)))[MAX_SENTENCES - 1 :: -1]
         call.read["spoken"] = [part for part in recent if not call.gate.check(part)]
     return call.read["spoken"]
 

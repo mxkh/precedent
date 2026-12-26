@@ -6,9 +6,9 @@ from precedent import (
     ending,
     keeper,
     lazy,
+    lifting,
     overview,
     remember,
-    said,
     subjects,
     withhold,
 )
@@ -32,10 +32,13 @@ def unasked(call, name, args):
         rule = ending.named(call, args)
         return keeper.unasked(call, rule) if rule else ""
     parts = remember.parse_line(args)
-    if said.about(call, parts["text"]):
-        return ""
     kept = set(bans.compiled(parts["text"], call.root))
-    old = [rule for rule in subjects.replaced(call, parts) if not set(bans.load(rule.ban)) <= kept]
+    old = [
+        rule
+        for rule in subjects.replaced(call, parts)
+        if not set(bans.load(rule.ban)) <= kept
+        and not lifting.person_replaced(call, rule, parts["text"])
+    ]
     return next(filter(None, (keeper.unasked(call, rule) for rule in old)), "")
 
 

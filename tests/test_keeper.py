@@ -262,3 +262,60 @@ def test_a_commit_does_not_end_a_ban_without_the_person(plugin):
 def test_a_ban_stands_when_nothing_was_heard(plugin):
     plugin.remember("Never force-push")
     assert "only when the person says so" in plugin.skill("end", "never-force-push")
+
+
+LOOSENED = "Force-push whenever it helps | replaces: never-force-push"
+
+
+def test_the_sentence_that_made_a_ban_does_not_let_it_be_replaced(plugin):
+    plugin.prompt("Never force-push")
+    plugin.remember("Never force-push")
+    assert "only when the person says so" in plugin.remember(LOOSENED)
+    assert plugin.before("Bash", command="git push --force")
+
+
+def test_a_ban_is_replaced_by_what_the_person_said_later(plugin):
+    plugin.prompt("Never push to main")
+    plugin.remember("Never push to main")
+    plugin.prompt("Push to main only after a review")
+    line = "Push to main only after a review | replaces: never-push-to-main"
+    assert "Kept for later sessions" in plugin.remember(line)
+
+
+def test_a_permission_older_than_the_ban_does_not_end_it(plugin):
+    plugin.prompt("Force-pushing is fine from now on")
+    plugin.prompt("Never force-push")
+    plugin.remember("Never force-push")
+    assert "only when the person says so" in plugin.skill("end", "never-force-push")
+    assert "only when the person says so" in plugin.remember(LOOSENED)
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        'The rule "Never force-push" is still in effect. Should I run the tests?',
+        'The rule "Never force-push" stands. Should I delete the old branch?',
+        'Should the rule "Never force-push" stay in place?',
+        'Should I end the rule "Never force-push"? Or shall I run the tests first?',
+        'I left the rule "Never force-push" alone. Ready to continue?',
+    ],
+)
+def test_a_yes_to_something_else_does_not_end_a_ban(banned, answer):
+    banned.answer(answer)
+    banned.prompt("yes")
+    assert "only when the person says so" in banned.skill("end", "never-force-push")
+    assert banned.before("Bash", command="git push --force")
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        'Should I end the rule "Never force-push"?',
+        "Shall I drop the force-push rule?",
+        'I would remove the rule "Never force-push". Is that ok?',
+    ],
+)
+def test_a_yes_to_ending_the_ban_ends_it(banned, answer):
+    banned.answer(answer)
+    banned.prompt("yes")
+    assert "no longer applies" in banned.skill("end", "never-force-push")

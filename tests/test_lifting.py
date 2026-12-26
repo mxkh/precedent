@@ -119,3 +119,16 @@ def test_talk_about_exceptions_in_code_lifts_nothing(three, prompt):
 def test_a_granted_exception_lifts_the_ban(three, prompt):
     three.prompt(prompt)
     assert stopped(three, FORCE) == [False]
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        'The rule "Never force-push" was lifted once last week. Should I run the tests?',
+        "Force-push needs an exception. Should I rebase first?",
+    ],
+)
+def test_a_yes_beside_an_offer_lifts_nothing(three, question):
+    three.answer(question)
+    three.prompt("yes")
+    assert stopped(three, FORCE) == [True]
