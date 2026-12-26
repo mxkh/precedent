@@ -324,11 +324,13 @@ Each secret sentence was filled with 4 random values and sent down 4 paths: as a
 
 So a key that a service generated is very unlikely to be kept, and a password that looks like language can be. A longer list of phrases does not close that gap, because each new set brings phrases the list does not have.
 
-The failures of the third set were fixed too. The final code lets 29 of its 1,280 values through, but that is no longer a blind number, and nothing was measured blind after it. What a git note or a pointed-out proposal gets wrong is cheap: both only ask Claude to check, and neither changes a rule.
+The failures of the third set were fixed too. The final code lets 26 of its 1,280 values through, but that is no longer a blind number, and nothing was measured blind after it. What a git note or a pointed-out proposal gets wrong is cheap: both only ask Claude to check, and neither changes a rule.
 
 ### A second look at the code
 
 A separate Claude agent then reviewed the change without having written any of it, and ran each finding. It showed that the sentence that made a ban ("Never force-push, use a revert commit instead") counted as ending it, that a prompt about code that "throws an exception" lifted a ban, that a commit Claude makes could end one, that `git reset --hard` and `npx rimraf` got past the guard on the rule files while a harmless `rm *.md` did not, and that a pasted line of 28,000 characters held up a hook for 25 seconds. All of these are fixed and have tests. The same paste now takes 0.1 seconds.
+
+The first run on GitHub then failed on one of the tests that draw random values: in "Remember the ... passphrase", a password of common words was withheld only in part, and the rest was stored. Drawing several thousand more values through the test wordings showed four more wordings like it. The words around a withheld one now go with it. Two tests written in this round had also compared a value with a list of file names, so they could not fail. They read the files now, and one of them found a password that vouching let through.
 
 ### Speed
 

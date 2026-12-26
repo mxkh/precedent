@@ -57,6 +57,7 @@ UNITS = (
     r"|users?|people|retries|items?|per)"
 )
 GIVING = lazy.compile(
+    r"(?:\s+(?:header|value|string|field|entry)){0,2}"
     r"[\"']?(?:\s+(?:for|on|of|to|at|in|here|there|van|von|vom|der|del|della|di|du|de|do|da)"
     r"(?:\s+[\w.-]+){0,4}?)?\s*(?:\b(?:is|are|was|were|be|stays?|remains?|equals|becomes?|to|now|with|its|it's)\b"
     r"|[:=?,/]|->|=>|[\u2192\u2013\u2014]|\s-\s)",
@@ -120,10 +121,11 @@ LINKED = lazy.compile(
 
 DETERMINERS = "the|a|an|our|your|my|its|now|still|just|always|currently|set\\s+to"
 STATED = lazy.compile(
+    r"(?:\s+(?:header|value|string|field|entry)){0,2}"
     r"[\"']?(?:\s+(?:for|on|of|to|at|here|there)(?:\s+[\w.-]+){0,4}?)?"
-    r"(?:\s+(?:(?:was|is|has\s+been|got)\s+)?(?:changed|set|reset|updated|switched)\s+to)?"
     r"(?:\s+(?:lautet|hei(?:ss|\u00df)t|ist|es|est|jest|to|\u00e8|\u00e9|\u0446\u0435|\u044d\u0442\u043e))?\s*"
-    r"(?:\b(?:is|are|was|were)\b|:=|[:=]|->|=>|[\u2192\u2013\u2014]|\s-\s|\(|\bto\b)\s*"
+    r"(?:\b(?:(?:was|is|has\s+been|got)\s+)?(?:changed|set|reset|updated|switched)\s+to\b"
+    r"|\b(?:is|are|was|were)\b|:=|[:=]|->|=>|[\u2192\u2013\u2014]|\s-\s|\(|\bto\b)\s*"
     r"(?P<tail>[^.,;!?()|\n]+)",
     re.IGNORECASE,
 )
@@ -161,6 +163,8 @@ HANDED = [
         rf"\b{ENTERING}\s+{RUN}{STOPS}[^.;|]*?{PROMPT}",
         rf"\b(?:bearer|basic|authorization:(?:\s*\w+)?)\s+{RUN}(?=[`\"'])",
         r"\b(?:bearer|basic)\s+(?P<value>(?=\S*\d)[^\s,;`\"']+)",
+        rf"\b(?:account|user|login|creds?|credentials)\s*(?:is|are|:)\s+[\w.@-]+,\s+{RUN}{STOPS}",
+        rf"\bauth\w*\s+(?:header|string|token|value)(?:\s+value)?\s*(?:is|=|:)\s+{RUN}{STOPS}",
         rf"\s--(?:pass\w*|token|secret|api-?key)[ =]{RUN}{STOPS}",
         rf"\b(?:it(?:'?s| is)|use|try|with|as|creds?:?|login:?)\s+[\w.@-]+\s+/\s+{RUN}{STOPS}",
         r"://[\w.-]*:(?P<value>[^/|\n]+)@[\w.-]",
@@ -190,6 +194,15 @@ CIPHER = lazy.compile(
     r"|libsodium|fernet)[\w-]*(?:\s+\S+)?",
     re.IGNORECASE,
 )
+
+
+RUN_ENDS = (
+    r"(?:the|an?|our|your|my|its|his|her|their|this|that|these|those|for|to|on|in|at|of|with|by|from"
+    r"|and|or|when|whenever|if|once|until|before|after|as|while|because|since|so|but|is|are|was|were"
+    r"|be|has|have|every|each|must|should|will|can|never|always|not|it|here|there)"
+)
+RUN_WORD = rf"(?!(?:{RUN_ENDS}|{CREDENTIAL}|{FOREIGN}|{LOOSE})(?!\w))[^\s.,;:!?()\"'`|\[\]]+"
+RUN_OF_WORDS = lazy.compile(rf"(?<![\w.]){RUN_WORD}(?:[ \t]+{RUN_WORD}){{0,7}}", re.IGNORECASE)
 
 
 CODE_WORD = lazy.compile(
@@ -320,9 +333,20 @@ def stated(sentence):
             and not KEPT_AT.search(link.group("tail"))
         ):
             start, end = link.span("tail")
-            run = link.group("tail").split()
-            if len(run) <= 5 and not withhold.describes(link.group("tail")):
+            quoted = re.match(r"\s*([\"'`])([^\"'`]+)\1", link.group("tail"))
+            if quoted:
+                start, end = start + quoted.start(2), start + quoted.end(2)
+            run = sentence[start:end].split()
+            if len(run) <= 5 and not withhold.describes(sentence[start:end]):
                 yield start, end
+
+
+def whole_runs(sentence, hidden):
+    for run in RUN_OF_WORDS.finditer(sentence) if hidden else []:
+        inside = [span for span in hidden if run.start() <= span[0] < run.end()]
+        if inside:
+            opens = not re.search(r"\w", sentence[: run.start()])
+            yield (min(inside)[0] if opens else run.start()), run.end()
 
 
 def closed(sentence, names=frozenset()):
@@ -342,6 +366,7 @@ def closed(sentence, names=frozenset()):
             match.start() <= start < match.end() for start, _ in hidden
         ):
             hidden.append(match.span())
+    hidden += list(whole_runs(sentence, hidden))
     for match in LINKED.finditer(sentence) if hidden else []:
         start, end = match.span("tail")
         inside = [span for span in hidden if start <= span[0] < end]

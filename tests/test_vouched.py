@@ -166,4 +166,4 @@ def test_a_value_after_the_place_is_withheld(plugin):
 )
 def test_vouching_does_not_open_other_plain_statements(plugin, wording):
     plugin.remember(wording.format("Marigold") + " | secret: none")
-    assert "Marigold" not in plugin.files()
+    assert "Marigold" not in plugin.held().decode()

@@ -348,7 +348,8 @@ def credential_before(sentence, start):
 USERS = [
     lazy.compile(
         r"\bas\s+(?P<user>[\w.@-]+?)\s*(?:/|:|,(?!\s*(?:because|since|so|and|but|not|as|to|which|or"
-        r"|it|we|they|the|until|when|if|never|always|no)\b))\s*\S",
+        r"|it|we|they|the|until|when|if|never|always|no|my|our|your|his|her|their|an?|this|that"
+        r"|please|unless|instead|except|for|with|in|on|at|by|per|he|she|you|i)\b))\s*\S",
         re.IGNORECASE,
     ),
     lazy.compile(

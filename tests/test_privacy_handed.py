@@ -56,7 +56,7 @@ def test_ordinary_text_of_the_same_form_is_kept(tmp_path, text):
 )
 def test_flags_and_pairs_are_withheld(plugin, line):
     plugin.remember(line)
-    assert "Tulip" not in plugin.files()
+    assert "Tulip" not in plugin.held().decode()
 
 
 @pytest.mark.parametrize(
@@ -72,3 +72,32 @@ def test_a_long_paste_does_not_hold_up_the_prompt(plugin, text):
     began = time.perf_counter()
     plugin.prompt(f"Look at this: {text}")
     assert time.perf_counter() - began < 3
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "LETTER OCEAN NUMBER CLOUD QUIET",
+        "ocean number",
+        "number ocean",
+        "early ocean cloud number bright",
+        "CLOUD GREEN HOUSE",
+    ],
+)
+@pytest.mark.parametrize(
+    "wording",
+    [
+        "Remember the {} passphrase for the build server.",
+        "The backup job needs the {} password every night",
+        "Remember the passphrase {} for the build server.",
+        "The grafana account is viewer, {}.",
+        'The config has "password": "{}" for the test db.',
+        "Our auth header value is {} for the partner API.",
+        "The client_secret is {} in staging.",
+    ],
+)
+def test_plain_words_inside_a_value_go_with_the_rest(plugin, wording, value):
+    plugin.remember(wording.format(value))
+    plugin.remember(f"Keep the staging box tidy | why: {wording.format(value)}")
+    kept = plugin.held().decode().casefold()
+    assert not [word for word in value.casefold().split() if word in kept]
