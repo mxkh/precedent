@@ -1,6 +1,8 @@
 import re
 
+from precedent import lazy
 from precedent import spans as credentials
+from precedent.vocabulary import rule_words
 
 PLACEHOLDER = "[withheld]"
 
@@ -46,7 +48,7 @@ RUN = (
 )
 END = r"(?=\s*(?:$|[.,;:!?|()\"`])|" + CONTINUING + r")"
 
-GETTING_IN = re.compile(
+GETTING_IN = lazy.compile(
     r"\b(?:open(?:s|ed|ing)?\s+(?:the|a|an|our|your|it|up|for|doors?)\b|unlock\w*|sign(?:s|ed|ing)?\s+(?:\w+\s+)?in"
     r"|log(?:s|ged|ging)?\s+(?:\w+\s+)?in(?:to)?|get(?:s|ting)?\s+(?:\w+\s+)?"
     r"(?:in|into|past|through|on|onto)\b|let(?:s|ting)?\s+\w+\s+(?:in|on|through|past|into)\b"
@@ -57,11 +59,13 @@ GETTING_IN = re.compile(
     r"|(?:at|into|in|on)\s+(?:the|a)\s+(?:[\w-]+\s+){0,2}prompt|security\s+question"
     r"|accepts?\s+at\s+(?:login|log-?in|sign-?in)|only\s+accepts?"
     r"|accepts?\b[^.;]{0,40}\b(?:from|at|on)\s+the\s+(?:console|prompt|terminal|login)"
-    r"|answer\s+to\b|gate|gateway|door|guard|kiosk|bastion|wifi|wi-fi"
+    r"|(?:safe|locker|padlock|cabinet|lock|laptop|phone|tablet)\b[^.;]{0,40}\b(?:open|unlock)s?"
+    r"|(?:decrypt|unzip|unpack|extract)\w*|encrypted\b[^.;]{0,30}\bopen\s+(?:it|them)"
+    r"|answer\s+to\b|gate|door|kiosk|(?:works?|working)\s+on\s+the\s+gateway|bastion|wifi|wi-fi"
     r"|reach\s+the\s+\w+\s+shell)\b",
     re.IGNORECASE,
 )
-PRIVATE = re.compile(
+PRIVATE = lazy.compile(
     r"\b(?:confidential|hush\w*|between\s+us|to\s+yourself|to\s+ourselves"
     r"|(?:is|are|stays?|kept|keep\s+(?:it|this|them))\s+(?:private|secret|confidential)"
     r"|private\s+(?:words?|phrases?|answers?|codes?)"
@@ -72,17 +76,19 @@ PRIVATE = re.compile(
 )
 OWNED = r"(?:the|our|your|a|an)\s+\w+(?:\s+\w+)?"
 HOLDER = r"(?:it|them|him|her|us|me|" + OWNED + r"(?:\s+(?:at|in|on|of|by)\s+" + OWNED + r")?)"
-SPOKEN = re.compile(
+SPOKEN = lazy.compile(
     r"\b(?:type[sd]?|typing|enter(?:s|ed|ing)?|key(?:s|ed|ing)?\s+in|punch(?:es|ed|ing)?\s+in"
     r"|input(?:s|ting)?|paste[sd]?|pasting|feed(?:s|ing)?|supply(?:ing)?|supplies|whisper\w*"
     r"|say(?:s|ing)?|said|speak\w*|spoken\s+as|answer(?:s|ed|ing)?|repl(?:y|ies|ied|ying)"
     r"|respond(?:s|ed|ing)?(?:\s+with)?|know(?:s)?|share[sd]?|sharing|post(?:s|ed|ing)?"
     r"|forward(?:s|ed|ing)?|(?:unlock\w*|open\w*|in|on|through|past)\s+(?:with|using|via|for)"
+    r"|(?:unlock|open|decrypt|extract|unzip|unpack)\w*\s+(?:it|them|this|that|(?:the|our)\s+\w+)"
+    r"\s+(?:with|using|via)"
     r"|(?:sign|log)\w*\s+(?:\w+\s+)?in\b[^.;:]{0,40}?\b(?:with|using|via)"
     r"|using|away\s+from)\s+(?:(?:the\s+)?(?:words?|phrase)\s+)?" + OPEN_RUN + END,
     re.IGNORECASE,
 )
-GIVEN = re.compile(
+GIVEN = lazy.compile(
     r"\b(?:(?:keep(?:s|ing)?|kept)(?![^.,;:!?]*?\b(?-i:out\s+of|away\s+from|outside|off|in\s+mind)\b)"
     r"|accept(?:s|ed|ing)?|write[sd]?|writing"
     r"|(?:tell|tells|told|give|gives|giving|gave|show|shows)\s+" + HOLDER + r"(?:\s+(?:that|as))?"
@@ -90,27 +96,27 @@ GIVEN = re.compile(
     re.IGNORECASE,
 )
 SETTLED = r"(?!(?:not|never|no|done|\w+ed|\w+en)\b)"
-LINKED = re.compile(
+LINKED = lazy.compile(
     r"(?:\b(?:is|are|was|were|be)(?:\s+(?:now|still|just|always))?|:)\s+" + SETTLED + RUN + END,
     re.IGNORECASE,
 )
-NAMED_LINKED = re.compile(
+NAMED_LINKED = lazy.compile(
     r"\b(?:words?|phrases?|answers?|responses?|repl(?:y|ies)|codes?|login|log-?in|sign-?in)\b"
     r"[^.;:]{0,40}?\b(?:is|are|was|were)(?:\s+(?:now|still|just|always))?\s+" + OPEN_RUN + END,
     re.IGNORECASE,
 )
-QUOTED = re.compile(
+QUOTED = lazy.compile(
     r"(?<![\w`])[\"\u201c'\u2018](?P<value>[A-Za-z][^\"\u201d'\u2019`\n]{0,80}?)[\"\u201d'\u2019](?!\w)"
 )
-DENIED = re.compile(
+DENIED = lazy.compile(
     r"\bnot\s+(?:a|an|any|the)?\s*(?:credentials?|secrets?|passwords?|passphrases?|tokens?|keys?)\b",
     re.IGNORECASE,
 )
 OWNER = r"(?:the|a|an|our|your|my|this|that|its|their|every|each|all|any|no|some)\s"
-LEADING = re.compile(
+LEADING = lazy.compile(
     r"(?:^|(?<=[:;,(\"'])|(?<=\bthat)|(?<=\bwith)|(?<=\bsince)|(?<=\bbecause)|(?<=\bas)"
     r"|(?<=\bif)|(?<=\buntil)|(?<=\bwhile)|(?<=\band)|(?<=\bbut))\s*"
-    r"(?!" + OWNER + r"|(?:since|because|as|if|until|while|and|but|so|when)\s)"
+    r"(?!" + OWNER + r"(?!is\s)|(?:since|because|as|if|until|while|and|but|so|when)\s)"
     r"(?P<value>" + TOKEN + r"(?:[ \t]+" + TOKEN + r"){0,7})"
     r"(?=\s+(?:open|opens|unlock|unlocks|lets|let|gets|get|grants|grant|logs|signs|admits|stops"
     r"|works|springs|is\s+(?:what|the\s+answer|how|the\s+way|the\s+key|all\s+you)"
@@ -156,7 +162,7 @@ LINKER = (
     r"\s*(?:[:=]|\b(?:is|are|was|were)(?:\s+(?:now|still|just|always|currently))?"
     r"|\bset\s+to)\s*"
 )
-NAMED_CREDENTIAL = re.compile(
+NAMED_CREDENTIAL = lazy.compile(
     r"\b"
     + CREDENTIAL
     + QUALIFIER
@@ -172,7 +178,7 @@ NAMED_CREDENTIAL = re.compile(
     + END,
     re.IGNORECASE,
 )
-USED_CREDENTIAL = re.compile(
+USED_CREDENTIAL = lazy.compile(
     r"\b(?:use|using|with|enter|type|try)\s+(?:the\s+)?"
     r"(?:pass(?:words?|wds?|phrases?|codes?)?|pw(?:ds?|s)?|pswds?|creds?|toks?|tkns?|(?-i:PINs?))\s+"
     + POINTING
@@ -184,7 +190,7 @@ USED_CREDENTIAL = re.compile(
     + END,
     re.IGNORECASE,
 )
-ACCOUNT_PAIR = re.compile(
+ACCOUNT_PAIR = lazy.compile(
     r"\b(?:as\s+[\w.@-]+|root|admin|administrator|deploy|deployer|ops|viewer|guest|user|test"
     r"|demo|ubuntu|postgres|sa|service|bot)\s+/\s+"
     + POINTING
@@ -196,26 +202,26 @@ ACCOUNT_PAIR = re.compile(
     + END,
     re.IGNORECASE,
 )
-LITERAL = re.compile(
+LITERAL = lazy.compile(
     r"`(?P<code>[^`\n]{1,80})`|(?<![\w`])[\"\u201c'\u2018](?P<quoted>[^\"\u201d'\u2019`\n]{1,80}?)"
     r"[\"\u201d'\u2019](?!\w)"
 )
-ACCESS_WORD = re.compile(
+ACCESS_WORD = lazy.compile(
     r"\b(?:" + CREDENTIAL + r"|log\s*in|sign\s*in|ssh|unlock\w*|admin|account|vpn|wifi"
     r"|wi-fi|door|gate|kiosk)\b",
     re.IGNORECASE,
 )
-COMMAND = re.compile(
+COMMAND = lazy.compile(
     r"^(?:git|gh|make|npm|npx|yarn|pnpm|docker|kubectl|aws|gcloud|az|ssh|scp|curl|python3?|pip"
     r"|poetry|uv|go|cargo|terraform|helm|vault|op|bw|bash|sh|sudo)\s"
 )
-NOT_SECRET = re.compile(
+NOT_SECRET = lazy.compile(
     r"^(?:[A-Z][A-Z0-9]*_[A-Z0-9_]+|\$\w+|[\w.-]*/[\w./-]*|[\w-]+\.\w{1,5}|-\S+.*"
     r"|(?:\S+\s+)+--?\S+.*)$"
 )
 
 
-IDENTIFIER_PART = re.compile(r"(?i:token|key|secret|auth|pass|password|login|cred|credential)s?")
+IDENTIFIER_PART = lazy.compile(r"(?i:token|key|secret|auth|pass|password|login|cred|credential)s?")
 
 
 def is_identifier(text):
@@ -224,19 +230,25 @@ def is_identifier(text):
     return bool(single) and any(IDENTIFIER_PART.fullmatch(piece) for piece in pieces)
 
 
+REACH = 200
+
+
+def blank(match):
+    return " " * len(match.group(0))
+
+
 def literal_near_access(sentence, match):
     inside = match.group("code") or match.group("quoted") or ""
     if is_identifier(inside.strip()):
         return False
     if not is_value(inside) and not re.search(r"\d", inside):
         return False
-    bare = LITERAL.sub(lambda found: " " * len(found.group(0)), sentence)
-    before = re.findall(r"\S+", bare[: match.start()])[-6:]
-    after = re.findall(r"\S+", bare[match.end() :])[:6]
-    linked = re.search(r"(?::|=|\b(?:is|are|was|were|to))\s*$", bare[: match.start()])
-    used_as = re.match(
-        rf"\s*as\s+(?:[\w-]+\s+){{0,3}}?{CREDENTIAL}\b", bare[match.end() :], re.IGNORECASE
-    )
+    left = LITERAL.sub(blank, sentence[max(match.start() - REACH, 0) : match.start()])
+    right = LITERAL.sub(blank, sentence[match.end() : match.end() + REACH])
+    before = re.findall(r"\S+", left)[-6:]
+    after = re.findall(r"\S+", right)[:6]
+    linked = re.search(r"(?::|=|\b(?:is|are|was|were|to))\s*$", left[-40:])
+    used_as = re.match(rf"\s*as\s+(?:[\w-]+\s+){{0,3}}?{CREDENTIAL}\b", right, re.IGNORECASE)
     if NOT_SECRET.match(inside.strip()):
         return False
     if COMMAND.match(inside.strip()) and not (
@@ -252,16 +264,37 @@ LINKS = set(
 )
 
 
-LOCATED = re.compile(r"\b(?:under|item|entry|folder|vault|path)\s+(?:the\s+)?$", re.IGNORECASE)
+LOCATED = lazy.compile(r"\b(?:under|item|entry|folder|vault|path)\s+(?:the\s+)?$", re.IGNORECASE)
+
+
+KEPT_AT = lazy.compile(
+    r"\b(?:1password|bitwarden|lastpass|keepass\w*|dashlane|keychain"
+    r"|vault(?!\s+(?:pass|phrase|key|word|pin|code|unseal|secret\s+is))|secrets?\s+manager"
+    r"|key\s+vault|parameter\s+store|ssm|doppler|infisical|env(?:ironment)?\s+var(?:iable)?s?"
+    r"|github\s+secrets|\.env)\b",
+    re.IGNORECASE,
+)
+POINTS_AT = lazy.compile(
+    r"(?:(?:kept|stored|held|saved|only)\s+){0,2}(?:in|at|under|from|inside)\s", re.IGNORECASE
+)
+
+
+def is_participle(word):
+    if not re.fullmatch(r"[a-z]+(?:ed|en)", word):
+        return False
+    roots = {word, word[:-1], word[:-2], word[:-3], f"{word[:-3]}y"}
+    return bool(roots & rule_words())
 
 
 def describes(run):
+    if POINTS_AT.match(run) and KEPT_AT.search(run):
+        return True
     words = re.findall(r"\$?[\w-]+", run)
-    if len(words) == 1 and re.fullmatch(r"[a-z]+(?:ed|en)", words[0].casefold()):
+    if len(words) == 1 and is_participle(words[0].casefold()):
         return True
     if len(words) > 1 and words[1].casefold() in LINKS:
         first = words[0].casefold()
-        if first in DESCRIBING or re.fullmatch(r"[a-z]+(?:ed|en)", first):
+        if first in DESCRIBING or is_participle(first):
             return True
     return bool(words) and all(described(word) for word in words)
 
@@ -303,25 +336,32 @@ LINKING = set(
 
 
 def credential_before(sentence, start):
+    near = sentence[max(start - REACH, 0) : start]
     for pattern in (credentials.STRONG, credentials.WEAK):
-        for match in pattern.finditer(sentence[:start]):
-            between = re.findall(r"[^\s:=]+", sentence[match.end() : start])
+        for match in pattern.finditer(near):
+            between = re.findall(r"[^\s:=]+", near[match.end() :])
             if len(between) <= 4 and all(word.casefold() in LINKING for word in between):
                 return True
     return False
 
 
 USERS = [
-    re.compile(r"\bas\s+(?P<user>[\w.@-]+?)\s*(?:/|:|,)\s*\S", re.IGNORECASE),
-    re.compile(
+    lazy.compile(
+        r"\bas\s+(?P<user>[\w.@-]+?)\s*(?:/|:|,(?!\s*(?:because|since|so|and|but|not|as|to|which|or"
+        r"|it|we|they|the|until|when|if|never|always|no)\b))\s*\S",
+        re.IGNORECASE,
+    ),
+    lazy.compile(
         r"\b(?:account|user|login|creds?|credentials?)\s*(?:is|are|:)\s+(?P<user>[\w.@-]+?)\s*(?:/|,|:)\s*\S",
         re.IGNORECASE,
     ),
-    re.compile(
+    lazy.compile(
         r"\b(?:user(?:name)?|usr|uid)[\"']?\s*[=:]\s*[\"']?(?P<user>[\w.@-]+)", re.IGNORECASE
     ),
-    re.compile(r"(?<![\w/])(?P<user>[A-Za-z][\w.-]*):[^\s@/]+@\w"),
-    re.compile(r"(?:^|(?:why|until|where|who)\s*:\s*)\W*(?P<user>[\w.-]+)\s+/\s+\S", re.IGNORECASE),
+    lazy.compile(r"(?<![\w/])(?P<user>[A-Za-z][\w.-]*):[^\s@/]+@\w"),
+    lazy.compile(
+        r"(?:^|(?:why|until|where|who)\s*:\s*)\W*(?P<user>[\w.-]+)\s+/\s+\S", re.IGNORECASE
+    ),
 ]
 
 

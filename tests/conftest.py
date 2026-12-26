@@ -74,6 +74,12 @@ class Plugin:
                 file.write(json.dumps(row) + "\n")
         return self.context("UserPromptSubmit", prompt=text)
 
+    def answer(self, text):
+        content = [{"type": "text", "text": text}]
+        row = {"type": "assistant", "message": {"role": "assistant", "content": content}}
+        with open(self.transcript, "a", encoding="utf-8") as file:
+            file.write(json.dumps(row) + "\n")
+
     def before(self, tool, **tool_input):
         output = self.send("PreToolUse", tool_name=tool, tool_input=tool_input)
         decision = output.get("hookSpecificOutput", {})

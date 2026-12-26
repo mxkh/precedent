@@ -1,7 +1,7 @@
 import os
 import re
 
-from precedent import said, spans
+from precedent import lazy, said, spans
 from precedent.call import WRITES
 from precedent.shell import simple_commands
 from precedent.writes import written_paths
@@ -21,10 +21,10 @@ PREFIXED = {("uv", "run"), ("poetry", "run"), ("pipenv", "run"), ("bundle", "exe
 PREFIXED |= {("pnpm", "exec"), ("npm", "exec"), ("pnpm", "dlx"), ("yarn", "dlx")}
 SHELLS = {"sh", "bash", "zsh"}
 STOPPED = {"124", "130", "137", "143"}
-PRINTED_CODE = re.compile(r"\bexit(?:[ _]?code|[ _]?status)?\s*[:=]?\s*(\d+)", re.IGNORECASE)
-HIDING = re.compile(r"\|\||;\s*(?:true|:|exit 0)\s*$")
+PRINTED_CODE = lazy.compile(r"\bexit(?:[ _]?code|[ _]?status)?\s*[:=]?\s*(\d+)", re.IGNORECASE)
+HIDING = lazy.compile(r"\|\||;\s*(?:true|:|exit 0)\s*$")
 FAILED = [
-    re.compile(pattern, re.MULTILINE)
+    lazy.compile(pattern, re.MULTILINE)
     for pattern in (
         r"^E\s{2,}\S",
         r"(?i:^\s*(?:error(?:\[\w+\])?|fatal|panic):)",
@@ -37,7 +37,7 @@ FAILED = [
         r"\bexit(?:ed with)? (?:code|status):? [1-9]",
     )
 ]
-LESS = re.compile(
+LESS = lazy.compile(
     r"--?help|-h|--version|--dry-run|--just-print|--no-run|--no-tests|--collect-only|--co"
     r"|--list\S*|--lf|--last-failed|--exit-zero|--passWithNoTests|--no-error\S*|--no-verify"
     r"|--no-check|--no-fail\S*|--(?:skip|ignore|exclude|deselect|omit|allow)\S*"
@@ -45,16 +45,16 @@ LESS = re.compile(
     r"|--continue-on-error",
     re.IGNORECASE,
 )
-LESS_BY_NAME = re.compile(r"(?:\w+_)?(?:SKIP|NO|IGNORE|DISABLE|WITHOUT)(?:_\w+)?=.*|HUSKY=0")
-CHOOSING = re.compile(
+LESS_BY_NAME = lazy.compile(r"(?:\w+_)?(?:SKIP|NO|IGNORE|DISABLE|WITHOUT)(?:_\w+)?=.*|HUSKY=0")
+CHOOSING = lazy.compile(
     r"(?:-k|-m|-t|-g|-run|-x|--grep|--filter|--tags?|--testNamePattern|--only\S*)(?:=.*)?"
 )
 TEST_RUNNERS = set(
     "pytest unittest jest vitest mocha ava tap phpunit pest rspec go cargo tox nox playwright "
     "cypress mvn gradle gradlew ctest".split()
 )
-ONE_FILE = re.compile(r".*(?:::|\.\w{1,4}(?::\d+)?$).*")
-GIT = re.compile(r"\bgit\s+(?:-\S+\s+)*([a-z-]+)")
+ONE_FILE = lazy.compile(r".*(?:::|\.\w{1,4}(?::\d+)?$).*")
+GIT = lazy.compile(r"\bgit\s+(?:-\S+\s+)*([a-z-]+)")
 LOOKING_GIT = {"status", "log", "diff", "show", "branch", "remote", "rev-parse", "config"}
 SAFE_GIT = {"submodule", "lfs", "fetch", "clone"}
 MAX_RUNS = 30

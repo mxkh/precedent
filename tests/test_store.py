@@ -1,3 +1,5 @@
+import datetime
+
 import pytest
 import values
 from precedent.privacy import Gate
@@ -31,7 +33,7 @@ def test_rule_round_trips_through_its_file(store, root):
             paths=["src/**"],
             topic="formatter",
             until="the redesign is merged",
-            until_date="2026-12-20",
+            until_date=(datetime.date.today() + datetime.timedelta(days=7)).isoformat(),
             ban="write:src/x",
         )
     )

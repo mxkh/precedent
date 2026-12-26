@@ -3,23 +3,24 @@ import json
 import os
 import re
 
-from precedent import words
+from precedent import lazy, words
 
 MAX_SENTENCES = 40
 MAX_LENGTH = 400
+PASTE_LENGTH = 1500
 MAX_TRANSCRIPT = 4_000_000
-PASTED = re.compile(r"<pasted_content\b.*?(?:</pasted_content[^>]*>|\Z)", re.DOTALL)
-FENCE = re.compile(r"```.*?(?:```|\Z)", re.DOTALL)
-QUOTE_LINE = re.compile(r"^\s*>.*$", re.MULTILINE)
-TAGGED = re.compile(
+PASTED = lazy.compile(r"<pasted_content\b.*?(?:</pasted_content[^>]*>|\Z)", re.DOTALL)
+FENCE = lazy.compile(r"```.*?(?:```|\Z)", re.DOTALL)
+QUOTE_LINE = lazy.compile(r"^\s*>.*$", re.MULTILINE)
+TAGGED = lazy.compile(
     r"<(system-reminder|task-notification|local-command-stdout|local-command-stderr"
     r"|local-command-caveat|bash-stdout|bash-stderr)\b.*?(?:</\1>|\Z)",
     re.DOTALL,
 )
-NOTICE = re.compile(
+NOTICE = lazy.compile(
     r"\[SYSTEM NOTIFICATION\b.*?(?:</task-notification>|(?=<task-notification)|\Z)", re.DOTALL
 )
-BOUNDARY = re.compile(r"(?<=[.!?])[\"')]*\s+(?=\S)|\n+")
+BOUNDARY = lazy.compile(r"(?<=[.!?])[\"')]*\s+(?=\S)|\n+")
 
 
 def own_words(prompt):
@@ -35,7 +36,7 @@ def without_notices(prompt):
 def sentences(prompt):
     parts = BOUNDARY.split(own_words(prompt))
     cleaned = (re.sub(r"^(?:[-*•]|\d+[.)])\s+", "", part.strip()) for part in parts)
-    return [part for part in cleaned if re.search(r"\w", part)]
+    return [part for part in cleaned if len(part) <= PASTE_LENGTH and re.search(r"\w", part)]
 
 
 def texts(message):
@@ -47,7 +48,7 @@ def texts(message):
             yield str(part.get("text", ""))
 
 
-def prompts(path):
+def rows(path):
     try:
         with open(path, "rb") as file:
             file.seek(max(0, os.path.getsize(path) - MAX_TRANSCRIPT))
@@ -59,8 +60,28 @@ def prompts(path):
             row = json.loads(line)
         except ValueError:
             continue
-        if isinstance(row, dict) and row.get("type") == "user" and not row.get("isMeta"):
+        if isinstance(row, dict) and not row.get("isMeta") and not row.get("isSidechain"):
+            yield row
+
+
+def prompts(path):
+    for row in rows(path):
+        if row.get("type") == "user":
             yield from texts(row.get("message"))
+
+
+def answered(call):
+    before, current, asked = [], [], ""
+    for row in rows(str(call.payload.get("transcript_path") or "")):
+        found = [text for text in texts(row.get("message")) if text.strip()]
+        if row.get("type") == "user" and found:
+            before, current, asked = current, [], found[0]
+        elif row.get("type") == "assistant":
+            current.extend(found)
+    prompt = str(call.payload.get("prompt") or "")
+    unrecorded = call.event == "UserPromptSubmit" and (asked.strip() != prompt.strip() or current)
+    found = current if unrecorded else before
+    return found[-1] if found else ""
 
 
 def heard(call):
@@ -111,11 +132,11 @@ NAME = (
     r"(?:\s+(?:from|at|of|on)\s+(?:the\s+)?[A-Za-z][\w-]*(?:\s+team)?)?"
 )
 SPEAKER = (
-    re.compile(
+    lazy.compile(
         rf"(?P<who>{NAME})\s+(?:has\s+|have\s+)?(?:decided|agreed|chose|picked|settled|insisted"
         r"|asked|wants|said|says|notes|explained|prefers|signed off|ruled|requested)\b"
     ),
-    re.compile(
+    lazy.compile(
         r"\b(?:[Pp]er|[Aa]ccording to|[Aa]greed with|[Dd]ecided by|[Aa]greed by|[Aa]sked by"
         r"|[Rr]equested by|[Ww]anted by"
         r"|[Aa]fter (?:a |some )?(?:chat|call|talk|talking|meeting|sync) with)\s+"
@@ -133,7 +154,7 @@ FILLER = set(
     "apparently honestly basically so well also actually anyway btw fyi ok okay yes then now and "
     "but our my his her their".split()
 )
-ATTRIBUTION = re.compile(
+ATTRIBUTION = lazy.compile(
     r"[\s.,;(]*\b(?:[Rr]equested|[Aa]sked|[Ww]anted|[Dd]ecided|[Aa]greed|[Ss]tated|[Ss]aid"
     r"|[Ss]uggested|[Pp]roposed|[Rr]equired)\s+by\s+"
     rf"(?:(?:our|my|the|their|a|an)\s+(?:[a-z][\w-]*\s+){{0,2}}?)?(?P<who>{NAME})"
@@ -176,7 +197,7 @@ def fuller(talk, rule):
     return rule
 
 
-SAYS = re.compile(
+SAYS = lazy.compile(
     rf"^(?P<who>{NAME})\s+(?:says|said|notes|noted|explains|explained|mentioned|points out)"
     r"(?:\s+that)?\s+(?P<clause>.+)$"
 )

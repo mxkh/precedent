@@ -4,6 +4,7 @@ from precedent import (
     edits,
     ending,
     enforce,
+    keeper,
     lessons,
     said,
     session,
@@ -76,7 +77,14 @@ def prompt(call):
 def before_tool(call):
     if call.tool == "Skill":
         return skills.before(call)
-    return edits.before(call) or enforce.before(call) or deliver.before(call)
+    for check in (keeper.before, edits.before, enforce.before, deliver.before):
+        try:
+            found = check(call)
+        except Exception:
+            found = on_error(call) if check is edits.before else None
+        if found:
+            return found
+    return None
 
 
 def after_tool(call):
@@ -84,8 +92,10 @@ def after_tool(call):
         return call.context(skills.after(call))
     edits.after(call)
     deliver.after(call)
+    enforce.after(call)
     lessons.after(call)
-    return call.context(stale.after(call))
+    notes = (ending.after_git(call), stale.after(call))
+    return call.context("\n".join(note for note in notes if note))
 
 
 def stop(call):

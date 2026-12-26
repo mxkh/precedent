@@ -144,6 +144,7 @@ def test_ending_with_a_secret_is_refused(auth):
 
 def test_ended_ban_is_not_enforced(plugin):
     plugin.remember("Never force-push")
+    plugin.prompt("Drop the force-push rule")
     plugin.skill("end", "never-force-push")
     assert plugin.before("Bash", command="git push -f") == ""
 
@@ -203,6 +204,7 @@ def test_ending_a_rule_clears_its_copy(plugin, copy, name):
     path = plugin.project / name
     path.parent.mkdir(exist_ok=True)
     path.write_bytes((OTHERS + copy).encode())
+    plugin.prompt("The redesign shipped")
     note = plugin.skill("end", f"{rule.stem} | why: it shipped")
     assert path.read_bytes() == OTHERS.encode()
     assert name in note
@@ -214,6 +216,7 @@ def test_reason_line_below_the_copy_goes_too(plugin):
     (rule,) = plugin.rules()
     path = plugin.project / "CLAUDE.md"
     path.write_text(f"- Be nice.\n- {FROZEN}.\n  Why: Sam rewrites it.\n- Use ruff.\n")
+    plugin.prompt("The redesign shipped")
     plugin.skill("end", rule.stem)
     assert path.read_text() == "- Be nice.\n- Use ruff.\n"
 
@@ -224,6 +227,7 @@ def test_line_that_only_resembles_the_rule_stays_and_claude_is_told(plugin):
     path = plugin.project / "CLAUDE.md"
     line = "- Nobody changes src/web/calendar.js or src/web/map.js before the redesign ships.\n"
     path.write_text(line)
+    plugin.prompt("The redesign shipped")
     note = plugin.skill("end", rule.stem)
     assert path.read_text() == line
     assert "src/web/map.js" in note
@@ -234,6 +238,7 @@ def test_rule_on_the_folder_is_not_mentioned_when_the_rule_on_the_file_ends(plug
     plugin.remember(FROZEN)
     (rule,) = plugin.rules()
     (plugin.project / "CLAUDE.md").write_text(OTHERS)
+    plugin.prompt("The redesign shipped")
     note = plugin.skill("end", rule.stem)
     assert "plain JS" not in note
     assert "Edit" not in note

@@ -1,8 +1,10 @@
 import re
 
+from precedent import lazy
+
 IDENTIFIER = r"[A-Za-z][A-Za-z0-9]*_(?:[A-Za-z0-9]+_)*(?:KEY|TOKEN|SECRET|PASS|PASSWORD|PWD)\b"
 KEY_KINDS = "api|access|secret|private|signing|encryption|license|master|deploy|ssh|service"
-STRONG = re.compile(
+STRONG = lazy.compile(
     rf"\b(?:{IDENTIFIER}"
     r"|pass(?:word|wd|phrase|code)|pwd|pw|creds?|credentials?"
     r"|(?:client|webhook|app|shared|signing)[ _-]secret|secret(?![ _-]key)"
@@ -13,7 +15,7 @@ STRONG = re.compile(
     r"|(?:the|our|my|your|a)\s+(?:\w+\s+)?pin)\b",
     re.IGNORECASE,
 )
-WEAK = re.compile(
+WEAK = lazy.compile(
     r"\b(?:pass(?:word|phrase|code|key)s|secrets|tokens|(?:api|access|private|ssh)[ _-]?keys|keys"
     r"|auth(?:entication|orization|enticate\w*|orize\w*)?|log(?:ged)?[ -]?in|logins?"
     r"|sign(?:ed)?[ -]?in)\b",
@@ -59,18 +61,18 @@ DESCRIBES = set(
 )
 ADVERBS = set("actually again already always currently just now only simply still today".split())
 ARTICLES = {"a", "an", "the", "our", "your", "whatever", "my", "any", "one", "same"}
-PLACES = re.compile(
+PLACES = lazy.compile(
     r"\b(?:vault|1password|bitwarden|lastpass|keychain|keyring|manager|env|environment|variables?"
     r"|files?|secrets|settings|config\w*|headers?|cookies?|stores?|owner|team|request|response"
     r"|user|caller)\b",
     re.IGNORECASE,
 )
-POINTER = re.compile(
+POINTER = lazy.compile(
     r"\$\{?\w+\}?|<[\w -]+>|(?:process\.env|os\.environ)\S*"
     r"|(?=\S*[A-Z])[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+"
     r"|\.env\S*|[\w.-]*/[\w./*-]+|[\w-]+\.(?:json|ya?ml|toml|py|[jt]sx?|rb|go|php|md|ini|cfg|env)"
 )
-TECHNICAL = re.compile(
+TECHNICAL = lazy.compile(
     r"oauth\d?|auth0|[hrep]s\d{3}|sha-?\d+|aes-?\d+\w*|rsa-?\d+|ed25519|x25519|argon2\w*|md5|2fa"
     r"|utf-?\d+\w*|base\d+\w*|http/?\d?|s3|ec2|[a-z]\d\d[a-z]|k8s|x\.?509|pkcs\d+|p-?256|v\d[\w.]*|1password"
     r"|\d+(?:ms|s|m|h|d|kb|mb|gb|px|min|hrs?|st|nd|rd|th|%)|\d+(?:-[a-z]+)+|[a-z]+-?\d"
@@ -80,29 +82,29 @@ TECHNICAL = re.compile(
 QUALIFIER = (
     r"(?:\s+(?:for|on|in|of|at)\s+(?:(?:the|our|my|your)\s+)?[\w.-]+(?:'s)?(?:\s+[\w-]+){0,2}?)?"
 )
-LINK = re.compile(
+LINK = lazy.compile(
     rf"(?:'s\b|{QUALIFIER}\s*(?:,\s*)?(?:which\s+)?(?:"
     r"(?:(?:should|must|will|can|has to|needs to)\s+(?:always\s+|now\s+)?be"
     r"|is|are|was|were|stays|remains|equals|becomes|being)\b(?:\s+set to\b)?"
     r"|:=|=|:|->|=>|→))\s*(?P<tail>.*)",
     re.IGNORECASE | re.DOTALL,
 )
-SET_TO = re.compile(rf"{QUALIFIER}\s+(?:back\s+)?to\s+(?P<tail>.*)", re.IGNORECASE | re.DOTALL)
-SETTERS = re.compile(
+SET_TO = lazy.compile(rf"{QUALIFIER}\s+(?:back\s+)?to\s+(?P<tail>.*)", re.IGNORECASE | re.DOTALL)
+SETTERS = lazy.compile(
     r"\b(?:set|change|changed|reset|switch|switched|update|updated)\b", re.IGNORECASE
 )
-USED_AS = re.compile(
+USED_AS = lazy.compile(
     r"\b(?:use|using|type|enter|try|send|put|pass|give|it'?s|is|with)\s+(?P<value>.+?)\s+"
     r"(?:as|for|when asked for|if asked for|in|into)\s+(?:the\s+|our\s+|my\s+|your\s+|an?\s+)?"
     r"(?:[\w-]+\s+){0,2}?$",
     re.IGNORECASE,
 )
-IS_THE = re.compile(
+IS_THE = lazy.compile(
     r"^(?P<value>.+?)\s+(?:is|are|=)\s+(?:now\s+|still\s+)?"
     r"(?:the|our|my|your|its|an?)\s+(?:[\w-]+\s+){0,2}?$",
     re.IGNORECASE,
 )
-PRONOUN = re.compile(
+PRONOUN = lazy.compile(
     r"\b(?:it['\u2019]s|it is|that'?s|they'?re|it should be|it was|now)\s+(?P<tail>.+)",
     re.IGNORECASE,
 )
@@ -110,41 +112,43 @@ SUBJECTS = set(
     "this that it what where here there which he she we they you nobody jwt oauth oauth2 bcrypt "
     "argon2 vault mocks fixtures placeholders".split()
 )
-TOOLS = re.compile(
+TOOLS = lazy.compile(
     r"(?:bcrypt|argon2\w*|scrypt|vault|1password|bitwarden|jwts?|oauth2?|sso|google|github|email"
     r"|test|fake|dummy|fixtures?|placeholders?|sessions?|cookies?|environment variables?|env vars?"
     r"|this|that|it|them|these|a|an|the)\b",
     re.IGNORECASE,
 )
-SYMBOLS = re.compile(r"\w[!@#$%^&*~+]+\w")
+SYMBOLS = lazy.compile(r"\w[!@#$%^&*~+]+\w")
 
 
-LATER_LINK = re.compile(r"\b(?:is|are|was|happens to be)\s+(?P<tail>.+)", re.IGNORECASE | re.DOTALL)
-PLURAL_LINK = re.compile(
+LATER_LINK = lazy.compile(
+    r"\b(?:is|are|was|happens to be)\s+(?P<tail>.+)", re.IGNORECASE | re.DOTALL
+)
+PLURAL_LINK = lazy.compile(
     r"\b(?:pass(?:word|phrase|code)s|pins|api keys|access tokens|creds)"
     r"\s*(?:are|:|=)\s+(?P<tail>.+)",
     re.IGNORECASE,
 )
-SIGN_IN = re.compile(
+SIGN_IN = lazy.compile(
     r"\b(?:log(?:ged|ging)?[ -]in|sign(?:ed|ing)?[ -]?in|authenticate|unlock)\b[^.;]*?"
     r"\b(?:with|use|using|as)\s+(?P<value>[^,.;]+)",
     re.IGNORECASE,
 )
-TYPED = re.compile(r"\b(?:type|enter|use|try|say|give)\s+(?P<value>[^,.;]+)", re.IGNORECASE)
-APPOSED = re.compile(
+TYPED = lazy.compile(r"\b(?:type|enter|use|try|say|give)\s+(?P<value>[^,.;]+)", re.IGNORECASE)
+APPOSED = lazy.compile(
     r"\b(?:it'?s|use|is|type|enter)\s+(?P<value>[^,]+),\s+(?:the|our|my|your)\s+(?:[\w-]+\s+){0,2}$",
     re.IGNORECASE,
 )
-DIGIT_CODE = re.compile(
+DIGIT_CODE = lazy.compile(
     r"\b(?:code|combination|pin|number)\b.*\b(?:is|was|:|=)\s*\d{4,}", re.IGNORECASE
 )
-PAIR = re.compile(
+PAIR = lazy.compile(
     r"\b(?:admin|root|guest|demo|user)\s+/\s+\w+|(?<!\S)[\w.-]+:(?!//)[^\s/]{4,}", re.IGNORECASE
 )
-PAIR_CONTEXT = re.compile(
+PAIR_CONTEXT = lazy.compile(
     r"\b(?:basic auth|log ?in|login|password|creds|credentials)\b", re.IGNORECASE
 )
-PROVIDERS = re.compile(
+PROVIDERS = lazy.compile(
     r"(?:google|apple|okta|github|gitlab|microsoft|azure|sso|saml|oidc|oauth\w*|jwts?|email|e-mail"
     r"|magic|your|their|his|her|an?|the|our|test|passkeys?|webauthn|ldap|clerk|auth0|supabase"
     r"|firebase|cognito|keycloak)\b",
@@ -216,7 +220,7 @@ def tail_is_harmless(tail):
     return False
 
 
-DESCRIBED = re.compile(
+DESCRIBED = lazy.compile(
     r"(?:the|our|my|your|its|this|that)\s+(?:[\w-]+\s+){0,2}[\w-]+", re.IGNORECASE
 )
 
@@ -339,33 +343,33 @@ DESCRIBING = set(
     "real full long short strong weak first second last next previous own other".split()
 )
 VALUE_RUN = r"(?P<run>(?:[A-Za-z][A-Za-z'-]*\s+){1,5}?[A-Za-z][A-Za-z'-]*)"
-NAMED_VALUE = re.compile(
+NAMED_VALUE = lazy.compile(
     rf"\b(?:the|our|my|your|a|an|this|that)\s+{VALUE_RUN}\s+(?:{NAMING})\b", re.IGNORECASE
 )
-AFTER_NOUN = re.compile(
+AFTER_NOUN = lazy.compile(
     rf"\b(?:passphrase|phrase|combo)\s+{VALUE_RUN}"
     r"(?=\s*(?:[.,;!?)]|$)|\s+(?:unlock\w*|opens?|gets?|lets?|works?|is|for)\b)",
     re.IGNORECASE,
 )
-LINKED_VALUE = re.compile(
+LINKED_VALUE = lazy.compile(
     rf"\b(?:{INTRODUCING})"
     r"(?:\s+(?:here|there|(?:for|on|to|of)\s+(?:the\s+|our\s+)?[\w-]+(?:\s+[\w-]+){0,2}?))?\s*"
     r"(?:\b(?:is|are|was|were|becomes?)(?:\s+(?:now|still|called|named|set\s+to|changed\s+to))*\b"
     r"|\b(?:changed|set|moved|renamed)\s+to\b|:|=|\s-\s)\s*(?P<tail>[^.;!?]*)",
     re.IGNORECASE,
 )
-ACCESSED = re.compile(
+ACCESSED = lazy.compile(
     r"\b(?:log(?:ged)?\s?in|sign(?:ed)?\s?in|unlock\w*|get\s+(?:in|into)|authenticat\w*)\b"
     rf"[^.;]*?\b(?:with|using|via)\s+(?!(?:the|a|an|our|my|your|its|their)\b){VALUE_RUN}"
     r"(?=\s*(?:[.,;!?)]|$)|\s+(?:from|for|as|when|on|in|to|and|every|each)\b)",
     re.IGNORECASE,
 )
-RENAMED = re.compile(
+RENAMED = lazy.compile(
     rf"\b(?:rename|change|set|reset|update)\w*\s+(?:the\s+|our\s+)?(?:[\w-]+\s+){{0,2}}?"
     rf"(?:{INTRODUCING})\s+to\s+{VALUE_RUN}",
     re.IGNORECASE,
 )
-ENTERED = re.compile(
+ENTERED = lazy.compile(
     rf"\b(?:enter|type|paste|say|send|give)\s+{VALUE_RUN}\s+(?:when|if|whenever|at|to|into|as)\b",
     re.IGNORECASE,
 )

@@ -2,11 +2,11 @@ import datetime
 import os
 import re
 
-from precedent import words
+from precedent import lazy, words
 from precedent.instructions import MAX_FOLDERS
 from precedent.privacy import SKIPPED_FOLDERS
 
-EVERYWHERE = re.compile(
+EVERYWHERE = lazy.compile(
     r"\b(?:every\s*where|(?:the\s+)?(?:whole|entire)\s+(?:project|repo\w*|codebase)|all files"
     r"|project[- ]wide|this (?:project|repo\w*|codebase))\b",
     re.IGNORECASE,
@@ -34,31 +34,31 @@ LANGUAGES = {
     "vue": "vue",
     "svelte": "svelte",
 }
-LANGUAGE_FILES = re.compile(
+LANGUAGE_FILES = lazy.compile(
     rf"\b({'|'.join(LANGUAGES)})\s+(?:files?|scripts?|modules?)\b|^in\s+({'|'.join(LANGUAGES)})\b,?",
     re.IGNORECASE,
 )
-EXTENSION_FILES = re.compile(r"(?<![\w/*])\*?\.([A-Za-z]{1,5})\s+(?:files?|modules?)\b")
-TOKEN = re.compile(r"(?<![\w:/.@])[\w.*@{},-]*[/*.][\w./*@{},-]*")
+EXTENSION_FILES = lazy.compile(r"(?<![\w/*])\*?\.([A-Za-z]{1,5})\s+(?:files?|modules?)\b")
+TOKEN = lazy.compile(r"(?<![\w:/.@])[\w.*@{},-]*[/*.][\w./*@{},-]*")
 EDIT_VERBS = (
     r"(?:edit|touch|change|modify|update|rename|delete|remove|rewrite|alter|write to|add to"
     r"|commit to)(?:ing)?"
 )
-INSIDE = re.compile(
+INSIDE = lazy.compile(
     rf"\b(?:in|under|inside|within|{EDIT_VERBS})\s+(?:(?:an?|the|any|anything|files?|existing|old|"
     r"our|all|in|under|inside|code|is)\s+)*$",
     re.IGNORECASE,
 )
-LEAVE_ALONE = re.compile(r"\b(?:leave|keep)\s+(?:the\s+)?$", re.IGNORECASE)
-FOLDER_NOUN = re.compile(r"\s+(?:folder|directory|dir|module|package)\b", re.IGNORECASE)
+LEAVE_ALONE = lazy.compile(r"\b(?:leave|keep)\s+(?:the\s+)?$", re.IGNORECASE)
+FOLDER_NOUN = lazy.compile(r"\s+(?:folder|directory|dir|module|package)\b", re.IGNORECASE)
 GENERIC = {"src", "lib", "app", "test", "tests", "spec", "docs", "doc", "bin", "config", "build"}
 
-MOMENT = re.compile(
+MOMENT = lazy.compile(
     r"\b(?:when(?:ever)?|while|every time|any time)\s+"
     r"(?P<moment>(?:you(?:'re| are)?|we(?:'re| are)?|\w+ing)\s+[^,.;]+)",
     re.IGNORECASE,
 )
-DOCUMENTS = re.compile(
+DOCUMENTS = lazy.compile(
     r"\b(?P<moment>(?:commit messages?|release notes?|changelog entr(?:y|ies)|changelogs?"
     r"|(?:pr|pull request) (?:descriptions?|titles?|bod(?:y|ies))|code reviews?"
     r"|pull requests|prs))\b",
@@ -72,37 +72,37 @@ MONTHS = (
 NUMBERS = dict(
     zip("one two three four five six seven eight nine ten couple".split(), [*range(1, 11), 2])
 )
-TODAY = re.compile(
+TODAY = lazy.compile(
     r"\bfor the rest of (?:today|the day)\b|\b(?:just|only|for) (?:for )?today\b"
     r"|\b(?:until |by |the )?end of (?:today|the day|day)\b|\btoday only\b"
     r"|\btoday\b(?!['\u2019]s)|\bthis (?:afternoon|evening)\b|\btonight\b",
     re.IGNORECASE,
 )
-STARTS = re.compile(
+STARTS = lazy.compile(
     r"\b(?:as of|since|starting|beginning|effective) (?:from )?(?:today|this \w+)\b"
     r"|\bfrom (?:today|this \w+) on(?:ward|wards)?\b",
     re.IGNORECASE,
 )
-WEEK = re.compile(
+WEEK = lazy.compile(
     r"\b(?:for the rest of|until the end of|end of|for) (?:the|this) week\b|\bthis week\b",
     re.IGNORECASE,
 )
-DAYS = re.compile(
+DAYS = lazy.compile(
     rf"\bfor the next\s+(\d+|{'|'.join(NUMBERS)})(?: of)?\s+(days?|weeks?)\b", re.IGNORECASE
 )
-UNTIL = re.compile(
+UNTIL = lazy.compile(
     r"\b(?:until|till|'til|as long as it takes for)\s+(?P<end>.+?)"
     r"(?=,|;|\.(?:\s|$)|\s+(?:because|since|as)\s|\s+\||$)",
     re.IGNORECASE,
 )
-REASON = re.compile(
+REASON = lazy.compile(
     r"(?:\bbecause(?: of)?|,\s*since|\bsince(?=\s+(?:the|our|we|it|they|there|this|that)\b)"
     r"|\bdue to|\bso that|\bas otherwise|\botherwise|(?P<label>\b(?:reason|why)\s*:))\s+"
     r"(?P<reason>.+)",
     re.IGNORECASE,
 )
-SENTENCE_END = re.compile(r"\.(?:\s|$)")
-STOP_AFTER = re.compile(r",\s+(?:and|so|but)\s|;|\.(?:\s|$)")
+SENTENCE_END = lazy.compile(r"\.(?:\s|$)")
+STOP_AFTER = lazy.compile(r",\s+(?:and|so|but)\s|;|\.(?:\s|$)")
 QUOTES = {'"': '"', "\u201c": "\u201d", "`": "`"}
 
 
@@ -274,7 +274,7 @@ def dated(clause, today):
     return next_weekday(day.group(1), today) if day else calendar_date(clause, today)
 
 
-SIDE_REMARK = re.compile(
+SIDE_REMARK = lazy.compile(
     r"\((?!\s*(?:until|till|through|for\s+\w+\s+(?:days?|weeks?))\b)[^)]*\)", re.I
 )
 
@@ -298,7 +298,7 @@ def end(text, until, today):
     return clause, date.isoformat() if date else ""
 
 
-FILLER = re.compile(
+FILLER = lazy.compile(
     r"(?:(?<=[.,;:])\s*|\s+)(?:(?:this|that|it|which)(?:'s|\s+is|\s+was)?|we\s+do\s+(?:this|that|it)"
     r"|mainly|mostly|just|partly|simply|all|only|largely)$",
     re.IGNORECASE,
@@ -310,24 +310,24 @@ def reason(text):
     return found[2] if found else ""
 
 
-IMPERATIVE = re.compile(
+IMPERATIVE = lazy.compile(
     r"^(?:please\s+)?(?:use|run|keep|never|always|don'?t|do|avoid|prefer|add|put|name|write|make"
     r"|leave|skip|pin|call|set|start|stop|deploy|ship|test|check|format|lint|commit|push|merge"
     r"|rebase|squash|tag|install|build|import|export|open|close|ask|tell|let|stay|store|send"
     r"|read|follow|only|no)\b|\b(?:must|should|always|never|shall)\b",
     re.IGNORECASE,
 )
-SUBJECT = re.compile(
+SUBJECT = lazy.compile(
     r"^(?:the|our|we|it|they|this|that|its|their|my|your|these|those|[A-Z]{2,}\w*|[A-Z][a-z]+)\b"
 )
-FINITE = re.compile(
+FINITE = lazy.compile(
     r"^\S+(?:\s+\S+){0,2}?\s+(?:is|are|was|were|has|have|had|can'?t|cannot|won'?t|doesn'?t"
     r"|don'?t|didn'?t|keeps?|kept|\w+ed|\w{3,}s|said|told|wrote|made|ran|knew|gave|took)\b",
     re.IGNORECASE,
 )
 
 
-BARE_SUBJECT = re.compile(
+BARE_SUBJECT = lazy.compile(
     r"^(?!(?:and|or|then|but|so|also|plus|not|with|without|in|on|at|for|to|of|from)\b)"
     r"[a-z][\w./-]*\s+(?:is|are|was|were|has|have|had|can'?t|cannot|won'?t|don'?t|didn'?t|"
     r"broke|break|made|took|ran|went|lost|got|hit|kept|left|caused|\w+ed|overwrite|overwrites"
@@ -337,20 +337,20 @@ BARE_SUBJECT = re.compile(
 )
 
 
-RULE_HEAD = re.compile(
+RULE_HEAD = lazy.compile(
     r"^(?:please\s+)?(?:never|always|don'?t|do not|avoid|only|no|keep|use|run|leave|stop)\b"
     r"|\b(?:must|should|never|always|shall)\b",
     re.IGNORECASE,
 )
 
 
-TELLER = re.compile(
+TELLER = lazy.compile(
     r"^(?:[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?(?:\s+(?:from|at|of|on)\s+(?:the\s+)?[A-Za-z][\w-]*)?)\s+"
     r"(?:says|said|notes|noted|explains|explained|mentioned|points out)(?:\s+that)?\s+"
 )
 
 
-CLAUSE_BREAK = re.compile(
+CLAUSE_BREAK = lazy.compile(
     rf"(?:,(?:\s+so\b)?|\s+so\b|{words.DASH_BREAK}|:)\s*(?=\S)",
     re.IGNORECASE,
 )

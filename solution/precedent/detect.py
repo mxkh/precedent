@@ -1,14 +1,14 @@
 import re
 
-from precedent import said, topics
+from precedent import lazy, said, topics
 
 START = r"(?:^|[,;:]\s*|\b(?:and|but|so|also|please|we|you|should|must|then|ok|okay|btw)\s+)"
-QUESTION = re.compile(
+QUESTION = lazy.compile(
     r"^(?:why|what|how|who|where|which|when (?:do|does|did|is|are|will)|can|could|would|should (?:i"
     r"|we|it)|shall|do (?:you|we|i)|does|did|is|are|was|were|will|has|have you|any idea)\b",
     re.IGNORECASE,
 )
-IDLE = re.compile(
+IDLE = lazy.compile(
     r"\bnever ?mind\b|\bdon'?t (?:worry|forget|know|think|mind|care|see|understand|bother|need|have"
     r" to|want|like|get)\b|\bi (?:think|guess|wonder|suppose)\b|\bmaybe\b|\bperhaps\b|\bimo\b"
     r"|\bwait until\b|\b(?:it|this|that|which|he|she|they|test|tests|build)\s+(?:has |have )?"
@@ -16,7 +16,7 @@ IDLE = re.compile(
     re.IGNORECASE,
 )
 FIRM = [
-    re.compile(pattern, re.IGNORECASE)
+    lazy.compile(pattern, re.IGNORECASE)
     for pattern in (
         r"\b(?:from now on|going forward|from here on|henceforth|in (?:the )?future)\b",
         rf"{START}(?:always|never)\b",
@@ -38,7 +38,7 @@ FIRM = [
 ]
 PLACE = r"(?:[\w./-]+\s+){1,5}?"
 LASTING = [
-    re.compile(pattern, re.IGNORECASE)
+    lazy.compile(pattern, re.IGNORECASE)
     for pattern in (
         rf"{START}(?:don'?t|do not)\s+\w+",
         r"\bleave\b.+\balone\b",
@@ -51,14 +51,14 @@ LASTING = [
         rf"{START}(?:prefer|avoid|stick (?:to|with)|stop \w+ing|no more)\b",
         r"^(?:all|every|each|any|no|only)\b.+\b(?:must|should|needs?|has to|have to|goes?|gets?|are"
         r"|is|edits?|may|can)\b",
-        r"\w+s (?:should|must|are|live|belong|start|go)\b.+",
+        r"\b\w+s (?:should|must|are|live|belong|start|go)\b.+",
         r"\b(?:remember that|remember:|keep in mind|heads[- ]up|for the record)\b",
         rf"(?<!for )\b(?:every|each|all)\s+{PLACE}(?:starts?|ends?|begins?|opens?|closes?|has"
         r"|have|uses?|lives?|belongs?|returns?|includes?|requires?|carr(?:y|ies))\b",
-        r"\w+s (?:begin|start|open|end|close) with\b",
+        r"\b\w+s (?:begin|start|open|end|close) with\b",
         r"\bwe(?:'ve| have) (?:got )?(?:this|a) (?:thing|rule|habit|custom)\b"
         r"|\b(?:our|the team's) (?:habit|custom|rule|way)\b",
-        rf"\w+s (?:in|under|inside|within) {PLACE}(?:needs?|requires?|starts?|ends?|has|have"
+        rf"\b\w+s (?:in|under|inside|within) {PLACE}(?:needs?|requires?|starts?|ends?|has|have"
         r"|are|stay)\b",
         r"^when(?:ever)? (?:you|we|\w+ing)\b.+,",
         r"\b(?:is|are) (?:frozen|deprecated|generated)\b",
@@ -67,32 +67,32 @@ LASTING = [
         r"(?:always|never|not|keep|stay|use|only)\b",
     )
 ]
-STATE_OF_THINGS = re.compile(
+STATE_OF_THINGS = lazy.compile(
     r"\b(?:tests?|builds?|checks?|pipelines?|jobs?) (?:is|are) (?:all )?(?:red|green|failing"
     r"|passing|flaky|back|up|down|done|running|stuck)\b",
     re.IGNORECASE,
 )
-TASKS = re.compile(
+TASKS = lazy.compile(
     r"^(?:please |now |ok,? |then )*(?:add|fix|write|create|implement|refactor|update|run|show|"
     r"explain|make|build|check|find|look|rename|delete|remove|move|test|debug|review|change|set up|"
     r"install|generate|give|tell|list|print|help|try|convert|replace|open|read|summari[sz]e)\b",
     re.IGNORECASE,
 )
-PASSING = re.compile(
+PASSING = lazy.compile(
     r"\b(?:(?<!from )now(?!\W*(?:$|not\b|on\b))|yet|for now|this time|this once|once|in this"
     r" (?:function|file|pr|commit|change|task|test|class|method)|for this|the second|the first)\b",
     re.IGNORECASE,
 )
-TROUBLE = re.compile(
+TROUBLE = lazy.compile(
     r"\b(?:fail\w*|errors?|bugs?|broken|wrong|crash\w*|slow|[45]\d\d)\b", re.IGNORECASE
 )
-UNIVERSAL = re.compile(r"(?:every|each|all)\b", re.IGNORECASE)
-FAINT = re.compile(
+UNIVERSAL = lazy.compile(r"(?:every|each|all)\b", re.IGNORECASE)
+FAINT = lazy.compile(
     rf"(?<!for )\b(?:every|each)\s+(?!time|day)\w+|"
     rf"{START}(?:don'?t|do not|only|avoid|prefer)\b|\bmust\b|\bi(?:'d)? prefer\b",
     re.IGNORECASE,
 )
-QUOTED = re.compile(r"[\"“][^\"”]*[\"”]|`[^`]*`")
+QUOTED = lazy.compile(r"[\"“][^\"”]*[\"”]|`[^`]*`")
 
 
 def is_idle(plain):

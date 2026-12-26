@@ -1,7 +1,6 @@
 import re
 
 from precedent import derive, instructions, topics
-from precedent.enforce import PROJECT_FILES
 
 SHOWN = 170
 WRITTEN = ' {} still says "{}" ' + (
@@ -34,7 +33,7 @@ def is_statement(line):
 
 
 def written_lines(call):
-    for name in PROJECT_FILES:
+    for name in instructions.PROJECT_FILES:
         if instructions.relative(name, call.root) != name:
             continue
         for line in instructions.lines(instructions.read(call.root, name)):
@@ -111,6 +110,8 @@ def refusal(call, parts):
     if named:
         return dropped(call, named, text)
     for rule in rules_on(call, parts):
+        if parts.get("secret") and "[withheld]" in rule.text + rule.reason:
+            continue
         if not asked_before(call, rule.id):
             why = f" (why: {shorten(rule.reason)})" if rule.reason else ""
             return (

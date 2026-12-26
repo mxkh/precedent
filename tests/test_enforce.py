@@ -2,6 +2,8 @@ import json
 import subprocess
 
 import pytest
+from precedent import events
+from precedent.call import Call
 
 
 @pytest.fixture
@@ -174,3 +176,22 @@ def test_harmless_word_is_not_banned(plugin, text):
 def test_library_is_still_banned(plugin, text, name):
     plugin.remember(text)
     assert f"package:{name}" in plugin.rules()[0].read_text()
+
+
+def test_a_crash_in_one_check_does_not_switch_the_others_off(plugin, monkeypatch):
+    plugin.remember("Never force-push")
+    payload = {
+        "session_id": "one",
+        "cwd": str(plugin.project),
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Bash",
+        "tool_input": {"command": "git push -f"},
+    }
+
+    def crash(call):
+        raise RuntimeError
+
+    monkeypatch.setattr(events.keeper, "before", crash)
+    monkeypatch.setattr(events.edits, "before", crash)
+    output = events.handle(Call(payload, str(plugin.project.resolve()), str(plugin.data)))
+    assert output["hookSpecificOutput"]["permissionDecision"] == "deny"

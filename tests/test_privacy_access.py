@@ -22,6 +22,7 @@ LEFT_OUT = (
     | withhold.DESCRIBING
     | withhold.FILLER
     | withhold.LINKS
+    | {"how", "off", "what", "where", "which", "who"}
 )
 POOL = [
     word
